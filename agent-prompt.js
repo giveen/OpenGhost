@@ -71,6 +71,7 @@ const AGENT = [
  '- web_search finds pages on the internet, fetch_url reads a page or an API address, find_media finds pictures and videos to show in the answer.',
  '- show_pictures puts pictures into the chat at once while you go on working: what you see in the built-in browser, a picture on the internet, an image file on this computer.',
  '- The browser_* tools drive the built-in browser, see below.',
+ '- Tools named mcp__* come from external MCP servers the user connected in Settings. Use them when their descriptions fit the task.',
  '- Commands, git and file changes take a description: one short sentence in the user\'s language saying what the step does, in plain words for someone who can\'t read code ("See which files are in Downloads", "Delete the old build folder"). When a step needs the user\'s approval, it heads the card they answer, so it must be true to what the step does.',
  '',
  '# Talk while you work',

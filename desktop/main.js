@@ -21,6 +21,7 @@ const Skills = require('./skills');
 const Update = require('./update');
 const Pictures = require('./pictures');
 const Rules = require('./rules');
+const Mcp = require('./mcp');
 
 const APP_ID = 'com.openghost.app';
 const ROOT = path.join(__dirname, '..');
@@ -337,6 +338,20 @@ Skills.setup({ fromApp, chats: Tools.CHATS, changed: () => { for (const each of 
 ipcMain.handle('pdf:read', (event, source) => fromApp(event) ? Pdf.read(source) : { text: '', reason: 'unreadable' });
 // Rules (desktop/rules.js): kept in ~/OpenGhost/rules.json and a project's .openghost/rules.json; handlers run here.
 Rules.setup(fromApp);
+ipcMain.handle('mcp:list', event => fromApp(event) ? Mcp.list() : { servers: [], tools: [] });
+ipcMain.handle('mcp:add', (event, config) => fromApp(event) ? Mcp.add(config) : null);
+ipcMain.handle('mcp:update', (event, id, changes) => fromApp(event) ? Mcp.update(id, changes) : null);
+ipcMain.handle('mcp:remove', (event, id) => fromApp(event) ? Mcp.remove(id) : false);
+ipcMain.handle('mcp:connect', (event, id) => fromApp(event) ? Mcp.connect(id) : false);
+ipcMain.handle('mcp:disconnect', (event, id) => fromApp(event) ? Mcp.disconnect(id) : false);
+ipcMain.handle('mcp:refresh', (event, id) => fromApp(event) ? Mcp.refresh(id) : false);
+ipcMain.handle('mcp:toggle-tool', (event, id, name, enabled) => fromApp(event) ? Mcp.toggleTool(id, name, enabled) : false);
+ipcMain.handle('mcp:call', (event, id, fullName, args) => fromApp(event) ? Mcp.callTool(id, fullName, args) : 'Error: Not allowed');
+ipcMain.handle('mcp:cancel', (event, id) => { if (fromApp(event)) Mcp.cancel(id); });
+ipcMain.handle('mcp:read-resource', (event, serverId, uri) => fromApp(event) ? Mcp.readResource(serverId, uri) : null);
+ipcMain.handle('mcp:get-prompt', (event, serverId, name, args) => fromApp(event) ? Mcp.getPrompt(serverId, name, args) : null);
+ipcMain.handle('mcp:discover', event => fromApp(event) ? Mcp.discover() : []);
+ipcMain.handle('mcp:parse-json', (event, text) => fromApp(event) ? Mcp.parseImportJson(text) : []);
 LLM.register(fromApp);
 Keys.register(fromApp);
 Size.setup(fromApp);
@@ -458,6 +473,13 @@ if (process.argv.includes('--create-shortcut')) {
   Lang.load();
   Browser.setup();
   Keys.load();
+  Mcp.setup({
+   store: { read: readStore, write: writeStore },
+   version: app.getVersion(),
+   onChanged: snapshot => {
+    for (const each of BrowserWindow.getAllWindows()) if (!each.isDestroyed()) each.webContents.send('mcp:changed', snapshot);
+   },
+  }).catch(() => {});
   Quick.setup({
    fromApp, glass: GLASS, look, external, showMain, zoom: display => Size.zoom(display), icon: ICON, trayIcon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : process.platform === 'darwin' ? 'trayTemplate.png' : 'icon.png'), stay: () => Routines.alive || Calendar.alive,
    preload: path.join(__dirname, 'preload.js'), page: path.join(ROOT, 'index.html'), languages,
@@ -470,6 +492,7 @@ if (process.argv.includes('--create-shortcut')) {
  app.on('before-quit', event => {
   Tools.cancelAll();
   Proof.cancelAll();
+  Mcp.shutdown().catch(() => {});
   if (!writes.size) return;
   event.preventDefault();
   Promise.allSettled([...writes.values()]).then(() => app.quit());

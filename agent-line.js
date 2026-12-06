@@ -85,7 +85,13 @@ function deed(name, args = {}, cwd = '', apart = null) {
   case 'wait_agent': return say('helpers');
   case 'send_message': return say('tellHelper', quote(args.target));
   case 'interrupt_agent': return say('stopHelper', quote(args.target));
-  default: return null;
+  default: {
+   if (name.startsWith('mcp__')) {
+    const meta = AgentTools.mcpTool?.(name);
+    return meta ? { verb: meta.serverName, what: meta.title || meta.name } : say('run', name);
+   }
+   return null;
+  }
  }
 }
 
