@@ -32,6 +32,7 @@ function executable(file, platform) {
 
 // Finds the official `copilot` CLI binary across PATH and standard OS install directories.
 function findCli({ customPath = '', env = process.env, platform = process.platform, home = os.homedir(), exists = executable } = {}) {
+ const join = platform === 'win32' ? path.win32.join : path.posix.join;
  const candidates = [];
  const push = file => { if (file && !candidates.includes(file)) candidates.push(file); };
  if (customPath) push(customPath.trim());
@@ -39,17 +40,17 @@ function findCli({ customPath = '', env = process.env, platform = process.platfo
  const names = platform === 'win32' ? ['copilot.exe', 'copilot.cmd', 'copilot.bat', 'copilot'] : ['copilot'];
  const pathEnv = env.PATH || env.Path || '';
  for (const dir of pathEnv.split(platform === 'win32' ? ';' : ':').filter(Boolean)) {
-  for (const name of names) push(path.join(dir, name));
+  for (const name of names) push(join(dir, name));
  }
  if (platform === 'win32') {
-  const localApp = env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
-  const appData = env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  const localApp = env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  const appData = env.APPDATA || join(home, 'AppData', 'Roaming');
   const progFiles = env.ProgramFiles || env.PROGRAMFILES || 'C:\\Program Files';
-  push(path.join(localApp, 'Microsoft', 'WinGet', 'Links', 'copilot.exe'));
-  push(path.join(appData, 'npm', 'copilot.cmd'));
-  push(path.join(home, '.local', 'bin', 'copilot.exe'));
-  push(path.join(home, '.copilot', 'bin', 'copilot.exe'));
-  push(path.join(progFiles, 'GitHub Copilot CLI', 'copilot.exe'));
+  push(join(localApp, 'Microsoft', 'WinGet', 'Links', 'copilot.exe'));
+  push(join(appData, 'npm', 'copilot.cmd'));
+  push(join(home, '.local', 'bin', 'copilot.exe'));
+  push(join(home, '.copilot', 'bin', 'copilot.exe'));
+  push(join(progFiles, 'GitHub Copilot CLI', 'copilot.exe'));
  } else if (platform === 'darwin') {
   push('/opt/homebrew/bin/copilot');
   push('/usr/local/bin/copilot');
