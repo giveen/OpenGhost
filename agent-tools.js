@@ -8,6 +8,31 @@ const MEDIA = { count: 6, max: 12, preview: 720 };
 const MODES = ['ask', 'auto', 'full'];
 
 const bridge = window.openghost?.tools || null;
+const mcpBridge = window.openghost?.mcp || null;
+let mcpTools = [];
+const mcpMeta = new Map();
+
+function syncMcp(snapshot) {
+ mcpMeta.clear();
+ const list = Array.isArray(snapshot?.tools) ? snapshot.tools : [];
+ mcpTools = list.map(tool => {
+  mcpMeta.set(tool.fullName, tool);
+  const label = tool.serverName ? `[${tool.serverName}] ` : '';
+  return {
+   type: 'function',
+   function: {
+    name: tool.fullName,
+    description: `${label}${tool.description || tool.title || tool.name}`,
+    parameters: tool.inputSchema && typeof tool.inputSchema === 'object' ? tool.inputSchema : { type: 'object', properties: {} },
+   },
+  };
+ });
+}
+
+if (mcpBridge) {
+ mcpBridge.list().then(syncMcp).catch(() => {});
+ mcpBridge.onChange(syncMcp);
+}
 
 // The agent's shell follows the computer: PowerShell on Windows, zsh on a Mac, bash on Linux.
 const SHELLS = {
@@ -822,6 +847,13 @@ const pictureList = args => (Array.isArray(args?.pictures) ? args.pictures : [])
 function needsApproval(name, args, { mode, cwd, attached = [], apart = null, panel = null }) {
  if (mode === 'full') return false;
  const ask = mode !== 'auto';
+ if (name.startsWith('mcp__')) {
+  if (!ask) {
+   const meta = mcpMeta.get(name);
+   if (meta?.annotations?.readOnlyHint === true && meta?.annotations?.destructiveHint !== true) return false;
+  }
+  return true;
+ }
  if (name.startsWith('browser_')) return browserApproval(name, args, ask, apart, cwd, panel);
  const videos = Array.isArray(attached) ? attached : attached.videos || [], pdfs = Array.isArray(attached) ? [] : attached.pdfs || [];
  switch (name) {
@@ -872,6 +904,7 @@ function approvalRule(name, args, { cwd = '', apart = null, panel = null } = {})
   return !/^(?:[a-z][\w+.-]*:|[\\/])/i.test(text);
  };
  if (ALWAYS_READ.has(name)) return rule();
+ if (name.startsWith('mcp__')) return rule('', 'mcp');
  if (name === SHELL.tool) return typeof args.command === 'string' && args.command.trim() ? exact(args.command) : null;
  if (name === 'git') return Array.isArray(args.args) || typeof args.args === 'string' ? exact(args.args) : null;
  if (name === 'write_file' || name === 'edit_file' || (name === 'browser_screenshot' && args.save_to !== undefined)) {
@@ -949,7 +982,22 @@ function describe(name, args, cwd, apart = null, panel = null) {
   case 'browser_type': return { kind: 'web', title: I18n.t('approve.type'), effect: 'online', places: [], quote: `“${String(args.text ?? '')}”${refs[args.ref] ? ` into ${refs[args.ref]}` : ''}${args.submit ? ', then Enter' : ''}` };
   case 'browser_select': return { kind: 'web', title: I18n.t('approve.choose'), effect: 'online', places: [], quote: `“${String(args.option ?? '')}” in ${refs[args.ref] || `[${args.ref}]`}` };
   case 'browser_press': return { kind: 'web', title: I18n.t('approve.press'), effect: 'online', places: [], quote: String(args.key || '') };
-  default: return { kind: 'command', title: name, effect: 'run', places: [], code: JSON.stringify(args), reveal: 'command' };
+  default: {
+   if (name.startsWith('mcp__')) {
+    const meta = mcpMeta.get(name);
+    const effect = meta?.annotations?.readOnlyHint ? 'read' : meta?.annotations?.destructiveHint ? 'delete' : 'run';
+    return {
+     kind: 'command',
+     title: meta ? `${meta.serverName}: ${meta.title || meta.name}` : name,
+     effect,
+     badge: true,
+     places: [],
+     code: JSON.stringify(args || {}, null, 2),
+     reveal: 'command',
+    };
+   }
+   return { kind: 'command', title: name, effect: 'run', places: [], code: JSON.stringify(args), reveal: 'command' };
+  }
  }
 }
 
@@ -1230,12 +1278,17 @@ async function browser(name, args, id, cwd, apart, panel = null) {
 
 let env = null;
 
+const BASE_SCHEMAS = (window.openghost?.quick ? SCHEMAS.filter(tool => !tool.function.name.startsWith('browser_')) : SCHEMAS).filter(tool => tool.function.name !== 'calendar' || !!window.openghost?.calendar);
+
 window.AgentTools = {
  runs,
  available: !!bridge,
  // The quick chat's window has no built-in browser, so its agent is given no tools for one.
  // The calendar's tool only where the app keeps a calendar (desktop/calendar.js).
- schemas: (window.openghost?.quick ? SCHEMAS.filter(tool => !tool.function.name.startsWith('browser_')) : SCHEMAS).filter(tool => tool.function.name !== 'calendar' || !!window.openghost?.calendar),
+ get schemas() {
+  return mcpTools.length ? [...BASE_SCHEMAS, ...mcpTools] : BASE_SCHEMAS;
+ },
+ mcpTool: name => mcpMeta.get(name) || null,
  modes: MODES,
  needsApproval,
  approvalRule,
@@ -1271,6 +1324,7 @@ window.AgentTools = {
  ports: () => bridge?.ports ? bridge.ports().catch(() => []) : Promise.resolve([]),
  // `apart`: the agent works in a browser tab of its own (a mini chat's).
  async run(name, args, { id, cwd, apart = null, panel = null }) {
+  if (name.startsWith('mcp__')) return mcpBridge ? mcpBridge.call(id, name, args) : 'Error: MCP tools are only available in the desktop app';
   if (!bridge) return 'Error: tools are only available in the desktop app';
   if (name.startsWith('browser_')) return browser(name, args, id, cwd, apart, panel);
   if (name === 'web_search') return search(args.query, id, cwd);
@@ -1280,6 +1334,7 @@ window.AgentTools = {
  },
  cancel(id) {
   bridge?.cancel(id);
+  mcpBridge?.cancel(id);
   // A browser step still waiting for its turn at the keyboard does not start.
   if (window.BrowserPanel?.cancel) window.BrowserPanel.cancel(id);
   else window.browserPanel?.cancel(id);
