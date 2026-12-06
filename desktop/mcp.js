@@ -215,12 +215,21 @@ class McpManager {
  }
 
  snapshot() {
+  const resources = [];
+  const prompts = [];
+  const servers = this.servers.map(server => {
+   const rt = this.runtimes.get(server.id) || emptyRuntime();
+   if (server.enabled && rt.status === 'connected') {
+    for (const r of rt.resources || []) resources.push({ serverId: server.id, serverName: server.name, ...r });
+    for (const p of rt.prompts || []) prompts.push({ serverId: server.id, serverName: server.name, ...p });
+   }
+   return { ...server, ...rt };
+  });
   return {
-   servers: this.servers.map(server => {
-    const rt = this.runtimes.get(server.id) || emptyRuntime();
-    return { ...server, ...rt };
-   }),
+   servers,
    tools: [...this.toolIndex.values()],
+   resources,
+   prompts,
   };
  }
 

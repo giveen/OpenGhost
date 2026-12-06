@@ -10,11 +10,15 @@ const MODES = ['ask', 'auto', 'full'];
 const bridge = window.openghost?.tools || null;
 const mcpBridge = window.openghost?.mcp || null;
 let mcpTools = [];
+let mcpResources = [];
+let mcpPrompts = [];
 const mcpMeta = new Map();
 
 function syncMcp(snapshot) {
  mcpMeta.clear();
  const list = Array.isArray(snapshot?.tools) ? snapshot.tools : [];
+ mcpResources = Array.isArray(snapshot?.resources) ? snapshot.resources : [];
+ mcpPrompts = Array.isArray(snapshot?.prompts) ? snapshot.prompts : [];
  mcpTools = list.map(tool => {
   mcpMeta.set(tool.fullName, tool);
   const label = tool.serverName ? `[${tool.serverName}] ` : '';
@@ -64,6 +68,23 @@ const fn = (name, description, properties, required = []) => ({
  type: 'function',
  function: { name, description, parameters: { type: 'object', properties, required } },
 });
+
+const MCP_RESOURCE_SCHEMAS = [
+ fn('mcp_list_resources', 'List readable resources exposed by connected MCP servers.', {}),
+ fn('mcp_read_resource', 'Read an MCP resource by its server name or id and URI.', {
+  server: { type: 'string', description: 'MCP server name or id' },
+  uri: { type: 'string', description: 'Resource URI' },
+ }, ['server', 'uri']),
+];
+
+const MCP_PROMPT_SCHEMAS = [
+ fn('mcp_list_prompts', 'List reusable prompt templates exposed by connected MCP servers.', {}),
+ fn('mcp_get_prompt', 'Fetch an MCP prompt template by server name or id and prompt name.', {
+  server: { type: 'string', description: 'MCP server name or id' },
+  name: { type: 'string', description: 'Prompt name' },
+  arguments: { type: 'object', description: 'Prompt arguments object' },
+ }, ['server', 'name']),
+];
 
 // Commands and file changes say in plain words what they do: that sentence heads the card the user answers.
 const PURPOSE = what => ({ type: 'string', description: `What this ${what} does, as one short plain sentence in the user's language for someone who can't read code, e.g. "See which files are in the Downloads folder". The user reads it when asked to allow it.` });
@@ -847,6 +868,9 @@ const pictureList = args => (Array.isArray(args?.pictures) ? args.pictures : [])
 function needsApproval(name, args, { mode, cwd, attached = [], apart = null, panel = null }) {
  if (mode === 'full') return false;
  const ask = mode !== 'auto';
+ if (name === 'mcp_list_resources' || name === 'mcp_read_resource' || name === 'mcp_list_prompts' || name === 'mcp_get_prompt') {
+  return ask;
+ }
  if (name.startsWith('mcp__')) {
   if (!ask) {
    const meta = mcpMeta.get(name);
@@ -903,8 +927,8 @@ function approvalRule(name, args, { cwd = '', apart = null, panel = null } = {})
   if (/^https?:\/\//i.test(text)) { try { return !!new URL(text).hostname; } catch { return false; } }
   return !/^(?:[a-z][\w+.-]*:|[\\/])/i.test(text);
  };
- if (ALWAYS_READ.has(name)) return rule();
- if (name.startsWith('mcp__')) return rule('', 'mcp');
+ if (ALWAYS_READ.has(name) || name === 'mcp_list_resources' || name === 'mcp_list_prompts') return rule();
+ if (name === 'mcp_read_resource' || name === 'mcp_get_prompt' || name.startsWith('mcp__')) return rule('', 'mcp');
  if (name === SHELL.tool) return typeof args.command === 'string' && args.command.trim() ? exact(args.command) : null;
  if (name === 'git') return Array.isArray(args.args) || typeof args.args === 'string' ? exact(args.args) : null;
  if (name === 'write_file' || name === 'edit_file' || (name === 'browser_screenshot' && args.save_to !== undefined)) {
@@ -983,7 +1007,10 @@ function describe(name, args, cwd, apart = null, panel = null) {
   case 'browser_select': return { kind: 'web', title: I18n.t('approve.choose'), effect: 'online', places: [], quote: `“${String(args.option ?? '')}” in ${refs[args.ref] || `[${args.ref}]`}` };
   case 'browser_press': return { kind: 'web', title: I18n.t('approve.press'), effect: 'online', places: [], quote: String(args.key || '') };
   default: {
-   if (name.startsWith('mcp__')) {
+   if (name === 'mcp_list_resources' || name === 'mcp_read_resource' || name === 'mcp_list_prompts' || name === 'mcp_get_prompt') {
+  return ask;
+ }
+ if (name.startsWith('mcp__')) {
     const meta = mcpMeta.get(name);
     const effect = meta?.annotations?.readOnlyHint ? 'read' : meta?.annotations?.destructiveHint ? 'delete' : 'run';
     return {
@@ -1285,8 +1312,13 @@ window.AgentTools = {
  available: !!bridge,
  // The quick chat's window has no built-in browser, so its agent is given no tools for one.
  // The calendar's tool only where the app keeps a calendar (desktop/calendar.js).
- get schemas() {
-  return mcpTools.length ? [...BASE_SCHEMAS, ...mcpTools] : BASE_SCHEMAS;
+  get schemas() {
+  const extra = [
+   ...mcpTools,
+   ...(mcpResources.length ? MCP_RESOURCE_SCHEMAS : []),
+   ...(mcpPrompts.length ? MCP_PROMPT_SCHEMAS : []),
+  ];
+  return extra.length ? [...BASE_SCHEMAS, ...extra] : BASE_SCHEMAS;
  },
  mcpTool: name => mcpMeta.get(name) || null,
  modes: MODES,
@@ -1324,6 +1356,27 @@ window.AgentTools = {
  ports: () => bridge?.ports ? bridge.ports().catch(() => []) : Promise.resolve([]),
  // `apart`: the agent works in a browser tab of its own (a mini chat's).
  async run(name, args, { id, cwd, apart = null, panel = null }) {
+  if (name === 'mcp_list_resources') {
+   return JSON.stringify(mcpResources.map(({ serverId, serverName, uri, name: rName, mimeType }) => ({ serverId, serverName, uri, name: rName, mimeType })), null, 2);
+  }
+  if (name === 'mcp_read_resource') {
+   if (!mcpBridge) return 'Error: MCP is only available in the desktop app';
+   const match = mcpResources.find(r => r.serverId === args?.server || r.serverName === args?.server);
+   const serverId = match ? match.serverId : String(args?.server || '');
+   const res = await mcpBridge.readResource(serverId, String(args?.uri || ''));
+   const parts = (res?.contents || []).map(c => c.text || `[${c.mimeType || 'binary'} blob]`);
+   return parts.join('\n\n') || '(empty resource)';
+  }
+  if (name === 'mcp_list_prompts') {
+   return JSON.stringify(mcpPrompts.map(({ serverId, serverName, name: pName, description, arguments: pArgs }) => ({ serverId, serverName, name: pName, description, arguments: pArgs })), null, 2);
+  }
+  if (name === 'mcp_get_prompt') {
+   if (!mcpBridge) return 'Error: MCP is only available in the desktop app';
+   const match = mcpPrompts.find(p => p.serverId === args?.server || p.serverName === args?.server);
+   const serverId = match ? match.serverId : String(args?.server || '');
+   const res = await mcpBridge.getPrompt(serverId, String(args?.name || ''), args?.arguments || {});
+   return JSON.stringify(res?.messages || res || {}, null, 2);
+  }
   if (name.startsWith('mcp__')) return mcpBridge ? mcpBridge.call(id, name, args) : 'Error: MCP tools are only available in the desktop app';
   if (!bridge) return 'Error: tools are only available in the desktop app';
   if (name.startsWith('browser_')) return browser(name, args, id, cwd, apart, panel);
