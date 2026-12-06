@@ -1050,7 +1050,7 @@ class Chat {
   if (window.CalendarAgent && AgentTools.schemas.some(tool => tool.function.name === 'calendar')) allow.add('calendar');
   if (Memory.on) allow.add('memory');
   for (const tool of AgentTools.schemas) {
-   if (tool.function.name.startsWith('mcp__')) allow.add(tool.function.name);
+   if (tool.function.name.startsWith('mcp__') || tool.function.name.startsWith('mcp_')) allow.add(tool.function.name);
   }
   return AgentTools.schemas.filter(tool => allow.has(tool.function.name));
  }

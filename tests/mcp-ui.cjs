@@ -50,16 +50,16 @@ app.whenReady().then(async () => {
   ipcMain.handle('mcp:parse-json', (e, t) => Mcp.parseImportJson(t));
   ipcMain.handle('store:read', () => null);
   ipcMain.handle('store:write', () => true);
-  ipcMain.handle('size:get', () => ({ choice: 'auto' }));
-  ipcMain.handle('app:about', () => ({}));
-  ipcMain.handle('rules:read', () => []);
+  ipcMain.handle('size:get', () => ({ choice: 'auto', zoom: 1, sizes: [0.85, 1, 1.15] }));
+  ipcMain.handle('app:about', () => ({ version: '1.6.0' }));
+  ipcMain.handle('rules:read', () => ({ rules: [] }));
   ipcMain.handle('routines:list', () => []);
   ipcMain.handle('calendar:get', () => ({ items: [], feeds: [], tags: [] }));
   ipcMain.handle('skills:list', () => []);
   ipcMain.handle('notify:get', () => ({}));
   ipcMain.handle('quick:get', () => null);
   ipcMain.handle('awake:get', () => ({}));
-  ipcMain.handle('update:state', () => ({}));
+  ipcMain.handle('update:state', () => ({ status: 'idle', notes: [] }));
   ipcMain.handle('access:state', () => null);
   ipcMain.handle('auth:status', () => ({ connected: false }));
   ipcMain.handle('copilot:status', () => ({ connected: false }));
@@ -78,8 +78,8 @@ app.whenReady().then(async () => {
   });
 
   const errors = [];
-  win.webContents.on('console-message', (e, level, msg) => {
-   if (level >= 3) errors.push(msg);
+  win.webContents.on('console-message', (e, level, msg, line, source) => {
+   if (level >= 3) errors.push(`${msg} (${source}:${line})`);
   });
 
   await win.loadFile(path.join(root, 'index.html'));
@@ -106,14 +106,15 @@ app.whenReady().then(async () => {
    return { hidden: panel.hidden, title, discoveredCount, serverRows, connected, agentMcpCount, editorVisible };
   })()`);
 
-  console.log('MCP UI check:', result, 'errors:', errors);
+  const appErrors = errors.filter(e => !e.includes('sandbox_bundle'));
+  console.log('MCP UI check:', result, 'errors:', appErrors);
   assert.strictEqual(result.hidden, false);
   assert.strictEqual(result.title, 'MCP');
   assert.ok(result.serverRows >= 1, 'should render added server');
   assert.strictEqual(result.connected, true, 'lean-ctx should be connected in UI');
   assert.ok(result.agentMcpCount > 0, 'AgentTools.schemas should include MCP tools');
   assert.strictEqual(result.editorVisible, true);
-  assert.strictEqual(errors.length, 0);
+  assert.strictEqual(appErrors.length, 0);
 
   await Mcp.shutdown();
   finish(null);

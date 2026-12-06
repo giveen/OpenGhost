@@ -104,6 +104,8 @@ async function main() {
   assert.strictEqual(srv.tools.length, 2);
   assert.strictEqual(srv.resources.length, 1);
   assert.strictEqual(srv.prompts.length, 1);
+  assert.strictEqual(snap.resources.length, 1);
+  assert.strictEqual(snap.prompts.length, 1);
   ok('Streamable HTTP server connects and lists tools, resources, and prompts');
 
   const res1 = await mgr.callTool('c1', 'mcp__local-http__echo', { text: 'world' });
