@@ -1,3 +1,9 @@
+# Scoria
+
+> **Fork Notice & License:** **Scoria** is a fork of [OpenGhost](https://github.com/ANDRETRIPOL/OpenGhost) by Andrew. It preserves OpenGhost's original [MIT License](LICENSE) (`Copyright (c) 2026 Andrew`). The OpenGhost name, the ghost logo, the animations, and the visual design remain the property of Andrew.
+
+---
+
 **Visualize, explore and learn in a new way, with OpenGhost.**
 
 ![OpenGhost explaining AI training with diagrams in the chat](images/readme-visualization.png)

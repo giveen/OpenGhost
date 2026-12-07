@@ -1,11 +1,11 @@
 {
-  "name": "openghost",
-  "productName": "OpenGhost",
+  "name": "scoria",
+  "productName": "Scoria",
   "version": "1.6.0",
   "private": true,
-  "description": "OpenGhost",
+  "description": "Scoria — a fork of OpenGhost",
   "author": "OpenGhost <support@openghost.app>",
-  "desktopName": "openghost.desktop",
+  "desktopName": "scoria.desktop",
   "main": "desktop/main.js",
   "scripts": {
     "check": "node scripts/check.mjs",
@@ -46,8 +46,8 @@
     "electron-builder": "^26.15.3"
   },
   "build": {
-    "appId": "com.openghost.app",
-    "productName": "OpenGhost",
+    "appId": "com.scoria.app",
+    "productName": "Scoria",
     "icon": "desktop/icon.ico",
     "directories": {
       "output": "dist"
