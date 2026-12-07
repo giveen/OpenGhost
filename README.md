@@ -16,14 +16,20 @@ Scoria pairs directly with [**Basalt**](https://github.com/giveen/basalt), a loc
 - **Automatic port & context detection:** Reads `server.port` and `max-context` from the selected Basalt config, fills in `http://127.0.0.1:<port>`, and uses `max-context` as the fallback context window in the model catalog.
 - **Flexible connection:** You can also point Scoria at an already-running Basalt instance or override model names and context window size manually.
 
+![Scoria Basalt provider settings](images/readme-basalt.png)
+
 ### Basalt Theme & Volcanic Branding
 - **Default Basalt theme:** A dark volcanic palette (`#151A1F` background with warm ember accents) set as the default theme alongside `System`, `Light`, and `Dark`.
 - **Scoria visual identity:** Custom volcano/basalt app icon and tray glyph, procedural volcanic splash animation, and a Scoria thinking emblem.
+
+![Scoria Appearance settings with Basalt theme](images/readme-appearance.png)
 
 ### Model Context Protocol (MCP) Client
 - **Multi-transport support:** Built on `@modelcontextprotocol/sdk` with **Stdio**, **Streamable HTTP**, and **SSE** transports (with `auto` fallback).
 - **MCP settings & JSON import:** Manage servers in **Settings → MCP**, import standard `mcpServers` JSON configs, inspect server status/stderr, and toggle individual tools on or off.
 - **Tools, resources, and prompts:** Exposes connected MCP tools (`mcp__<server>__<tool>`), readable resources (`mcp_list_resources`, `mcp_read_resource`), and prompts (`mcp_list_prompts`, `mcp_get_prompt`) directly to the agent.
+
+![Scoria MCP settings](images/readme-mcp.png)
 
 ### Expanded Model Providers
 Connect any combination of local and cloud providers from **Settings → Providers** (keys and sign-ins are stored locally and encrypted by the OS):
