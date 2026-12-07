@@ -1,8 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="228" fill="#fafafa"/>
-  <g transform="translate(232.00 230.83) scale(9.6552)">
-    <path fill="#0f0f0f" d="M0 29A29 29 0 0 1 58 29L58 57A2.5 2.5 0 0 1 53 57A6 6 0 0 0 41 57A3 3 0 0 1 35 57A6 6 0 0 0 23 57A3 3 0 0 1 17 57A6 6 0 0 0 5 57A2.5 2.5 0 0 1 0 57Z"/>
-    <ellipse fill="#fafafa" cx="17" cy="29.5" rx="3.8" ry="4.1"/>
-    <ellipse fill="#fafafa" cx="41" cy="29.5" rx="3.8" ry="4.1"/>
-  </g>
+  <defs>
+    <linearGradient id="scoria-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#151A1F"/>
+      <stop offset="1" stop-color="#0E1114"/>
+    </linearGradient>
+    <radialGradient id="scoria-glow" cx="0.5" cy="0.48" r="0.45">
+      <stop offset="0" stop-color="#FF7A3D" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#B8401A" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#0E1114" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scoria-magma" x1="0.5" y1="1" x2="0.5" y2="0">
+      <stop offset="0" stop-color="#B8401A"/>
+      <stop offset="0.45" stop-color="#F2662B"/>
+      <stop offset="0.82" stop-color="#FFB547"/>
+      <stop offset="1" stop-color="#FFF1D6"/>
+    </linearGradient>
+    <linearGradient id="scoria-spark" x1="0.5" y1="1" x2="0.5" y2="0">
+      <stop offset="0" stop-color="#F2662B"/>
+      <stop offset="1" stop-color="#FFF1D6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded volcanic slate base -->
+  <rect width="1024" height="1024" rx="228" fill="url(#scoria-bg)"/>
+  <rect width="1024" height="1024" rx="228" fill="url(#scoria-glow)"/>
+
+  <!-- Outer basalt columns (left & right flanks) -->
+  <polygon points="154,774 274,504 348,546 348,774" fill="#1D242B"/>
+  <polygon points="870,774 750,504 676,546 676,774" fill="#192027"/>
+
+  <!-- Mid basalt columns forming the volcano slopes -->
+  <polygon points="274,774 274,504 374,352 444,394 444,774" fill="#2A333C"/>
+  <polygon points="750,774 750,504 650,352 580,394 580,774" fill="#222A31"/>
+
+  <!-- Inner sunlit basalt ridge facets -->
+  <polygon points="374,352 444,394 444,548 348,546" fill="#3A4550"/>
+  <polygon points="650,352 580,394 580,548 676,546" fill="#2F3943"/>
+
+  <!-- Caldera rim & central basalt spire -->
+  <polygon points="444,774 444,470 512,516 580,470 580,774" fill="#151A1F"/>
+  <polygon points="444,470 512,516 580,470 512,424" fill="#5A2A1E"/>
+
+  <!-- Molten magma core & rising scoria plume -->
+  <polygon points="512,516 444,410 512,262 580,410" fill="url(#scoria-magma)"/>
+  <polygon points="512,482 478,410 512,320 546,410" fill="#FFF1D6" opacity="0.65"/>
+
+  <!-- Rising hexagonal scoria ember sparks -->
+  <polygon points="512,158 548,179 548,221 512,242 476,221 476,179" fill="url(#scoria-spark)"/>
+  <polygon points="416,232 436,244 436,268 416,280 396,268 396,244" fill="#FFB547" opacity="0.85"/>
+  <polygon points="614,252 630,261 630,280 614,289 598,280 598,261" fill="#FF7A3D" opacity="0.8"/>
 </svg>

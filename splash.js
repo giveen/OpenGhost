@@ -10,7 +10,9 @@ const MIST = { show: 700, scale: 0.6, low: 0.35 };
 // The way in: a spiral from `from` degrees, turning `turn` degrees round the middle as it narrows from `reach` of the
 // window's width; the ghost starts at `size` of its size, comes out of the mist over the first `appear` of the way and
 // leans into the turns by up to `tilt` degrees.
-const FLIGHT = { at: 220, duration: 1650, from: 128, turn: 335, reach: 0.56, power: 1.3, ease: 2.2, size: 0.42, appear: 0.16, tilt: 16, gaze: [4, 2.4] };
+// Volcanic ascent: the Scoria emblem rises out of the glowing caldera mist from below,
+// swaying gently on a thermal current as it scales up to center stage.
+const FLIGHT = { at: 180, duration: 1450, rise: 0.38, sway: 0.08, ease: 2.3, size: 0.46, appear: 0.18, tilt: 7, gaze: [4, 2.4] };
 const LAND = FLIGHT.at + FLIGHT.duration;
 // The trail: the way the ghost came over the last `life` s, its points `bunch`ed close near the ghost, where it is
 // brightest; it spreads to `reach` px either side.
@@ -63,8 +65,11 @@ const settle = () => { for (const animation of splash.getAnimations({ subtree: t
 // Where the ghost is at `u` (0 to 1) of its way in, from the middle of the window: a spiral that narrows to the middle,
 // wider than tall like the window.
 function spot(u, w, h) {
- const angle = (FLIGHT.from + FLIGHT.turn * u) * Math.PI / 180, r = FLIGHT.reach * w * (1 - u) ** FLIGHT.power;
- return { x: Math.cos(angle) * r, y: Math.sin(angle) * r * h / w * 1.15 };
+ const left = 1 - u;
+ return {
+  x: Math.sin(u * Math.PI * 1.5) * FLIGHT.sway * w * left * left,
+  y: FLIGHT.rise * h * (left ** 1.6),
+ };
 }
 
 // The ghost at scene time `t` on its way in: where it is from the middle, how big, how far out of the mist, and its
@@ -178,7 +183,7 @@ class Stage {
   this.tilt = lerp(this.tilt, Math.max(-1, Math.min(1, now.vx / 1.4)) * FLIGHT.tilt, 0.2);
   this.fly.style.transform = `translate(${now.x.toFixed(2)}px, ${now.y.toFixed(2)}px) rotate(${this.tilt.toFixed(2)}deg) scale(${now.scale.toFixed(4)})`;
   this.fly.style.opacity = now.presence.toFixed(3);
-  this.ghost.look(now.vx / speed * FLIGHT.gaze[0], now.vy / speed * FLIGHT.gaze[1], 200);
+  this.ghost.look?.(now.vx / speed * FLIGHT.gaze[0], now.vy / speed * FLIGHT.gaze[1], 200);
   this.at = { x: this.w / 2 + now.x, y: this.h / 2 + now.y, scale: now.scale, presence: now.presence };
  }
 
@@ -249,8 +254,8 @@ class Stage {
 
 async function play() {
  const fly = splash.querySelector('.splash-fly'), box = splash.querySelector('.splash-ghost');
- const word = splash.querySelector('.splash-word'), ghost = splash.querySelector('ghost-thinking');
- await customElements.whenDefined('ghost-thinking');
+ const word = splash.querySelector('.splash-word'), ghost = splash.querySelector('.splash-scoria') || splash.querySelector('ghost-thinking');
+ if (ghost?.tagName === 'GHOST-THINKING') await customElements.whenDefined('ghost-thinking');
  // The name, and under it the same name out of focus: soft letters painted once, which the sharp ones fade in over.
  // A blur that changes as it plays would be painted anew on every frame.
  const haze = word.cloneNode(false), text = word.textContent;
@@ -271,12 +276,12 @@ async function play() {
  const stage = new Stage({ fly, ghost });
  stage.start();
  if (await Promise.race([stage.done.then(() => false), skipped.then(() => true)])) stage.skip();
- setTimeout(() => ghost.blink(), BLINK);
+ setTimeout(() => ghost.blink?.(), BLINK);
 
- // The ghost makes room and its name comes into focus beside it, the letters drawing together as they sharpen.
+ // The emblem makes room and its name comes into focus beside it, the letters drawing together as they sharpen.
  const size = fly.offsetWidth, shift = (WORD.gap + word.offsetWidth) / 2;
  word.style.left = haze.style.left = `calc(50% - ${shift}px + ${size / 2 + WORD.gap}px)`;
- ghost.look(...GAZE.word, 2000);
+ ghost.look?.(...GAZE.word, 2000);
  box.animate({ translate: ['0 0', `${-shift}px 0`] }, { ...SHIFT, fill: 'forwards' });
  // Each letter moves on its own, so drawing them together never lays the word out again.
  const spread = parseFloat(getComputedStyle(word).fontSize) * WORD.spread;
@@ -312,10 +317,13 @@ function open(fly, word, soft, ghost) {
  const s = target.width / current.width, origin = { x: now.left + now.width / 2, y: now.top + now.height / 2 };
  const center = { x: current.left + current.width / 2, y: current.top + current.height / 2 };
  const dx = target.left + target.width / 2 - origin.x - s * (center.x - origin.x), dy = target.top + target.height / 2 - origin.y - s * (center.y - origin.y);
- ghost.look(...GAZE.land, OPEN.duration + 400);
+ ghost.look?.(...GAZE.land, OPEN.duration + 400);
  if (mark) {
   mark.start = ghost.start;
   mark.look?.(...GAZE.land, OPEN.duration + 1200);
+ }
+ if (ghost?.tagName !== 'GHOST-THINKING') {
+  return fly.animate([{ opacity: 1 }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${s})` }], { ...OPEN, delay: LEAVE.fly, fill: 'both' }).finished;
  }
  return fly.animate({ translate: ['0 0', `${dx}px ${dy}px`], scale: [1, s] }, { ...OPEN, delay: LEAVE.fly, fill: 'both' }).finished;
 }

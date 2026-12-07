@@ -75,14 +75,16 @@ void main() {
   band *= 0.55 + 0.7 * fbm((px + push * 20.0) / 72.0 + vec2(time * 0.5, -time * 0.3));
  }
 
- // The mist: noise folded into itself, drifting slowly, thicker where the trail hangs.
+ // The volcanic ash & heat plume: noise folded into itself, rising slowly from the caldera.
  vec2 p = (px + push * 60.0) / 300.0;
- vec2 warp = vec2(fbm(p + vec2(0.0, time * 0.06)), fbm(p + vec2(5.2, 1.3) - vec2(time * 0.05, 0.0)));
- float fog = smoothstep(0.32, 0.9, fbm(p * 1.4 + warp * 1.8 + vec2(time * 0.025, -time * 0.015)));
- fog = clamp(fog + band * 0.55, 0.0, 1.0);
+ vec2 warp = vec2(fbm(p + vec2(0.0, time * 0.08)), fbm(p + vec2(5.2, 1.3) + vec2(-time * 0.05, time * 0.07)));
+ float fog = smoothstep(0.3, 0.88, fbm(p * 1.4 + warp * 1.8 + vec2(0.0, time * 0.055)));
+ fog = clamp(fog + band * 0.6, 0.0, 1.0);
 
- // The light: the middle of the stage, the ghost's own glow, the trail, and the ring that runs out when it lands.
+ // The light: the caldera glow below, the middle of the stage, the emblem's own glow, the ember trail, and the seismic ring.
  vec2 g = px - ghost.xy;
+ vec2 caldera = px - vec2(view.x * 0.5, view.y * 0.92);
+ float hearth = exp(-dot(caldera, caldera) / (360.0 * 360.0)) * 0.75;
  float near = exp(-dot(g, g) / (170.0 * 170.0 * ghost.z * ghost.z)) * ghost.w;
  float middle = exp(-dot(c, c) / (440.0 * 440.0));
  float ring = 0.0;
@@ -90,14 +92,15 @@ void main() {
   float k = length(c) - pulse * 520.0;
   ring = exp(-k * k / 3600.0) * max(0.0, 1.0 - pulse / 1.4);
  }
- float light = 0.35 + 0.65 * middle + 1.2 * near + 1.1 * band + 0.6 * ring;
+ float light = 0.35 + 0.65 * middle + 0.7 * hearth + 1.25 * near + 1.15 * band + 0.75 * ring;
 
- // Motes of light, rising slowly and twinkling, brighter where the light is.
- vec2 q = px / 52.0 + vec2(0.0, time * 0.22);
+ // Rising volcanic embers, drifting upward on thermal currents and flickering.
+ vec2 q = px / 48.0 + vec2(0.0, time * 0.45);
  vec2 cell = floor(q), f = fract(q);
  float seed = hash(cell);
- vec2 dm = (f - vec2(hash(cell + 3.1), hash(cell + 7.7)) * 0.8 - 0.1) * 52.0;
- float mote = step(0.86, seed) * exp(-dot(dm, dm) / 3.0) * (0.5 + 0.5 * sin(time * (1.3 + seed * 2.4) + seed * 40.0)) * (0.35 + light * 0.5);
+ float sway = sin(time * 1.8 + seed * 18.0) * 0.14;
+ vec2 dm = (f - vec2(clamp(hash(cell + 3.1) + sway, 0.08, 0.92), hash(cell + 7.7)) * 0.8 - 0.1) * 48.0;
+ float mote = step(0.83, seed) * exp(-dot(dm, dm) / 3.4) * (0.45 + 0.55 * sin(time * (2.2 + seed * 3.0) + seed * 40.0)) * (0.4 + light * 0.55);
 
  vec3 color = mix(base, night, show);
  // The mist takes its deep tone where little light reaches it and its lit tone where much does.

@@ -634,9 +634,30 @@ textarea,
 }
 
 .splash-ghost-body,
-.splash ghost-thinking {
+.splash ghost-thinking,
+.splash-scoria {
   width: 100%;
   height: 100%;
+  display: block;
+}
+
+.splash-scoria .scoria-flame {
+  transform-origin: 512px 460px;
+  animation: scoria-breathe 2.2s ease-in-out infinite;
+}
+
+.splash-scoria .scoria-spark {
+  animation: scoria-float 2.6s ease-in-out infinite;
+}
+
+@keyframes scoria-breathe {
+  0%, 100% { transform: scaleY(0.96); opacity: 0.92; }
+  50% { transform: scaleY(1.06); opacity: 1; }
+}
+
+@keyframes scoria-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
 
 .splash-word {
