@@ -2098,7 +2098,6 @@ function routeScene(data, tones, { width }) {
 // The kinds that keep a title as a line of their own.
 const TITLED = /^(pie|xychart|candlestick|candles|ohlc|timeline|gantt|quadrantChart|radar|journey|kanban|sankey|treemap|metrics|bars|ledger|ranges?|plan|board|steps|waterfall|funnel|heatmap|calendar|scatter|array|cells|bracket|nutrition|food|meals?|facts|passport|checklist|checks|changes|diff|outline|contents|matches|fixtures|words|vocab|vocabulary|glossary|gloss|interlinear|forms|conjugation|declension|paradigm|recipe|cooking|parts|build|components|bom|settings|setup|toggles|route|itinerary|trip)/i;
 // The block between two lines of --- that Mermaid lets a diagram open with: its title and its settings.
-const FRONT = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 // The lines of a diagram without what is not drawn: remarks, settings and that opening block. The title the block
 // holds is kept: as a title line where the kind has one, beside the lines for a scheme, which draws it over itself.

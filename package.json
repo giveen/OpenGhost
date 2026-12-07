@@ -36,7 +36,6 @@
     "start": "electron .",
     "shortcut": "electron . --create-shortcut",
     "dist": "electron-builder --win nsis --publish never",
-    "dist:mac": "electron-builder --mac dmg --universal --publish never",
     "dist:linux": "electron-builder --linux tar.gz AppImage deb --publish never",
     "dist:deb": "electron-builder --linux deb --publish never",
     "dist:appimage": "electron-builder --linux AppImage --publish never"
@@ -73,25 +72,9 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "OpenGhost",
-      "artifactName": "OpenGhost-${version}-Setup.exe",
-      "uninstallDisplayName": "OpenGhost"
-    },
-    "mac": {
-      "target": "dmg",
-      "icon": "desktop/icon.png",
-      "category": "public.app-category.utilities",
-      "artifactName": "OpenGhost-${version}-mac.${ext}",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "extendInfo": {
-        "NSDesktopFolderUsageDescription": "The agent works with the files in this place when you ask it to.",
-        "NSDocumentsFolderUsageDescription": "The agent works with the files in this place when you ask it to.",
-        "NSDownloadsFolderUsageDescription": "The agent works with the files in this place when you ask it to.",
-        "NSRemovableVolumesUsageDescription": "The agent works with the files in this place when you ask it to.",
-        "NSNetworkVolumesUsageDescription": "The agent works with the files in this place when you ask it to.",
-        "NSAppleEventsUsageDescription": "The agent asks other apps to do things when a task you gave it needs them."
-      }
+      "shortcutName": "Scoria",
+      "artifactName": "Scoria-${version}-Setup.exe",
+      "uninstallDisplayName": "Scoria"
     },
     "linux": {
       "target": [

@@ -3729,6 +3729,8 @@ function ledgerScene(data, tones, { width }) {
 // Figures to take in at a glance. A row is a name and its value and then, in any order: a change (+4.2%, −0.6 kg, with
 // good or bad after it to say which way is welcome), a target (of 2200), a run of numbers for a small line of the
 // trend, or a note.
+const FRONT = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+
 function clean(source) {
  const front = FRONT.exec(source), named = front && /^[ \t]*title[ \t]*:[ \t]*(.+?)[ \t]*$/m.exec(front[1]);
  const lines = (front ? source.slice(front[0].length) : source).replace(/%%\{[\s\S]*?\}%%/g, '').split('\n').map(line => line.replace(/%%.*$/, '').replace(/\s+$/, '')).filter(line => line.trim());
