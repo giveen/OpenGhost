@@ -743,8 +743,16 @@ function describe(name, args, cwd, apart = null, panel = null) {
   case 'browser_press': return { kind: 'web', title: I18n.t('approve.press'), effect: 'online', places: [], quote: String(args.key || '') };
   default: {
    if (name === 'mcp_list_resources' || name === 'mcp_read_resource' || name === 'mcp_list_prompts' || name === 'mcp_get_prompt') {
-  return ask;
- }
+    return {
+     kind: 'command',
+     title: name.replace(/^mcp_/, '').replace(/_/g, ' '),
+     effect: 'read',
+     badge: true,
+     places: [],
+     code: JSON.stringify(args || {}, null, 2),
+     reveal: 'command',
+    };
+   }
  if (name.startsWith('mcp__')) {
     const meta = mcpMeta.get(name);
     const effect = meta?.annotations?.readOnlyHint ? 'read' : meta?.annotations?.destructiveHint ? 'delete' : 'run';

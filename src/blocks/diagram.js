@@ -3168,6 +3168,7 @@ function ledgerScene(data, tones, { width }) {
 // good or bad after it to say which way is welcome), a target (of 2200), a run of numbers for a small line of the
 // trend, or a note.
 const FRONT = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+const TITLED = /^(pie|xychart|candlestick|candles|ohlc|timeline|gantt|quadrantChart|radar|journey|kanban|sankey|treemap|metrics|bars|ledger|ranges?|plan|board|steps|waterfall|funnel|heatmap|calendar|scatter|array|cells|bracket|nutrition|food|meals?|facts|passport|checklist|checks|changes|diff|outline|contents|matches|fixtures|words|vocab|vocabulary|glossary|gloss|interlinear|forms|conjugation|declension|paradigm|recipe|cooking|parts|build|components|bom|settings|setup|toggles|route|itinerary|trip)/i;
 
 function clean(source) {
  const front = FRONT.exec(source), named = front && /^[ \t]*title[ \t]*:[ \t]*(.+?)[ \t]*$/m.exec(front[1]);
@@ -4672,7 +4673,7 @@ const STATE = [
 ];
 const numeric = value => { const n = number(String(value ?? '')); return Number.isFinite(n) ? n : 0; };
 const kit = {
- ARROW, BOARD, BRACKET, CELLS, CHART, CHECK, DAY, FACTS, FONT, FOOD, GIT, HEAT, LEDGER, MATCH, METRICS, OUTLINE, PAD, RANGES, SANKEY, SCATTER, SERIES, STEPS, TOTAL_WORD, TREE, amount, bare, caps, capsWidth, cellsOf, chips, clamp, clamp01, cleanLabel, f, indentOf, minus, niceStep, number, numeric, parseDate, polyline, pop, ring, rowCells, slot, smoothPts, splitList, straight, sumName, sumRow, textWidth, titleOf, truncate, unquote, widthOf, withUnit, wrap,
+ ARROW, BOARD, BRACKET, CELLS, CHART, CHECK, DAY, FACTS, FONT, FOOD, GIT, HEAT, LEDGER, MATCH, METRICS, OUTLINE, PAD, RANGES, SANKEY, SCATTER, SERIES, STEPS, TOTAL_WORD, TREE, amount, bare, caps, capsWidth, cellsOf, chips, clamp, clamp01, cleanLabel, f, format, indentOf, minus, niceStep, number, numeric, parseDate, polyline, pop, ring, rowCells, slot, smoothPts, splitList, straight, sumName, sumRow, textWidth, titleOf, truncate, unquote, widthOf, withUnit, wrap,
  STATE,
  RADAR, SHAPES, clean, closing, parseCandles, parseFlow, parseGantt, parseMindmap, parsePie, parseQuadrant, parseRadar, parseSequence, parseState, parseTimeline, parseXY,
 };

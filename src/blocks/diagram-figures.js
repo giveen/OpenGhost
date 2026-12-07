@@ -2,7 +2,7 @@
 'use strict';
 const D = window.Diagram;
 if (!D?.kit) return;
-const { ARROW, BOARD, BRACKET, CELLS, CHART, CHECK, DAY, FACTS, FONT, FOOD, GIT, HEAT, LEDGER, MATCH, METRICS, OUTLINE, PAD, RANGES, SANKEY, SCATTER, SERIES, STATE, STEPS, TOTAL_WORD, TREE, amount, bare, caps, capsWidth, cellsOf, chips, clamp, clamp01, cleanLabel, f, indentOf, minus, niceStep, number, numeric, parseDate, polyline, pop, ring, rowCells, slot, smoothPts, splitList, straight, sumName, sumRow, textWidth, titleOf, truncate, unquote, widthOf, withUnit, wrap } = D.kit;
+const { ARROW, BOARD, BRACKET, CELLS, CHART, CHECK, DAY, FACTS, FONT, FOOD, GIT, HEAT, LEDGER, MATCH, METRICS, OUTLINE, PAD, RANGES, SANKEY, SCATTER, SERIES, STATE, STEPS, TOTAL_WORD, TREE, amount, bare, caps, capsWidth, cellsOf, chips, clamp, clamp01, cleanLabel, f, format, indentOf, minus, niceStep, number, numeric, parseDate, polyline, pop, ring, rowCells, slot, smoothPts, splitList, straight, sumName, sumRow, textWidth, titleOf, truncate, unquote, widthOf, withUnit, wrap } = D.kit;
 
 function parseMetrics(lines) {
  const data = { title: '', tiles: [] };
@@ -2096,7 +2096,7 @@ function routeScene(data, tones, { width }) {
 }
 
 // The kinds that keep a title as a line of their own.
-const TITLED = /^(pie|xychart|candlestick|candles|ohlc|timeline|gantt|quadrantChart|radar|journey|kanban|sankey|treemap|metrics|bars|ledger|ranges?|plan|board|steps|waterfall|funnel|heatmap|calendar|scatter|array|cells|bracket|nutrition|food|meals?|facts|passport|checklist|checks|changes|diff|outline|contents|matches|fixtures|words|vocab|vocabulary|glossary|gloss|interlinear|forms|conjugation|declension|paradigm|recipe|cooking|parts|build|components|bom|settings|setup|toggles|route|itinerary|trip)/i;
+// Every chart and figure kind that names its own `title` inside the block rather than relying on YAML frontmatter.
 // The block between two lines of --- that Mermaid lets a diagram open with: its title and its settings.
 
 // The lines of a diagram without what is not drawn: remarks, settings and that opening block. The title the block
