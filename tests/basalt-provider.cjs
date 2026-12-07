@@ -165,7 +165,9 @@ async function main() {
  } finally {
   await mgr.shutdown();
   await new Promise(resolve => server.close(resolve));
-  fs.rmSync(tmp, { recursive: true, force: true });
+  try {
+   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {}
  }
 
  console.log(`\n${passed} basalt provider checks passed`);
