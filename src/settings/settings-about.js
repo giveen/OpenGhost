@@ -3,7 +3,7 @@
 
 // Settings → About: what the app is and which version of it this is, what it runs on (and a button that copies it all,
 // for a report of a problem), where its chats lie, where it lives on GitHub, and whose it is.
-const HOME = 'https://github.com/ANDRETRIPOL/OpenGhost';
+const HOME = 'https://github.com/giveen/Scoria';
 const LINKS = [
  ['releases', `${HOME}/releases`],
  ['source', HOME],

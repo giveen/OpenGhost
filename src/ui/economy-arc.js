@@ -108,6 +108,11 @@ class EconomyArc {
     <div class="economy-value"><span></span></div>
     <p class="economy-about"></p>
     <p class="economy-saving"></p>
+    <div class="economy-context" hidden>
+     <div class="economy-meter"><span class="economy-meter-base"></span><span class="economy-meter-conv"></span></div>
+     <p class="economy-breakdown"></p>
+     <button type="button" class="economy-compact-btn"></button>
+    </div>
    </div>`;
   const $ = selector => this.stage.querySelector(selector);
   this.veilEl = $('.economy-veil');
@@ -124,6 +129,18 @@ class EconomyArc {
   this.value = $('.economy-value');
   this.about = $('.economy-about');
   this.saving = $('.economy-saving');
+  this.contextBox = $('.economy-context');
+  this.meterBase = $('.economy-meter-base');
+  this.meterConv = $('.economy-meter-conv');
+  this.breakdownEl = $('.economy-breakdown');
+  this.compactBtn = $('.economy-compact-btn');
+  this.compactBtn.textContent = I18n.t('economy.compactNow');
+  this.compactBtn.addEventListener('click', event => {
+   event.stopPropagation();
+   if (!this.chat?.hasHistory?.(this.conv) || this.chat.busy) return;
+   this.close(false);
+   this.chat.compactNow?.();
+  });
   this.slider.setAttribute('aria-label', I18n.t('economy'));
   this.stage.addEventListener('pointerdown', event => this.down(event));
   this.stage.addEventListener('pointermove', event => this.move(event));
@@ -526,6 +543,7 @@ class EconomyArc {
    this.swap(this.about, about, first);
    this.swap(this.saving, I18n.t('economy.ghost.cost', { extra: plain(Math.round(E.ghostExtra(level) / 1000) * 1000) }), first);
    this.slider.setAttribute('aria-valuetext', `${title}. ${about}`);
+   this.describeContext(plan, size, base);
    return;
   }
   if (!value || !plan?.on) {
@@ -552,6 +570,30 @@ class EconomyArc {
   this.swap(this.value, title, first, 'roll');
   this.swap(this.about, about, first);
   this.swap(this.saving, saving, first);
+  this.describeContext(plan, size, base);
+ }
+
+ describeContext(plan, size, base) {
+  if (!this.contextBox) return;
+  const used = this.conv?.tokens || 0;
+  const limit = (plan?.on || (plan && !plan.manual)) ? plan.limit : size;
+  if (!this.conv || !limit) {
+   this.contextBox.hidden = true;
+   return;
+  }
+  this.contextBox.hidden = false;
+  const baseShown = Math.min(used, base);
+  const chatShown = Math.max(0, used - baseShown);
+  const basePct = Math.min(100, (baseShown / limit) * 100);
+  const chatPct = Math.min(100 - basePct, (chatShown / limit) * 100);
+  const totalPct = Math.min(100, Math.round((used / limit) * 100));
+  this.meterBase.style.width = `${basePct.toFixed(1)}%`;
+  this.meterConv.style.width = `${chatPct.toFixed(1)}%`;
+  this.breakdownEl.textContent = baseShown > 0
+   ? I18n.t('economy.breakdown', { base: short(baseShown), chat: short(chatShown), limit: short(limit), pct: totalPct })
+   : I18n.t('economy.breakdown.plain', { used: short(used), limit: short(limit), pct: totalPct });
+  const canCompact = !!this.chat?.hasHistory?.(this.conv) && !this.chat.busy;
+  this.compactBtn.hidden = !canCompact;
  }
 
  // "About 1.7× less", in the words the app's language has for that number ("в 1,7 раза", "в 12 раз").

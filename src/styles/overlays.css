@@ -7128,6 +7128,66 @@ html:not([data-theme="light"]) .tour :is([data-mark="x"], [data-mark="steam"], [
   color: rgb(var(--composer-accent-rgb));
 }
 
+.economy-context {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(var(--composer-fg-rgb), 0.12);
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.economy-context[hidden] {
+  display: none;
+}
+
+.economy-meter {
+  display: flex;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(var(--composer-fg-rgb), 0.12);
+  overflow: hidden;
+}
+
+.economy-meter-base {
+  height: 100%;
+  background: rgba(var(--composer-fg-rgb), 0.42);
+  transition: width 0.25s ease;
+}
+
+.economy-meter-conv {
+  height: 100%;
+  background: rgb(var(--composer-accent-rgb));
+  transition: width 0.25s ease;
+}
+
+.economy-breakdown {
+  margin: 0;
+  font: 500 11.5px/1.35 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--composer-fg-rgb), 0.68);
+}
+
+.economy-compact-btn {
+  pointer-events: auto;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 5px 11px;
+  border: 1px solid rgba(var(--composer-fg-rgb), 0.16);
+  border-radius: 999px;
+  background: rgba(var(--composer-fg-rgb), 0.08);
+  color: rgb(var(--composer-fg-rgb));
+  font: 600 12px/1.2 var(--font);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.economy-compact-btn:hover {
+  background: rgba(var(--composer-fg-rgb), 0.14);
+  border-color: rgba(var(--composer-fg-rgb), 0.28);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .economy-dot,
   .economy-stop {
