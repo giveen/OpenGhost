@@ -2351,6 +2351,7 @@ class Chat {
   const rawBase = estimate(system) + estimate(this.notes(conv, [])) + Math.ceil(JSON.stringify(tools || []).length / CONTEXT.chars) + UserContext.pictures().length * CONTEXT.image;
   state.base = Math.ceil(rawBase * (state.ratio || 1));
   const plan = this.spanForSlot(conv, config, state);
+  if (plan.manual && !plan.on) return;
   const computed = state.tokens || (state.base + estimate(this.historyForSlot(conv, slot.id, config.id, multiEntry, resp)));
   if (this.aheadForSlot(state, computed, plan) < plan.limit) return;
 
@@ -3777,6 +3778,7 @@ class Chat {
 
  async compactIfNeeded(conv, turn) {
   const used = conv.tokens || estimate(this.history(conv)), plan = this.span(conv, turn.config);
+  if (plan.manual && !plan.on) return;
   if (this.ahead(conv, used, plan) < plan.limit) return;
   // In economy a turn makes so many summaries at most; past them it goes on over the limit, and the agent is told once
   // (COMPACT.perTurn). Outside economy the window itself is the limit, and the summary always comes.

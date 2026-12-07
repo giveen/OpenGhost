@@ -24,6 +24,7 @@ const LOWEST_STEP = 64000;
 const UNDER = { share: 0.03, least: 3000 };
 // A chat without economy is summarized at this share of its model's window (chat.js, CONTEXT.reserve).
 const FULL = 0.9;
+const COMPACT_AT = [0.75, 0.8, 0.85, 0.9, 0.95, 0];
 // What every request carries before anything said in the chat (its base: instructions, tools, memory, the chat's
 // record, the user's files) stays whatever the size: the size is never so small that less than this is left for the
 // work, or the chat would be summarized every few steps. A price step is kept under only while this much is left above
@@ -64,6 +65,7 @@ class Economy {
   // The size new chats get, and their Ghost Max: the last ones picked.
   this.value = 0;
   this.ghostLevel = 0;
+  this.compactAt = FULL;
   this.listed = {};
   this.asked = false;
   this.listeners = new Set();
@@ -73,6 +75,7 @@ class Economy {
  }
 
  get stops() { return STOPS; }
+ get compactAtOptions() { return COMPACT_AT; }
  get room() { return ROOM; }
  get stepRoom() { return STEP_ROOM; }
 
@@ -80,6 +83,7 @@ class Economy {
   const saved = await this.store?.read(KEY).catch(() => null);
   this.value = saved?.version === 2 ? size(saved.value) : 0;
   this.ghostLevel = saved?.version === 2 && GHOST[saved.ghost] ? saved.ghost : 0;
+  this.compactAt = saved?.version === 2 && COMPACT_AT.includes(saved.compactAt) ? saved.compactAt : FULL;
   if (this.value) this.wantPrices();
   this.emit();
  }
@@ -105,8 +109,16 @@ class Economy {
   this.emit();
  }
 
+ setCompactAt(share) {
+  this.compactAt = COMPACT_AT.includes(share) ? share : FULL;
+  clearTimeout(this.timer);
+  this.timer = 0;
+  this.write();
+  this.emit();
+ }
+
  write() {
-  this.store?.write(KEY, { version: 2, value: this.value, ghost: this.ghostLevel }).catch(() => {});
+  this.store?.write(KEY, { version: 2, value: this.value, ghost: this.ghostLevel, compactAt: this.compactAt }).catch(() => {});
  }
 
  flush() {
@@ -151,8 +163,9 @@ class Economy {
  // 'value', 'base' (the size was raised to leave room for the work) or 'step'. `on` is whether economy holds the chat
  // below where it would be summarized anyway.
  limit(model, value, window, base = 0) {
-  const full = Math.floor(window * FULL), want = size(value), fixed = size(base);
-  const out = { limit: full, window, value: want, base: fixed, step: 0, by: 'window', on: false };
+  const share = this.compactAt > 0 ? this.compactAt : FULL;
+  const full = Math.floor(window * share), want = size(value), fixed = size(base);
+  const out = { limit: full, window, value: want, base: fixed, step: 0, by: 'window', on: false, manual: this.compactAt === 0 };
   if (!want) return out;
   this.wantPrices();
   const step = this.stepOf(model), need = Math.max(want, fixed + ROOM);

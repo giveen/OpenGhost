@@ -215,6 +215,13 @@ class EconomyArc {
   this.stops = this.stopsFor();
   const index = this.placeOf(), share = this.shareOf(index);
   this.button.setPlace?.(share, tintAt(share, this.shareOf(this.origin)), this.state === 'closed' && !this.synced);
+  const { model, window: size } = this.model();
+  const plan = window.Economy?.limit(model, this.chat.economyOf(this.conv), size, this.conv.base || 0);
+  const used = this.conv.tokens || 0;
+  const denom = (plan?.on || (plan && !plan.manual)) ? plan.limit : size;
+  const fill = denom > 0 ? Math.min(1, used / denom) : 0;
+  const label = locked ? I18n.t('economy.locked') : (denom > 0 ? `${short(used)} / ${short(denom)} (${Math.round(fill * 100)}%)` : '');
+  this.button.setContext?.(fill, label);
   this.synced = true;
  }
 

@@ -129,6 +129,36 @@ class AwakeSettings {
  }
 }
 
+class CompactSettings {
+ constructor(root) {
+  const economy = window.Economy;
+  if (!economy) { root.hidden = true; return; }
+  const t = key => escapeHtml(I18n.t(key));
+  const options = economy.compactAtOptions || [0.75, 0.8, 0.85, 0.9, 0.95, 0];
+  root.innerHTML = `
+   <div class="general-head">
+    <span class="settings-label" id="settings-compact-label">${t('settings.compact')}</span>
+   </div>
+   <p class="settings-hint">${t('settings.compact.hint')}</p>
+   <div class="compact-options" role="radiogroup" aria-labelledby="settings-compact-label">
+    ${options.map(share => `<button type="button" class="compact-option" role="radio" data-share="${share}" aria-checked="${economy.compactAt === share}">${share > 0 ? `${Math.round(share * 100)}%` : t('settings.compact.manual')}</button>`).join('')}
+   </div>`;
+  const buttons = [...root.querySelectorAll('.compact-option')];
+  const sync = () => {
+   for (const btn of buttons) {
+    const active = Number(btn.dataset.share) === economy.compactAt;
+    btn.setAttribute('aria-checked', String(active));
+    btn.classList.toggle('is-active', active);
+   }
+  };
+  for (const btn of buttons) {
+   btn.addEventListener('click', () => economy.setCompactAt(Number(btn.dataset.share)));
+  }
+  economy.onChange(sync);
+  sync();
+ }
+}
+
 class GeneralSettings {
  constructor({ root, context }) {
   this.root = root;
@@ -140,6 +170,7 @@ class GeneralSettings {
   root.innerHTML = `
    <p class="settings-lead">${t('settings.general.lead')}</p>
    <section class="general-block general-language"></section>
+   <section class="general-block general-compact"></section>
    <section class="general-block">
     <div class="general-head">
      <label class="settings-label" for="settings-instructions">${t('settings.instructions')}</label>
@@ -188,6 +219,7 @@ class GeneralSettings {
     <p class="settings-hint general-access-note">${t('settings.access.restart.hint')}</p>
    </section>`;
   new LanguageSettings(root.querySelector('.general-language'));
+  new CompactSettings(root.querySelector('.general-compact'));
   this.quick = new QuickSettings(root.querySelector('.general-quick'));
   this.awake = new AwakeSettings(root.querySelector('.general-awake'));
   // A Mac asks the user itself before the app first opens some folders. The block is there only on a Mac.

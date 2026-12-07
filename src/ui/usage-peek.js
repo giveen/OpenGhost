@@ -61,6 +61,7 @@ const CHEVRON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stro
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const escapeHtml = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const compact = n => new Intl.NumberFormat(I18n.lang, { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n);
 const money = (value, currency) => new Intl.NumberFormat(I18n.lang, { style: 'currency', currency }).format(value);
 const element = (tag, className, html = '') => Object.assign(document.createElement(tag), { className, innerHTML: html });
 
@@ -118,6 +119,7 @@ class UsagePeek {
     <p class="peek-note is-alone" hidden>${t('usage.peek.empty')}</p>
     <div class="peek-foot"><button type="button" class="peek-all"><span>${t('usage.peek.all')}</span>${CHEVRON}</button></div>
    </div>`;
+  window.Usage?.onChange?.(() => this.repaint());
   document.body.append(root);
   const $ = selector => root.querySelector(selector);
   this.cross = $('.peek-close');
@@ -263,6 +265,11 @@ class UsagePeek {
    if (spent) return { label: I18n.t('usage.spent'), value: money(spent, 'USD') };
    return this.credits.asking && !this.credits.data ? { waiting: true } : plain;
   }
+  const today = window.Usage?.totals?.(1)?.[provider]?.tokens || 0;
+  const all = window.Usage?.totals?.(0)?.[provider]?.tokens || 0;
+  if (today > 0) return { label: I18n.t('usage.period.today'), value: compact(today) };
+  if (all > 0) return { label: I18n.t('usage.period.all'), value: compact(all) };
+  if (on) return { label: '', value: '0' };
   return plain;
  }
 
@@ -270,7 +277,9 @@ class UsagePeek {
  // moves yet, and the gauges start empty.
  paint(opening = false) {
   // Every provider that is connected has its row from the start: no answer adds or takes one.
-  const providers = ORDER.filter(provider => this.connected(provider));
+  const allTotals = window.Usage?.totals?.(0) || {};
+  const extra = (window.Usage?.providers || []).filter(p => !ORDER.includes(p) && (this.connected(p) || (allTotals[p]?.tokens || 0) > 0));
+  const providers = [...ORDER.filter(provider => this.connected(provider)), ...extra];
   const have = new Map([...this.list.children].map(el => [el.dataset.provider, el]));
   providers.forEach((provider, k) => {
    const section = have.get(provider) || this.section(provider);

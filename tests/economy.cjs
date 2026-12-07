@@ -431,10 +431,23 @@ function prices() {
  check('Prices: Anthropic\'s and OpenRouter\'s names come to one', P.norm('claude-haiku-5-5-20261001') === P.norm('anthropic/claude-haiku-5.5').split('/')[1]);
 }
 
+async function compactConfig() {
+ await Economy.ready;
+ check('Default auto-compaction share is 90%', Economy.compactAt === 0.9 && Economy.limit(haiku, 0, 1000000).limit === 900000);
+ Economy.setCompactAt(0.75);
+ check('Configurable auto-compaction share scales limit', Economy.compactAt === 0.75 && Economy.limit(haiku, 0, 1000000).limit === 750000);
+ check('Auto-compaction share persists in store', stored.get('economy')?.compactAt === 0.75);
+ Economy.setCompactAt(0);
+ const manualPlan = Economy.limit(haiku, 0, 1000000);
+ check('Manual mode sets manual flag without disabling limit math', Economy.compactAt === 0 && manualPlan.manual === true && !manualPlan.on && manualPlan.limit === 900000);
+ Economy.setCompactAt(0.9);
+}
+
 (async () => {
  await economy();
  await chats();
  await ghost();
  prices();
+ await compactConfig();
  console.log(`\n${count} checks passed`);
 })().catch(error => { console.error(error); process.exit(1); });
