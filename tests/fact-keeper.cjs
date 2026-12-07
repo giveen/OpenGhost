@@ -91,7 +91,7 @@ vm.runInContext(read('src/agent/agent-plan.js'), context);
 context.AgentPlan = context.window.AgentPlan;
 vm.runInContext(read('src/agent/plan-proof.js'), context);
 context.PlanProof = context.window.PlanProof;
-vm.runInContext(read('src/chat/chat.js'), context);
+vm.runInContext(read('src/chat/chat-helpers.js'), context); vm.runInContext(read('src/chat/chat.js'), context); vm.runInContext(read('src/chat/side-chat.js'), context);
 
 let saved = '', protectedChat = false, unlocked = false;
 const chat = Object.create(context.window.Chat.prototype);

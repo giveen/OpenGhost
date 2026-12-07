@@ -23,7 +23,7 @@ process.on('uncaughtException', finish); process.on('unhandledRejection', finish
 setTimeout(() => finish(Error('ASK UI test timeout')), 110000);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function check(name, pass) { assert.ok(pass, name); report.checks.push(name); }
-const scripts = ['src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n.js', 'src/core/glyphs.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/ui/row-menu.js', 'src/chat/chat-list.js', 'src/agent/approval-card.js', 'src/agent/agent-tools.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js'];
+const scripts = ['src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n.js', 'src/core/glyphs.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/ui/row-menu.js', 'src/chat/chat-list.js', 'src/agent/approval-card.js', 'src/agent/agent-tool-schemas.js', 'src/agent/agent-tools.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js'];
 const fixture = path.join(output, 'fixture.html');
 fs.writeFileSync(fixture, `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root, 'src/styles/styles.css')).href}"><style>
 body{margin:0;overflow:hidden;background:var(--chat-bg)}.main{position:relative;display:block;inset:auto;width:min(860px,calc(100vw - 40px));max-width:calc(100vw - 40px);height:auto;margin:70px auto;background:none;overflow:visible}.composer{position:relative;inset:auto;width:100%;max-width:none;margin:0;transform:none}.fixture-chats{position:fixed;left:16px;top:12px;width:220px;height:400px;display:none}.chats-scroll{height:100%}

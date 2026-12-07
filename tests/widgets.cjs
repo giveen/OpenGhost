@@ -115,7 +115,7 @@ check('...and steps counted from 0 too', fromZero.steps.map(s => s.line).join() 
 const right = CW.normalize({ code: ['a = 1', '', 'b = a', 'print(b)'], steps: [{ line: 1, set: { a: 1 } }, { line: 3, set: { b: 1 } }, { line: 4, read: 'print выводит b', out: '1' }] });
 check('...while steps counted right stay where they are', right.steps.map(s => s.line).join() === '0,2,3', right.steps.map(s => s.line).join());
 check('a value is read as what it is', CW.kindOf('&a') === 'ptr' && CW.kindOf('@L1') === 'ref' && CW.kindOf(null) === 'empty' && CW.kindOf([1]) === 'list' && CW.kindOf({ x: 1 }) === 'fields' && CW.kindOf('&') === 'plain' && CW.kindOf('a & b') === 'plain' && CW.kindOf(0) === 'plain');
-check('the code widget is for learning, never when code is only to be written, fixed or run', /code \(a short program played step by step, for someone learning; never when the user only wants code written, fixed, run or reviewed/.test(fs.readFileSync(path.join(root, 'src/chat/chat.js'), 'utf8')));
+check('the code widget is for learning, never when code is only to be written, fixed or run', /code \(a short program played step by step, for someone learning; never when the user only wants code written, fixed, run or reviewed/.test(fs.readFileSync(path.join(root, 'src/chat/chat-helpers.js'), 'utf8')));
 
 // A text to send: its variants made safe; its words one by one show the text as it is.
 vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks-text.js'), 'utf8'), sandbox);
@@ -129,7 +129,7 @@ const sample = 'Je me permets  de vous\nsignaler & <merci>\n\nCordialement';
 check('words one by one show the same text as the whole', strip(TW.wordy(sample)) === strip(TW.paras(sample)) && (TW.wordy(sample).match(/tx-w/g) || []).length === 9, TW.wordy(sample));
 
 // The agent is told every kind, in the guide drawings are explained in, and that widgets do not replace drawings.
-const chat =fs.readFileSync(path.join(root, 'src/chat/chat.js'), 'utf8');
+const chat =fs.readFileSync(path.join(root, 'src/chat/chat-helpers.js'), 'utf8');
 const guide = chat.slice(chat.indexOf('const FORMAT_GUIDE'), chat.indexOf('const VISUAL_CHECK'));
 for (const kind of B.KINDS) check(`the guide tells the agent about ${kind}`, new RegExp(`(^|[\\s(])${kind}( \\(|:)`).test(guide.replace(/\\'/g, "'")));
 check('the guide says widgets and drawings work together and never repeat each other', /widgets and drawings work together and never repeat each other/i.test(guide));

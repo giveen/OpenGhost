@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=r
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'og-browser-files-unit-')),workspace=path.join(temp,'workspace'),profile=path.join(temp,'profile');for(const f of [workspace,profile])fs.mkdirSync(f);
 let count=0;function check(name,value){assert.ok(value,name);count++;console.log('ok  '+name)}
 function frontend(platform='win32',panel=null){
- const c={window:{openghost:{platform,tools:{}},browserPanel:panel},URL,I18n:{t:k=>k},console};vm.createContext(c);vm.runInContext(read('src/agent/agent-tools.js'),c);return c.window.AgentTools;
+ const c={window:{openghost:{platform,tools:{}},browserPanel:panel},URL,I18n:{t:k=>k},console};vm.createContext(c);vm.runInContext(read('src/agent/agent-tool-schemas.js'),c);vm.runInContext(read('src/agent/agent-tools.js'),c);return c.window.AgentTools;
 }
 async function main(){
  const A=frontend(),schema=A.schemas.find(t=>t.function.name==='browser_screenshot').function.parameters;

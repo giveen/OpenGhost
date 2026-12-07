@@ -6,7 +6,7 @@ const copy=v=>v===undefined?v:JSON.parse(JSON.stringify(v));
 async function main(){
  const cache=new Map(),storage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v)};
  const c={window:{},console,setTimeout,clearTimeout,AbortController,queueMicrotask,TextEncoder,TextDecoder,Uint8Array,btoa,atob,crypto:require('node:crypto').webcrypto,localStorage:storage,I18n:{t:k=>k},Skills:{blocks:()=>''},Usage:{parts:()=>null},Providers:{},document:{createElement:()=>({classList:{add(){},remove(){},toggle(){}},children:[]})},AgentTools:{needsApproval:(_n,_a,{mode})=>mode!=='full'}};vm.createContext(c);
- for(const file of ['src/ui/split-pairs.js','src/chat/chat-lock.js','src/ui/library.js','src/agent/agent-plan.js','src/agent/plan-proof.js','src/chat/chat.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
+ for(const file of ['src/ui/split-pairs.js','src/chat/chat-lock.js','src/ui/library.js','src/agent/agent-plan.js','src/agent/plan-proof.js','src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
  const pairs=new c.SplitPairs(storage);pairs.set('a','b',.65);check('Pair remembers order and ratio',pairs.find('b').left==='a'&&pairs.find('a').ratio===.65);
  check('Reload restores the pair from workspace metadata',new c.SplitPairs(storage).find('a').right==='b');
  pairs.set('c','d',.4);check('Several pairs coexist',pairs.items.length===2);

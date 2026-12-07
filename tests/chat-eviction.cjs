@@ -227,7 +227,7 @@ async function main() {
  };
 
  vm.createContext(ctx);
- for (const file of ['src/chat/chat-lock.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js', 'src/core/helpers.js']) {
+ for (const file of ['src/chat/chat-lock.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js', 'src/core/helpers.js']) {
   vm.runInContext(read(file), ctx);
  }
 

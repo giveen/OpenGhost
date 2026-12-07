@@ -15,7 +15,7 @@ async function main() {
   Skills: { blocks: () => '' }, Usage: { parts: () => null }, Providers: {}, UserContext: { pictures: () => [] }, AbortController,
  };
  vm.createContext(c);
- for (const file of ['src/blocks/markdown.js', 'src/chat/stream-view.js', 'src/agent/agent-prompt.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js']) {
+ for (const file of ['src/blocks/markdown.js', 'src/chat/stream-view.js', 'src/agent/agent-prompt.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js']) {
   vm.runInContext(read(file), c);
   for (const name of ['Markdown', 'AgentPlan', 'PlanProof']) if (c.window[name]) c[name] = c.window[name];
  }

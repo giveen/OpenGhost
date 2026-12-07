@@ -1,0 +1,6404 @@
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--frame), var(--app-bg);
+  color: var(--fg-primary);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  overflow: hidden;
+  /* An app, not a page: a sweep of the pointer over its buttons, names and labels picks nothing up. */
+  user-select: none;
+}
+
+/* What is read and written stays selectable: the messages, and every field. The buttons by a message, and those in it,
+   are not part of what it says. */
+.message,
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+}
+
+.message :is(.message-tools, .message-actions, .message-status, .message-retry, .message-fold, button) {
+  user-select: none;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+}
+
+.titlebar {
+  display: none;
+}
+
+.is-desktop .titlebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: var(--titlebar-height);
+  padding-left: calc(var(--toggle-inset) + 6px);
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+/* macOS shows the name in its own title bar; Linux window managers draw the whole bar themselves. */
+.is-mac .titlebar-name {
+  display: none;
+}
+
+.is-linux.is-desktop {
+  --titlebar-height: 0px;
+}
+
+.is-linux.is-desktop .titlebar {
+  display: none;
+}
+
+.titlebar-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(var(--fg-rgb), 0.5);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.titlebar-name .glyph-ghost {
+  width: 12px;
+  height: 13px;
+  color: rgba(var(--fg-rgb), 0.78);
+}
+
+.glyph-ghost-eye {
+  fill: var(--app-bg);
+}
+
+.is-desktop .app {
+  top: calc(var(--titlebar-height) - var(--chat-gap));
+  height: calc(100% - var(--titlebar-height) + var(--chat-gap));
+}
+
+.splash {
+  display: none;
+}
+
+.is-splash .splash {
+  --splash-size: 112px;
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.splash.is-opening {
+  pointer-events: none;
+}
+
+/* The app is drawn ahead, under the opening, so it can fade in at once when the opening gives way to it. */
+.is-splash .app {
+  will-change: transform, opacity;
+}
+
+/* The opening's stage: night falls over the window's own color and mist drifts through it, all drawn by the mist's
+   canvas. Without WebGL a soft light in the middle stands in for it. */
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--chat-bg);
+}
+
+.splash-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1200px;
+  height: 1200px;
+  margin: -600px 0 0 -600px;
+  background: radial-gradient(closest-side, var(--splash-aura), transparent);
+  opacity: 0;
+}
+
+.splash-mist {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.splash-fly {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--splash-size);
+  height: calc(var(--splash-size) * 70 / 64);
+  margin: calc(var(--splash-size) * -35 / 64) 0 0 calc(var(--splash-size) / -2);
+  opacity: 0;
+}
+
+.splash-ghost {
+  width: 100%;
+  height: 100%;
+}
+
+.splash-ghost-body,
+.splash ghost-thinking,
+.splash-scoria {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.splash-scoria .scoria-col {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.splash-scoria .scoria-flame {
+  transform-origin: 512px 516px;
+  animation: scoria-breathe 2.2s ease-in-out infinite 1.2s;
+}
+
+.splash-scoria .scoria-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scoria-float 2.6s ease-in-out infinite 1.4s;
+}
+
+@keyframes scoria-breathe {
+  0%, 100% { transform: scaleY(0.96); opacity: 0.92; }
+  50% { transform: scaleY(1.06); opacity: 1; }
+}
+
+@keyframes scoria-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.splash-word {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: rgb(var(--composer-accent-rgb));
+  font-family: "OpenGhost Display", var(--font);
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: pre;
+  transform: translateY(-54%);
+  text-shadow: 0 0 34px rgba(var(--splash-glow-rgb), 0.2);
+  /* Hidden until the letters are set up, so the page never shows the bare word while it loads. */
+  visibility: hidden;
+}
+
+.splash-word.is-set {
+  visibility: visible;
+}
+
+/* The name out of focus, under the sharp one: each letter drawn only as its own soft glow, painted once. */
+.splash-haze span {
+  color: transparent;
+  text-shadow: 0 0 10px rgb(var(--composer-accent-rgb));
+}
+
+.splash-word span {
+  display: inline-block;
+  opacity: 0;
+}
+
+.chats {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 14px calc(-1 * var(--toggle-inset)) 8px;
+}
+
+/* Chats slip under the header and the footer by fading out: the rows themselves grow clear towards the edge, through a
+   mask on the list, so the fade lies right on whatever is behind the sidebar, its glass and the desktop seen through it
+   included. (A piece of the window's backdrop laid over the rows did not: on the clear sidebar it stood out as a band of
+   light.) Each fade follows the scroll: it comes in once there is something past that edge, so the first and last rows
+   stay clear at the ends. */
+@property --chats-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --chats-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.chats-scroll {
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--chats-fade-top), #000 calc(100% - var(--chats-fade-bottom)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--chats-fade-top), #000 calc(100% - var(--chats-fade-bottom)), transparent);
+}
+
+/* The fades run on the scroll only while there is one. In a list that fits, the timeline would be inactive and the fade
+   animations would sit waiting on it for good, and a list in that state trembled after a hover. */
+.chats:has(> .chats-scrollbar.is-scrollable) > .chats-scroll {
+  animation-name: chats-edge-in, chats-edge-out;
+  animation-duration: auto, auto;
+  animation-timing-function: linear, linear;
+  animation-fill-mode: both, both;
+  animation-timeline: scroll(self block), scroll(self block);
+  animation-range: 0 28px, calc(100% - 28px) 100%;
+}
+
+@keyframes chats-edge-in {
+  to {
+    --chats-fade-top: 28px;
+  }
+}
+
+@keyframes chats-edge-out {
+  from {
+    --chats-fade-bottom: 28px;
+  }
+
+  to {
+    --chats-fade-bottom: 0px;
+  }
+}
+
+.chats-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--toggle-inset);
+  scrollbar-width: none;
+}
+
+.chats-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chats-list {
+  position: relative;
+  padding-bottom: 16px;
+}
+
+.chats-scrollbar {
+  z-index: 3;
+  right: 0;
+}
+
+.chats-glide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-radius: 9px;
+  background: var(--row-hover-bg);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, height, opacity;
+}
+
+.chats-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  margin-top: 12px;
+  padding: 0 2px 0 10px;
+  color: var(--fg-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.chats-glide + .chats-heading {
+  margin-top: 0;
+}
+
+.chats-heading-action {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.55);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.chats-heading-action:hover,
+.chats-heading-action:focus-visible {
+  background: rgba(var(--fg-rgb), 0.07);
+  color: rgba(var(--fg-rgb), 0.9);
+}
+
+.chats-heading-action .glyph {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.chats-folder + .chats-folder {
+  margin-top: 4px;
+}
+
+/* The chats without a folder open the list, or follow the pinned ones a section apart. */
+.chat-row + .chats-folder.is-home {
+  margin-top: 12px;
+}
+
+.chats-folder-head,
+.chat-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  margin-bottom: 2px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  outline: none;
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--sidebar-font-size);
+  cursor: pointer;
+  user-select: none;
+}
+
+.chats-folder-head {
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.chats-folder-head:focus-visible,
+.chat-row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.chats-folder-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: rgba(var(--fg-rgb), 0.62);
+  transition: color 0.2s ease;
+}
+
+.chats-folder-head:hover .chats-folder-icon {
+  color: rgba(var(--fg-rgb), 0.85);
+}
+
+.chats-folder-action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.62);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease, background-color 0.2s ease;
+}
+
+.chats-folder-action + .chats-folder-action {
+  margin: 0 -4px 0 -8px;
+  transition-delay: 0.03s;
+}
+
+.chats-folder-head:hover .chats-folder-action,
+.chats-folder-head:focus-within .chats-folder-action,
+.chats-folder.is-confirming .chats-folder-action {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.chats-folder-action:hover,
+.chats-folder-action:focus-visible {
+  background: rgba(var(--fg-rgb), 0.08);
+  color: rgba(var(--fg-rgb), 0.92);
+}
+
+.chats-folder-action .glyph {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+
+.chats-folder.is-confirming .chats-folder-action.is-delete {
+  background: rgba(var(--danger-rgb), 0.16);
+  color: rgb(var(--danger-rgb));
+}
+
+.chats-folder.is-confirming .trash-lid {
+  transform: translate(-1px, -3px) rotate(-14deg);
+}
+
+.chat-row.is-draft .chat-meta {
+  display: none;
+}
+
+.chat-row.is-draft .chat-title {
+  color: var(--fg-secondary);
+}
+
+.chats-folder-icon .glyph {
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+}
+
+.glyph-folder .folder-front {
+  d: path("M42 57L86 57L80.8 73.2A4 4 0 0 1 77 76L42 76A4 4 0 0 1 38 72Z");
+  transition: d 0.45s var(--motion-easing);
+}
+
+.chats-folder.is-collapsed .glyph-folder .folder-front,
+.composer-folder .glyph-folder .folder-front {
+  d: path("M38 53L82 53L82 72A4 4 0 0 1 78 76L42 76A4 4 0 0 1 38 72Z");
+}
+
+/* The chats' bubble is empty while they show and fills with three dots, one after another, when they fold away:
+   the way a folder closes. */
+.glyph-bubble .bubble-dot {
+  stroke-width: 6.5;
+  opacity: 0;
+  transform: scale(0.2);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.2s ease, transform 0.3s var(--motion-easing);
+}
+
+.chats-folder.is-collapsed .glyph-bubble .bubble-dot {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.2s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.chats-folder.is-collapsed .glyph-bubble .bubble-dot:nth-child(3) {
+  transition-delay: 0.05s;
+}
+
+.chats-folder.is-collapsed .glyph-bubble .bubble-dot:nth-child(4) {
+  transition-delay: 0.1s;
+}
+
+.chats-folder-name,
+.chat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A long title fades out instead of ending in an ellipsis, so its end can glide when the row makes room for the buttons. */
+.chat-title {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  transition: filter 0.42s var(--motion-easing), opacity 0.42s ease;
+}
+
+/* A locked chat's title hides behind a blur; unlocking brings the real one into focus. */
+.chat-row.is-locked .chat-title {
+  filter: blur(3.5px);
+  opacity: 0.5;
+}
+
+.chats-folder-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.48s var(--motion-easing);
+}
+
+.chats-folder.is-collapsed .chats-folder-body {
+  grid-template-rows: 0fr;
+}
+
+.chats-folder-inner {
+  min-height: 0;
+  overflow: hidden;
+  transition: opacity 0.3s ease;
+}
+
+.chats-folder.is-collapsed .chats-folder-inner {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chats-empty {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-left: 38px;
+  color: rgba(var(--fg-rgb), 0.35);
+  font-size: 13.5px;
+  user-select: none;
+}
+
+.chats-empty.is-hint {
+  padding-left: 10px;
+}
+
+/* Opaque, so the hover glide sliding underneath never doubles up with it. */
+.chat-row.is-active {
+  background: var(--row-active-bg);
+  box-shadow: var(--row-active-lift);
+}
+
+.chat-row.is-active:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring), var(--row-active-lift);
+}
+
+.chat-mark {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+.chat-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(var(--fg-rgb), 0.28);
+  transition: opacity 0.2s ease, transform 0.35s var(--motion-easing), background-color 0.3s ease;
+}
+
+/* A reply that came in while another chat was on screen turns the dot blue, until the chat is opened. */
+.chat-row.is-unread .chat-dot {
+  background: rgb(var(--selection-rgb));
+  box-shadow: 0 0 6px rgba(var(--selection-rgb), 0.55);
+  transform: scale(1.2);
+}
+
+.chat-row.is-busy .chat-dot,
+.chat-row.is-protected .chat-dot {
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+/* A chat started in the quick window wears a small bolt in place of the dot; a reply waiting in it lights the bolt up. */
+.chat-bolt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(var(--fg-rgb), 0.5);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+}
+
+.chat-bolt .glyph {
+  width: 13px;
+  height: 13px;
+  overflow: visible;
+}
+
+.chat-row.is-quick:not(.is-protected):not(.is-busy) .chat-dot {
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+.chat-row.is-quick:not(.is-protected):not(.is-busy) .chat-bolt {
+  opacity: 1;
+  transform: none;
+}
+
+.chat-row.is-quick.is-active .chat-bolt {
+  color: rgba(var(--fg-rgb), 0.85);
+}
+
+.chat-row.is-quick.is-unread .chat-bolt {
+  color: rgb(var(--selection-rgb));
+}
+
+/* A protected chat wears a small padlock in place of the dot: shut while locked, open while it is on screen. */
+.chat-guard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(var(--fg-rgb), 0.5);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+}
+
+.chat-guard .glyph {
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+}
+
+.chat-row.is-protected .chat-guard {
+  opacity: 1;
+  transform: none;
+}
+
+.chat-row.is-protected:not(.is-locked) .chat-guard {
+  color: rgba(var(--fg-rgb), 0.85);
+}
+
+/* A reply that came in while the chat was locked lights the padlock up, the way it lights the dot of any other chat. */
+.chat-row.is-protected.is-unread .chat-guard {
+  color: rgb(var(--selection-rgb));
+}
+
+.chat-row.is-busy .chat-guard {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.chat-mark ghost-thinking {
+  position: absolute;
+  top: 0.5px;
+  left: 1.5px;
+  width: 15px;
+  height: 16.4px;
+  --ghost-rgb: var(--composer-accent-rgb);
+  --ghost-eye: var(--app-bg);
+}
+
+/* On hover the row makes room for its two buttons: the title's end glides back, the time fades and the buttons pop in one after the other.
+   A short wait before it starts keeps a quick sweep down the list calm. */
+.chat-meta {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 26px;
+  height: 100%;
+  transition: min-width 0.36s var(--motion-easing);
+}
+
+.chat-row:hover .chat-meta,
+.chat-row:focus-within .chat-meta,
+.chat-row.is-confirming .chat-meta,
+.chat-row.is-carding .chat-meta {
+  min-width: 104px;
+  transition-delay: 0.05s;
+}
+
+.chat-time {
+  color: rgba(var(--fg-rgb), 0.45);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.2s ease, transform 0.3s var(--motion-easing);
+}
+
+.chat-actions {
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  display: flex;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.chat-row:hover .chat-time,
+.chat-row:focus-within .chat-time,
+.chat-row.is-carding .chat-time {
+  opacity: 0;
+  transform: scale(0.85);
+  transition-delay: 0.05s;
+}
+
+.chat-row:hover .chat-actions,
+.chat-row:focus-within .chat-actions,
+.chat-row.is-carding .chat-actions {
+  pointer-events: auto;
+}
+
+.chat-action {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.5);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.18s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease, background-color 0.2s ease;
+}
+
+.chat-row:hover .chat-action,
+.chat-row:focus-within .chat-action,
+.chat-row.is-confirming .chat-action,
+.chat-row.is-carding .chat-action {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.05s, 0.05s, 0s, 0s;
+}
+
+.chat-row:hover .chat-action + .chat-action,
+.chat-row:focus-within .chat-action + .chat-action,
+.chat-row.is-confirming .chat-action + .chat-action,
+.chat-row.is-carding .chat-action + .chat-action {
+  transition-delay: 0.08s, 0.08s, 0s, 0s;
+}
+
+.chat-row:hover .chat-action + .chat-action + .chat-action,
+.chat-row:focus-within .chat-action + .chat-action + .chat-action,
+.chat-row.is-confirming .chat-action + .chat-action + .chat-action,
+.chat-row.is-carding .chat-action + .chat-action + .chat-action {
+  transition-delay: 0.11s, 0.11s, 0s, 0s;
+}
+
+.chat-row:hover .chat-action + .chat-action + .chat-action + .chat-action,
+.chat-row:focus-within .chat-action + .chat-action + .chat-action + .chat-action,
+.chat-row.is-confirming .chat-action + .chat-action + .chat-action + .chat-action,
+.chat-row.is-carding .chat-action + .chat-action + .chat-action + .chat-action {
+  transition-delay: 0.14s, 0.14s, 0s, 0s;
+}
+
+/* Locking waits while the chat is replying. */
+.chat-row:hover .chat-action:disabled,
+.chat-row:focus-within .chat-action:disabled {
+  opacity: 0.3;
+  background: none;
+  cursor: default;
+}
+
+.chat-action:hover,
+.chat-action:focus-visible {
+  background: rgba(var(--fg-rgb), 0.08);
+  color: rgba(var(--fg-rgb), 0.92);
+}
+
+.chat-action .glyph {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+
+.chat-action.is-on {
+  color: rgba(var(--fg-rgb), 0.85);
+}
+
+.chat-action.is-on .glyph-pin path {
+  fill: currentColor;
+}
+
+.trash-lid {
+  transform-origin: 40px 45px;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* The padlock's shackle swings open about its left leg and snaps shut with a small bounce. */
+.lock-shackle {
+  transform-origin: 49px 55px;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.chat-row.is-protected:not(.is-locked) .chat-guard .lock-shackle,
+.chat-action.is-lock:not(.is-on) .lock-shackle {
+  transform: rotate(-32deg);
+}
+
+/* Reaching for the lock of an open chat already shows it shutting. */
+.chat-action.is-lock:not(.is-on):not(:disabled):hover .lock-shackle {
+  transform: none;
+}
+
+.chat-row.is-confirming .chat-time {
+  opacity: 0;
+}
+
+/* While its card is out the row stays as it is under the pointer (the rules above), with the lock button pressed; the
+   button's padlock has flown to the card. A padlock flying back to the row lands where its small one stands, hidden until then. */
+.chat-row.is-carding .chat-action.is-lock {
+  background: rgba(var(--fg-rgb), 0.08);
+  color: rgba(var(--fg-rgb), 0.92);
+}
+
+.chat-action.is-away .glyph,
+.chat-row.is-guard-away .chat-guard {
+  visibility: hidden;
+}
+
+.chat-row.is-confirming .chat-actions {
+  pointer-events: auto;
+}
+
+.chat-row.is-confirming .chat-action.is-delete {
+  background: rgba(var(--danger-rgb), 0.16);
+  color: rgb(var(--danger-rgb));
+}
+
+.chat-row.is-confirming .trash-lid {
+  transform: translate(-1px, -3px) rotate(-14deg);
+}
+
+/* Reached for, the pencil tips forward and writes a short line. */
+.glyph-pencil .pencil-body {
+  transform-origin: 44px 76px;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.glyph-pencil .pencil-line {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 0.36s var(--motion-easing);
+}
+
+.chat-action.is-rename:not(:disabled):hover .pencil-body {
+  transform: translateX(3px) rotate(-8deg);
+}
+
+.chat-action.is-rename:not(:disabled):hover .pencil-line {
+  stroke-dashoffset: 0;
+}
+
+/* Renaming happens in the row: it turns into a field like the app's others, the title its text, and the time and the buttons
+   step aside for it. */
+.chat-row.is-renaming {
+  background: var(--composer-bg);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.18);
+  cursor: text;
+  animation: chat-rename-in 0.3s var(--motion-easing);
+}
+
+@keyframes chat-rename-in {
+  from {
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+.chat-row.is-renaming .chat-title {
+  display: none;
+}
+
+.chat-rename {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--fg-primary);
+  caret-color: var(--fg-primary);
+  font: inherit;
+  user-select: text;
+  cursor: text;
+}
+
+.chat-rename::selection {
+  background: rgba(var(--selection-rgb), 0.3);
+}
+
+.chats-list .chat-row.is-renaming .chat-meta {
+  min-width: 0;
+  transition-delay: 0s;
+}
+
+.chats-list .chat-row.is-renaming .chat-time {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+}
+
+.chats-list .chat-row.is-renaming .chat-action {
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+  transition-delay: 0s;
+}
+
+/* A new title writes itself in, each letter rising out of a blur a moment after the one before, like the words typed in the composer. */
+.chat-letter {
+  position: relative;
+  animation: chat-letter 0.36s var(--motion-easing) both;
+}
+
+@keyframes chat-letter {
+  from {
+    top: 0.35em;
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+.sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-size);
+  padding: calc(var(--chat-gap) + var(--toggle-inset)) var(--toggle-inset);
+  isolation: isolate;
+}
+
+.app.is-sidebar-collapsed .chats-scrollbar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-footer {
+  display: flex;
+  margin-top: auto;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sidebar-gap);
+  height: var(--icon-button-size);
+}
+
+/* The magnifier alone: a press sends it to the middle of the chat, where the search opens round it (spotlight.js). */
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.sidebar-search-button {
+  flex: none;
+}
+
+.glass-lens {
+  isolation: isolate;
+  border-radius: 999px;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shade), var(--glass-drop), 0 0 0 0.5px rgba(0, 0, 0, calc(var(--paint, 0) * 0.18 * var(--shadow)));
+  -webkit-backdrop-filter: var(--glass-lens,) var(--glass-backdrop);
+  backdrop-filter: var(--glass-lens,) var(--glass-backdrop);
+}
+
+.glass-lens::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-rim);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* While the search is open the magnifier is there, not here: it ducks away, and springs back when the search closes. */
+.sidebar-search-button {
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.sidebar-search-button.is-away {
+  opacity: 0;
+  transform: scale(0.5) rotate(-30deg);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Search, in the manner of Spotlight on macOS: one panel of frosted liquid glass in the upper middle of the chat. The
+   field is its top; once something is typed, a hairline and the chats found come out under the field, inside the same
+   panel, which grows and shrinks with them. The glass is milky and takes its colour from what lies behind it; a lit
+   rim runs round it. It lies on the top layer and covers nothing else. */
+.spotlight {
+  /* The glass is 35% clear: enough of the chat shows through for it to be glass, and the words on it read well. */
+  --spot-fill: linear-gradient(180deg, rgba(54, 54, 60, 0.65), rgba(38, 38, 42, 0.65));
+  --spot-frost: blur(34px) saturate(1.9) brightness(1.08);
+  --spot-plate: rgba(255, 255, 255, 0.09);
+  --spot-rule: rgba(255, 255, 255, 0.09);
+  /* An even quiet rim and no glint, as on the glass buttons of the chat. */
+  --glass-rim: rgba(255, 255, 255, 0.14);
+  --glass-shade: 0 0 0 0 transparent;
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--fg-primary);
+  pointer-events: none;
+}
+
+[data-theme="light"] .spotlight {
+  --spot-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(250, 251, 253, 0.65));
+  --spot-frost: blur(34px) saturate(1.9) brightness(1.04);
+  --spot-plate: rgba(60, 70, 90, 0.1);
+  --spot-rule: rgba(40, 50, 70, 0.09);
+  --glass-rim: rgba(20, 30, 60, 0.1);
+}
+
+.spotlight-panel {
+  position: absolute;
+  top: var(--spot-y);
+  left: var(--spot-x);
+  width: var(--spot-width);
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  pointer-events: auto;
+}
+
+.spotlight-panel.glass-lens {
+  border-radius: 24px;
+  background: var(--spot-fill);
+  box-shadow: var(--glass-shade), 0 30px 80px rgba(0, 0, 0, calc(0.42 * var(--shadow))), 0 6px 18px rgba(0, 0, 0, calc(0.2 * var(--shadow)));
+  -webkit-backdrop-filter: var(--spot-frost);
+  backdrop-filter: var(--spot-frost);
+}
+
+.spotlight-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 52px;
+}
+
+.spotlight-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 20px 0 52px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg-primary);
+  caret-color: var(--fg-primary);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+
+.spotlight-input::placeholder {
+  color: rgba(var(--fg-rgb), 0.52);
+}
+
+/* The magnifier of the field: a part of the panel, it comes and goes with it. */
+.spotlight-lens {
+  position: absolute;
+  top: 16px;
+  left: 19px;
+  width: 20px;
+  height: 20px;
+  color: rgba(var(--fg-rgb), 0.62);
+  pointer-events: none;
+}
+
+.spotlight-lens svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* What was found: under a hairline, as tall as what it holds, on a spring; with nothing asked it is shut. */
+.spotlight-box {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-box::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 16px;
+  left: 16px;
+  height: 1px;
+  background: var(--spot-rule);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.spotlight.has-results .spotlight-box::before {
+  opacity: 1;
+}
+
+.spotlight-results {
+  position: relative;
+  max-height: min(372px, var(--spot-room, 372px));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.spotlight:not(.has-results) .spotlight-results {
+  max-height: 0;
+}
+
+.spotlight-results::-webkit-scrollbar {
+  display: none;
+}
+
+.spotlight-scrollbar {
+  top: 12px;
+  right: 3px;
+  bottom: 14px;
+}
+
+.spotlight-list {
+  position: relative;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.spotlight-list:empty {
+  display: none;
+}
+
+/* The chat that Enter opens lies on a rounded plate of the same glass, a shade apart; it glides from row to row. */
+.spotlight-glide {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  left: 8px;
+  height: 42px;
+  border-radius: 16px;
+  background: var(--spot-plate);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.2s ease;
+}
+
+.spotlight-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 14px 0 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* A folder that holds chats found: its name, and its chats under it, set in a little to the right. */
+.spotlight-folder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  padding: 4px 14px 0 12px;
+  color: rgba(var(--fg-rgb), 0.5);
+  font-size: 12.5px;
+  font-weight: 550;
+  user-select: none;
+}
+
+.spotlight-folder span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotlight-row.is-nested {
+  padding-left: 42px;
+}
+
+.spotlight-row-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: rgba(var(--fg-rgb), 0.55);
+  transition: color 0.2s ease;
+}
+
+.spotlight-row-sign svg {
+  width: 19px;
+  height: 19px;
+}
+
+.spotlight-row[aria-selected="true"] .spotlight-row-sign {
+  color: var(--fg-primary);
+}
+
+.spotlight-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(var(--fg-rgb), 0.74);
+  font-size: 14.5px;
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.spotlight-row[aria-selected="true"] .spotlight-row-title {
+  color: var(--fg-primary);
+}
+
+/* What was typed stands out in the title by its weight alone. */
+.spotlight-row-title mark {
+  background: none;
+  color: var(--fg-primary);
+  font-weight: 650;
+}
+
+.spotlight-row-time {
+  flex: none;
+  min-width: 30px;
+  color: rgba(var(--fg-rgb), 0.45);
+  font-size: 12.5px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.spotlight-none {
+  margin: 0;
+  padding: 24px;
+  color: rgba(var(--fg-rgb), 0.5);
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.spotlight-none[hidden] {
+  display: none;
+}
+
+.main {
+  position: absolute;
+  z-index: 1;
+  top: var(--chat-gap);
+  right: var(--chat-gap);
+  bottom: var(--chat-gap);
+  left: var(--sidebar-size);
+  display: flex;
+  flex-direction: column;
+  background: var(--chat-bg);
+  border-radius: var(--chat-radius);
+  box-shadow: var(--contour), var(--card-lift);
+  transition: left var(--motion-duration) var(--motion-easing), right var(--motion-duration) var(--motion-easing);
+}
+
+.app.is-sidebar-collapsed .main {
+  left: var(--chat-gap);
+}
+
+.main::before {
+  content: "";
+  flex: 1 1 0;
+}
+
+.main::after {
+  content: "";
+  flex: 0 1 0;
+  transition: flex-grow var(--motion-duration) var(--motion-easing);
+}
+
+.thread-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.thread-view::before,
+.thread-view::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  height: calc(var(--composer-bottom-gap) + 12px);
+  pointer-events: none;
+}
+
+.thread-view::before {
+  top: 0;
+  background: linear-gradient(var(--chat-bg), transparent 70%);
+}
+
+.thread-view::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--chat-bg) 70%);
+}
+
+/* A picture of the user's own under the chat (backdrops.js): behind a veil of the chat's ground, so the words read on
+   any photo. It comes out of the ground (the veil thins) and goes back into it (the veil closes) when it changes. The
+   fades at the top and the bottom of the thread fade the messages themselves then, so no band of plain ground lies
+   over the picture. */
+@property --chat-picture-veil {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+
+html[data-picture="shown"] {
+  --chat-picture-veil: 70%;
+}
+
+html[data-picture="shown"][data-theme="light"] {
+  --chat-picture-veil: 62%;
+}
+
+html[data-picture]:not(.is-quick) .main {
+  background:
+    linear-gradient(color-mix(in srgb, var(--chat-bg) var(--chat-picture-veil), transparent), color-mix(in srgb, var(--chat-bg) var(--chat-picture-veil), transparent)),
+    var(--chat-picture) center / cover no-repeat,
+    var(--chat-bg);
+  transition: left var(--motion-duration) var(--motion-easing), right var(--motion-duration) var(--motion-easing), --chat-picture-veil 0.36s ease;
+}
+
+html[data-picture="shown"]:not(.is-quick) .main {
+  transition: left var(--motion-duration) var(--motion-easing), right var(--motion-duration) var(--motion-easing), --chat-picture-veil 0.8s var(--motion-easing);
+}
+
+/* The messages fade into the picture at the top and the bottom under a copy of the chat's own ground laid over them,
+   the same picture behind the same veil, clear in the middle. A mask on the thread itself would do it too, but under a
+   mask nothing in the thread can blur what lies behind it: the glass of the selection's menu (Copy, Ask OpenGhost,
+   Mini chat) and the mist round a selection went clear, and the menu's words were lost on the picture. The mini chat
+   and the quick chat keep their plain ground: only the chat's own thread fades so, never theirs. */
+html[data-picture]:not(.is-quick) .main > .thread-view::before {
+  inset: 0;
+  height: auto;
+  background:
+    linear-gradient(color-mix(in srgb, var(--chat-bg) var(--chat-picture-veil), transparent), color-mix(in srgb, var(--chat-bg) var(--chat-picture-veil), transparent)),
+    var(--chat-picture) center / cover no-repeat,
+    var(--chat-bg);
+  -webkit-mask-image: linear-gradient(#000, transparent calc(var(--composer-bottom-gap) + 12px), transparent calc(100% - var(--composer-bottom-gap) - 12px), #000);
+  mask-image: linear-gradient(#000, transparent calc(var(--composer-bottom-gap) + 12px), transparent calc(100% - var(--composer-bottom-gap) - 12px), #000);
+}
+
+html[data-picture]:not(.is-quick) .main > .thread-view::after {
+  display: none;
+}
+
+/* While a piece of a reply is selected the edges step back with the feed under them, with the same blur and dimming:
+   left sharp, they cut the mist off short of the top and the bottom. */
+html[data-picture]:not(.is-quick) .main > .thread-view::before {
+  transition: filter 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html[data-picture]:not(.is-quick) .main.is-veiled > .thread-view::before {
+  filter: var(--veil);
+  transition: filter 0.52s var(--motion-easing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-picture]:not(.is-quick) .main {
+    transition: left var(--motion-duration) var(--motion-easing), right var(--motion-duration) var(--motion-easing);
+  }
+}
+
+/* The room the composer takes (composer-space.js). It changes on every frame while the composer grows by a line, and
+   a property that passes down would have every message of the chat styled anew each time: this one stays where it is
+   set, and only what stands clear of the composer takes it from its parent. */
+@property --composer-space {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 140px;
+}
+
+.thread-view,
+.thread,
+.thread::after,
+.thread-scrollbar,
+.thread-bottom,
+.thread-wait,
+.welcome,
+.mini-empty {
+  --composer-space: inherit;
+}
+
+.thread {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-padding-bottom: calc(var(--composer-space, 140px) + 16px);
+}
+
+.thread::-webkit-scrollbar {
+  display: none;
+}
+
+.thread-list {
+  --thread-side-gap: max(var(--composer-side-gap), calc(var(--scrollbar-hit-width) + 6px));
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: min(var(--composer-max-width), 100% - 2 * var(--thread-side-gap));
+  margin: 0 auto;
+  padding: 56px 0 0;
+}
+
+.thread-list:empty {
+  padding: 0;
+}
+
+/* The room under the last message, where the composer stands. It is a block of its own under the list and not the
+   list's padding: a list whose style changes has its messages styled anew. */
+.thread::after {
+  content: "";
+  display: block;
+  height: calc(var(--composer-space) + 32px);
+}
+
+.thread:has(> .thread-list:not(.is-parked):empty)::after {
+  content: none;
+}
+
+/* A message more than a screen away from what is seen (thread-window.js): a block of the height it had, left out of
+   the page's work until it comes near. */
+.thread-list > .is-far {
+  content-visibility: auto;
+}
+
+/* A reply that waits to be drawn: its bare words are there to be selected, not to be seen. */
+.message.is-undrawn > .message-content {
+  color: transparent;
+  white-space: pre-wrap;
+}
+
+/* The place being read is held by thread-window.js, which knows of the blocks put aside; the page's own holding of it
+   would move the chat a second time. */
+.main > .thread-view > .thread {
+  overflow-anchor: none;
+}
+
+.thread-list.is-parked {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Both edge veils must paint above the indicator, not only the later ::after veil. It runs down to the composer and
+   no further: the base .scrollbar comes later in this file and would stretch it to the window's foot, beside the
+   composer of a narrow window. */
+.thread-view > .thread-scrollbar {
+  z-index: 1;
+  top: 12px;
+  right: 2px;
+  bottom: calc(var(--composer-space, 140px) + 4px);
+}
+
+.message {
+  font-size: var(--composer-font-size);
+  line-height: var(--message-line-height);
+  overflow-wrap: break-word;
+}
+
+.message.is-user {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  animation: message-in 0.35s var(--motion-easing) both;
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.message-bubble {
+  max-width: 80%;
+  padding: 10px 16px;
+  background: var(--bubble-bg);
+  border-radius: 20px;
+  color: rgb(var(--bubble-fg-rgb));
+  white-space: pre-wrap;
+}
+
+/* A long message of the user's is shown folded to its first twelve lines (message-fold.js): the rest fades out under a
+   button in the bubble's corner that opens it whole, and folds it again. */
+.message-bubble.is-long {
+  --fold-row: 34px;
+  position: relative;
+  padding-bottom: var(--fold-row);
+}
+
+.message-bubble.is-long:not(.is-open) {
+  max-height: calc(12lh + 10px + var(--fold-row));
+  overflow: hidden;
+}
+
+.message-bubble.is-folding {
+  overflow: hidden;
+}
+
+/* The words fade into the bubble's own colour above the button. */
+.message-bubble.is-long::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--fold-row) + 2.2lh);
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(to bottom, transparent, var(--bubble-bg) calc(100% - var(--fold-row) - 2px));
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* It stays while the bubble grows or shrinks, so no words show through under the button on the way. */
+.message-bubble.is-long.is-open:not(.is-folding)::after {
+  opacity: 0;
+}
+
+.message-fold {
+  position: absolute;
+  z-index: 1;
+  bottom: 5px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 6px 0 9px;
+  border: 0;
+  border-radius: 13px;
+  outline: none;
+  background: transparent;
+  color: rgba(var(--bubble-fg-rgb), 0.62);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.message-fold[hidden] {
+  display: none;
+}
+
+.message-fold::before {
+  content: attr(data-label);
+}
+
+/* The arrow: a fine line bent in the middle, pointing down. Opened, the middle springs up past the ends and the arrow
+   points up; under the pointer it leans the way it points. */
+.message-fold svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.message-fold path {
+  d: path("M4.25 7 L9 11.5 L13.75 7");
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: d 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.message-bubble.is-open .message-fold path {
+  d: path("M4.25 11 L9 6.5 L13.75 11");
+}
+
+.message-fold:hover svg {
+  transform: translateY(1.5px);
+}
+
+.message-bubble.is-open .message-fold:hover svg {
+  transform: translateY(-1.5px);
+}
+
+.message-fold:active svg {
+  transform: translateY(3px) scale(0.94);
+  transition-duration: 0.12s;
+}
+
+.message-bubble.is-open .message-fold:active svg {
+  transform: translateY(-3px) scale(0.94);
+}
+
+.message-fold:hover {
+  background: rgba(var(--bubble-fg-rgb), 0.08);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+.message-fold:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(var(--bubble-fg-rgb), 0.4);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-bubble.is-long::after,
+  .message-fold,
+  .message-fold svg,
+  .message-fold path {
+    transition: none;
+  }
+}
+
+/* A message sent while the agent is busy (queued-ring.js). Until the agent takes it, the bubble is hollow, with dashes
+   walking round it. Then the bubble's own look slides in over it behind a soft leaning edge, so the light look never
+   fades through the dark one as grey on grey. */
+.message.is-queued .message-bubble {
+  position: relative;
+  background: none;
+  color: var(--fg-primary);
+}
+
+.message.is-queued .message-bubble::selection,
+.message.is-queued .message-bubble ::selection {
+  background: rgba(var(--fg-rgb), 0.16);
+  color: var(--fg-primary);
+}
+
+.message.is-queued .message-bubble .link-chip {
+  background: rgba(var(--fg-rgb), 0.07);
+  color: var(--fg-primary);
+}
+
+.message.is-user > :is(.media, .message-files, .message-quote) {
+  transition: opacity 0.3s ease;
+}
+
+.message.is-queued:not(.is-taken) > :is(.media, .message-files, .message-quote) {
+  opacity: 0.6;
+}
+
+.queued-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.queued-ring rect {
+  fill: none;
+  stroke: rgba(var(--fg-rgb), 0.26);
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: queued-walk 0.34s linear infinite;
+}
+
+@keyframes queued-walk {
+  to {
+    stroke-dashoffset: calc(var(--step) * -1);
+  }
+}
+
+.queued-ink {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.queued-ink-pane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(100deg, #000 calc(100% - var(--lean) - 20px), transparent calc(100% - var(--lean)));
+  mask-image: linear-gradient(100deg, #000 calc(100% - var(--lean) - 20px), transparent calc(100% - var(--lean)));
+}
+
+.queued-ink-face {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--bubble-bg);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+.message.is-queued .queued-ink-face .link-chip {
+  background: rgba(var(--bubble-fg-rgb), 0.08);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+/* While it waits the message is still the user's to send at once or to take back into the field: two small buttons
+   stand under it, where its Copy stands once it is read, and go the moment the agent takes it. Its own tools come back
+   in the same place then, and the leaving buttons lie over them as they fade, so nothing under it moves. */
+.message.is-queued > .message-tools {
+  display: none;
+}
+
+.queued-tools {
+  display: flex;
+  align-self: flex-end;
+  gap: 2px;
+  min-height: 28px;
+  animation: queued-tools-in 0.45s var(--motion-easing) 0.1s both;
+}
+
+.message:not(.is-queued) > .queued-tools {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+@keyframes queued-tools-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.message-quote {
+  display: flex;
+  gap: 8px;
+  max-width: 80%;
+  padding: 8px 14px 8px 11px;
+  border-radius: 16px;
+  background: rgba(var(--fg-rgb), 0.05);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.05);
+  color: var(--fg-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.message-quote .glyph-quote {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: rgba(var(--fg-rgb), 0.4);
+}
+
+.message-quote-text {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.message-bubble::selection,
+.message-bubble ::selection {
+  background: rgba(var(--bubble-fg-rgb), 0.16);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+.message-content {
+  font-weight: 600;
+}
+
+.message-status {
+  transform-origin: left top;
+  animation: ghost-in 0.45s var(--motion-easing) both;
+}
+
+.message-status.is-leaving {
+  overflow: hidden;
+}
+
+.message-status.is-arriving {
+  opacity: 0;
+}
+
+/* What the agent waits for, beside the ghost: a reconnect, another agent. Set level with the ghost's middle (chat.js). */
+.message-status {
+  position: relative;
+}
+
+.message-retry {
+  position: absolute;
+  left: 44px;
+  transform: translateY(-50%);
+  color: var(--fg-secondary);
+  font-size: var(--small-font-size);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* What the agent is doing, beside its ghost (agent-line.js): one line at a time in the light display type of the effort
+   stage's name, each step rolling in over the last like the drum of the model picker. Set level with the ghost's middle
+   (agent-line.js); a line of waiting there (above) takes its place while it stands. */
+.message-deed {
+  position: absolute;
+  left: 44px;
+  right: 0;
+  height: 1.4em;
+  font: 300 calc(var(--font-size) * 1.46) / 1.4 "OpenGhost Display", var(--font);
+  letter-spacing: -0.01em;
+  transform: translateY(50%);
+  perspective: 26em;
+  pointer-events: none;
+  transition: opacity 0.3s var(--motion-easing);
+}
+
+.message-status:has(.message-retry) .message-deed {
+  opacity: 0;
+}
+
+/* As wide as its words, up to the column, so that the wave runs along the words rather than across the column. */
+.message-deed-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-primary);
+  transform-origin: 0 50% -0.6em;
+  backface-visibility: hidden;
+}
+
+.message-deed-what {
+  color: var(--fg-tertiary);
+}
+
+/* The wave: the same words over the line, the deed in full white and its object raised to the deed's own colour,
+   seen only through a soft band that runs along them again and again while the step lasts. */
+.message-deed-wave {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgb(var(--fg-rgb));
+  mask-image: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%);
+  mask-size: 250% 100%;
+  mask-repeat: no-repeat;
+  animation: deed-wave 2.8s infinite;
+  pointer-events: none;
+}
+
+.message-deed-wave .message-deed-what {
+  color: var(--fg-primary);
+}
+
+/* A sweep from just before the words to just past them, then a breath before the next. */
+@keyframes deed-wave {
+  0% {
+    mask-position: 100% 0;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+
+  72%,
+  100% {
+    mask-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-deed-wave {
+    display: none;
+  }
+}
+
+/* A change the agent made to a file, a moment under its line (agent-line.js): the file, how many lines came and went,
+   and the changed lines turning over to the new ones, each lit by a dot on the rule; then it folds away. */
+.edit-glance {
+  --glance-ice-rgb: 150, 200, 255;
+  overflow: hidden;
+  padding-left: 44px;
+}
+
+[data-theme="light"] .edit-glance {
+  --glance-ice-rgb: 60, 125, 235;
+}
+
+.edit-glance-file {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 2px 0 8px;
+  color: var(--fg-secondary);
+  font-size: var(--small-font-size);
+  font-weight: 550;
+}
+
+.edit-glance-count {
+  display: flex;
+  gap: 8px;
+  font-family: var(--mono-font);
+  font-size: 0.92em;
+  font-weight: 500;
+}
+
+.edit-glance-count i {
+  font-style: normal;
+}
+
+.edit-glance-count .is-plus {
+  color: rgb(var(--success-rgb));
+}
+
+.edit-glance-count .is-minus {
+  color: rgb(var(--danger-rgb));
+}
+
+/* Its room below is the lines' own, inside the glance: as it folds, nothing is left over to vanish at once. */
+.edit-glance-lines {
+  position: relative;
+  margin-bottom: 10px;
+  padding-left: 16px;
+  perspective: 400px;
+}
+
+.edit-glance-lines::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  background: rgba(var(--fg-rgb), 0.1);
+}
+
+.edit-glance.is-cut .edit-glance-lines {
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.edit-glance-row {
+  position: relative;
+  height: 1.65em;
+  color: var(--fg-primary);
+  font-family: var(--mono-font);
+  font-size: calc(var(--font-size) * 0.85);
+  line-height: 1.65;
+  white-space: pre;
+}
+
+/* A line too long for the column fades out at its edge rather than being cut. */
+.edit-glance-row > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  backface-visibility: hidden;
+  transform-origin: 50% 50% -0.6em;
+}
+
+.edit-glance-dot {
+  position: absolute;
+  left: -19px;
+  top: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(var(--glance-ice-rgb));
+  opacity: 0;
+}
+
+@keyframes ghost-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.7);
+  }
+}
+
+ghost-thinking {
+  width: 30px;
+  height: 33px;
+  --ghost-rgb: var(--composer-accent-rgb);
+  --ghost-eye: var(--chat-bg);
+}
+
+.message-error {
+  color: rgb(var(--danger-rgb));
+  font-size: var(--small-font-size);
+}
+
+.message-note {
+  margin-top: 10px;
+  color: var(--fg-secondary);
+  font-size: var(--small-font-size);
+}
+
+/* What a rule of the user's did (rules.js): a quiet line under the reply, with the mark of a rule. */
+.message-rule {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: rgba(var(--fg-rgb), 0.5);
+  font-size: var(--small-font-size);
+  line-height: 1.35;
+}
+
+.message-rule svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.message-rule-text {
+  min-width: 0;
+}
+
+.message-rule-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(var(--fg-rgb), 0.07);
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  cursor: pointer;
+}
+
+.message-rule-action:hover {
+  background: rgba(var(--fg-rgb), 0.11);
+}
+
+.message-content:empty + .message-note,
+.message-content:empty + .message-error {
+  margin-top: 0;
+}
+
+.message-content:not(:empty) + .message-error {
+  margin-top: 10px;
+}
+
+.message-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.message-action,
+.settings-tab {
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: var(--small-font-size);
+  cursor: pointer;
+}
+
+.message-action {
+  height: 32px;
+  padding: 0 14px;
+  background: var(--composer-bg);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--composer-border);
+  color: var(--fg-primary);
+  transition: background-color 0.2s ease;
+}
+
+.message-action:hover {
+  background: var(--control-hover-bg);
+}
+
+.message-action:focus-visible,
+.settings-tab:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.message-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin: 8px 0 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.message-tools:empty { display: none; }
+
+.message-time {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: 28px;
+  overflow: hidden;
+  color: var(--fg-secondary);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+.message-tool-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.message:hover > .message-tools,
+.message:has(:focus-visible) > .message-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .message-tools { opacity: 1; pointer-events: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-tools { transition: none; }
+}
+
+.thread-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 2px 12px;
+  color: var(--fg-secondary);
+  font-size: var(--small-font-size);
+  font-weight: 500;
+  line-height: 1.5;
+  user-select: none;
+  pointer-events: none;
+}
+
+.message-note + .message-tools {
+  margin-top: 6px;
+}
+
+.message-tools + .message-error {
+  margin-top: 6px;
+}
+
+.message.is-assistant .message-tools { margin-left: -6px; }
+.message.is-assistant .message-time { order: 1; }
+
+.message.is-user .message-tools {
+  align-self: flex-end;
+  margin: 0;
+}
+
+/* A message still waiting for its turn is not in the chat yet: nothing can be forked from it. */
+.message.is-queued .message-fork {
+  display: none;
+}
+
+@keyframes message-tools-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.message-content:not(:empty) ~ .message-status.is-working {
+  padding-top: 14px;
+}
+
+/* The card asking to approve a step. Its tone follows what the step does: green only looks, amber changes or installs,
+   red deletes or touches the system, blue goes online, grey runs a program or records history. The pieces come in one after another
+   by their --i: the words of the headline out of a blur, then the chips, then the buttons. */
+.approval {
+  --tone: var(--fg-rgb);
+  margin-top: 14px;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: var(--composer-bg);
+  box-shadow: inset 0 0 0 1px var(--composer-border), 0 10px 30px rgba(0, 0, 0, calc(0.22 * var(--shadow)));
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  animation: approval-in 0.5s var(--motion-easing) both;
+}
+
+.approval.is-read {
+  --tone: var(--success-rgb);
+}
+
+.approval.is-change,
+.approval.is-install {
+  --tone: var(--warn-rgb);
+}
+
+.approval.is-delete,
+.approval.is-system {
+  --tone: var(--danger-rgb);
+}
+
+.approval.is-online {
+  --tone: var(--link-rgb);
+}
+
+.message-content:empty + .approval,
+.message-status + .approval {
+  margin-top: 0;
+}
+
+@keyframes approval-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes approval-word {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.35em);
+  }
+}
+
+@keyframes approval-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes approval-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+
+.approval-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.approval-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(var(--tone), 0.12);
+  color: rgb(var(--tone));
+}
+
+.approval-icon .glyph {
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+}
+
+.approval-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 5px;
+}
+
+.approval-title {
+  margin: 0;
+  color: var(--fg-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.approval-word {
+  display: inline-block;
+  animation: approval-word 0.45s var(--motion-easing) calc(60ms + var(--i) * 26ms) backwards;
+}
+
+.approval-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.approval-effect,
+.approval-place,
+.approval-quote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 24px;
+  white-space: nowrap;
+  animation: approval-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(180ms + var(--i) * 45ms) backwards;
+}
+
+.approval-effect {
+  background: rgba(var(--tone), 0.12);
+  color: rgb(var(--tone));
+}
+
+.approval-effect::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* A rule of the user's asks about the step (rules.js): its name beside the mark of a rule, in the card's quiet ink. */
+.approval-effect.is-rule {
+  --tone: var(--fg-rgb);
+  background: rgba(var(--fg-rgb), 0.08);
+  color: rgba(var(--fg-rgb), 0.72);
+}
+
+.approval-effect.is-rule::before {
+  display: none;
+}
+
+.approval-rule-glyph {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.approval-rule-name {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+.approval-effect.is-count {
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--fg-secondary);
+}
+
+.approval-effect.is-count::before {
+  display: none;
+}
+
+.approval-place {
+  max-width: 240px;
+  padding-left: 8px;
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--fg-primary);
+}
+
+.approval-place .glyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--fg-secondary);
+  overflow: visible;
+}
+
+.approval-place-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* What gets searched, clicked or typed: it may be long, so it wraps. */
+.approval-quote {
+  height: auto;
+  padding: 2px 10px;
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--fg-primary);
+  line-height: 20px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.approval-details {
+  overflow: hidden;
+}
+
+.approval-details-inner {
+  padding-top: 12px;
+}
+
+.approval-code,
+.approval-diff {
+  margin: 0;
+  border-radius: 10px;
+  background: var(--well-bg);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.05);
+}
+
+.approval-code {
+  max-height: 184px;
+  padding: 9px 12px;
+  overflow: auto;
+  color: rgba(var(--fg-rgb), 0.88);
+  font: 500 12.5px/19px var(--mono-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+
+.approval-diff {
+  max-height: 232px;
+  padding: 6px 0;
+  overflow: auto;
+  font: 500 12.5px/19px var(--mono-font);
+  scrollbar-width: thin;
+}
+
+.approval-line {
+  display: flex;
+  padding: 0 12px 0 8px;
+  color: rgba(var(--fg-rgb), 0.85);
+}
+
+.approval-sign {
+  flex: none;
+  width: 16px;
+  color: var(--fg-tertiary);
+  user-select: none;
+}
+
+.approval-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.approval-line.is-new {
+  padding-left: 12px;
+}
+
+.approval-line.is-new .approval-sign {
+  display: none;
+}
+
+.approval-line.is-removed {
+  background: rgba(var(--danger-rgb), 0.09);
+  color: var(--diff-removed);
+}
+
+.approval-line.is-removed .approval-sign {
+  color: rgb(var(--danger-rgb));
+}
+
+.approval-line.is-added {
+  background: rgba(var(--success-rgb), 0.09);
+  color: var(--diff-added);
+}
+
+.approval-line.is-added .approval-sign {
+  color: rgb(var(--success-rgb));
+}
+
+.approval-more {
+  padding: 3px 12px 0 24px;
+  color: var(--fg-tertiary);
+  font-family: var(--font);
+  font-size: 12px;
+}
+
+.approval-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.approval-foot > :not(.approval-actions),
+.approval-actions > * {
+  animation: approval-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(240ms + var(--i) * 50ms) backwards;
+}
+
+.approval-reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  margin-right: auto;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 15px;
+  outline: none;
+  background: none;
+  color: var(--fg-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.approval-reveal:hover {
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--fg-primary);
+}
+
+.approval-reveal:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.approval-reveal svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.4s var(--motion-easing);
+}
+
+.approval.is-open .approval-reveal svg {
+  transform: rotate(180deg);
+}
+
+.approval-button {
+  height: 30px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 15px;
+  outline: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.2s var(--motion-easing), opacity 0.2s ease;
+}
+
+.approval-hint,
+.approval-error {
+  margin: 8px 0 0;
+  color: var(--fg-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.approval-error {
+  color: rgb(var(--danger-rgb));
+}
+
+.approval-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.approval-button.is-always,
+.approval-button.is-deny {
+  background: rgba(var(--fg-rgb), 0.07);
+  color: var(--fg-primary);
+}
+
+.approval-button.is-always:hover:not(:disabled),
+.approval-button.is-deny:hover {
+  background: rgba(var(--fg-rgb), 0.11);
+}
+
+.approval-button.is-allow {
+  background: rgb(var(--composer-accent-rgb));
+  color: rgb(var(--composer-on-accent-rgb));
+}
+
+.approval-button:active {
+  transform: scale(0.95);
+}
+
+.approval-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--composer-bg), 0 0 0 4px var(--focus-ring);
+}
+
+.approval.is-answered .approval-button,
+.approval.is-answered .approval-reveal {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The mark a summary leaves in the chat: the sheets that were put together, seen from their edge, and under them how
+   many messages went into the summary. While the summary is being written the sheets come down one onto another;
+   when it could not be written they turn amber. */
+.thread-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  color: rgba(var(--fg-rgb), 0.4);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  user-select: none;
+  animation: message-in 0.35s var(--motion-easing) both;
+}
+
+.thread-compact-text b {
+  color: rgba(var(--fg-rgb), 0.62);
+  font-weight: 560;
+}
+
+/* Where a fork begins: a quiet line with a branch, the name of the chat it came from a little louder; pressed, that
+   chat opens (chat.js). */
+.thread-fork {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 2px 0;
+  color: rgba(var(--fg-rgb), 0.4);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  user-select: none;
+  animation: message-in 0.35s var(--motion-easing) both;
+}
+
+.thread-fork > .glyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.thread-fork-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-fork-name {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.62);
+  font: inherit;
+  font-weight: 560;
+}
+
+button.thread-fork-name {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--fg-rgb), 0.22);
+  text-underline-offset: 3px;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+button.thread-fork-name:hover {
+  color: var(--fg-primary);
+  text-decoration-color: rgba(var(--fg-rgb), 0.5);
+}
+
+button.thread-fork-name:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.thread-compact-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.thread-compact-stack i {
+  width: 40px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(var(--fg-rgb), 0.5);
+  transition: background-color 0.4s ease, opacity 0.4s ease, transform 0.5s var(--motion-easing);
+}
+
+/* `--sheet`: how much of a sheet shows: the ones further up the stack are fainter. */
+.thread-compact-stack i:nth-child(1) { --sheet: 0.3; width: 20px; opacity: var(--sheet); }
+.thread-compact-stack i:nth-child(2) { --sheet: 0.55; width: 30px; opacity: var(--sheet); }
+
+.thread-compact.is-live .thread-compact-stack i:nth-child(1) { animation: compact-sheet 1.9s var(--motion-easing) infinite; }
+.thread-compact.is-live .thread-compact-stack i:nth-child(2) { animation: compact-sheet 1.9s var(--motion-easing) 0.16s infinite; }
+
+/* A sheet is held above the stack, comes down onto it, and is lifted again for the next one. */
+@keyframes compact-sheet {
+  0% { transform: translateY(-5px); opacity: 0; }
+  22% { transform: translateY(-5px); opacity: var(--sheet); }
+  60%, 82% { transform: none; opacity: var(--sheet); }
+  100% { transform: none; opacity: 0; }
+}
+
+.thread-compact.is-failed .thread-compact-stack i {
+  background: rgb(240, 170, 70);
+}
+
+[data-theme="light"] .thread-compact.is-failed .thread-compact-stack i {
+  background: rgb(190, 120, 20);
+}
+
+/* The mini chat's own mark, that it has read the main chat anew, is one line drawn under what came before. */
+.thread-moved .thread-compact-stack i:not(:last-child) {
+  display: none;
+}
+
+/* A darker band runs across semi-transparent letters. */
+.thread-compact.is-live .thread-compact-text {
+  background: linear-gradient(90deg, rgba(var(--fg-rgb), 0.58) 0 34%, rgba(var(--fg-rgb), 0.14) 50%, rgba(var(--fg-rgb), 0.58) 66% 100%) 100% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: compact-wave 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes compact-wave {
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* What the agent did with the notes or the memory, as a capsule in the chat (NotePill in notepad.js, MemoryPill in
+   memory.js): black in both themes, with a white sign, what happened in bold, the note itself quieter after it, and a
+   small white button at its end that opens the thing. */
+.thread-note {
+  --pill-rgb: 255, 255, 255;
+  display: flex;
+  min-width: 0;
+  overflow-clip-margin: 10px;
+  user-select: none;
+}
+
+.glyph-memory {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.thread-note-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  height: 38px;
+  margin: 0;
+  padding: 0 6px 0 13px;
+  border: 0;
+  border-radius: 19px;
+  outline: none;
+  background: var(--note-pill-bg);
+  box-shadow: var(--note-pill-lift);
+  color: rgb(var(--pill-rgb));
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: left;
+  transform-origin: 0 50%;
+  cursor: pointer;
+}
+
+.thread-note-pill:focus-visible {
+  box-shadow: var(--note-pill-lift), 0 0 0 2px var(--focus-ring);
+}
+
+.thread-note-sign {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: rgb(var(--pill-rgb));
+}
+
+.thread-note-sign .glyph {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* The pencil turns about its tip. */
+.glyph-notes .notes-pen {
+  transform-box: view-box;
+  transform-origin: 38.33% 61.67%;
+}
+
+.thread-note-sign .glyph-done,
+.thread-note.is-done .thread-note-sign .glyph:not(.glyph-done) {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.thread-note.is-done .thread-note-sign .glyph-done {
+  opacity: 1;
+  transform: none;
+  color: rgb(var(--success-rgb));
+}
+
+.thread-note-label {
+  flex: none;
+  transition: color 0.3s ease;
+}
+
+.thread-note-text {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(var(--pill-rgb), 0.55);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+/* The memory's pill says two words and no more: they are what happened, so they are the bold ones. */
+.thread-note.is-memory .thread-note-text {
+  color: rgb(var(--pill-rgb));
+  font-weight: 600;
+}
+
+.thread-note.is-done .thread-note-label,
+.thread-note.is-done .thread-note-text {
+  color: rgba(var(--pill-rgb), 0.45);
+}
+
+.thread-note-go {
+  flex: none;
+  height: 26px;
+  margin-left: 4px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: rgb(var(--pill-rgb));
+  color: rgb(12, 12, 13);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 26px;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.thread-note-pill:hover .thread-note-go {
+  opacity: 0.86;
+}
+
+.thread-note-pill:active .thread-note-go {
+  transform: scale(0.96);
+}
+
+/* Dust (dust.js): what a thing taken away crumbles into. A sheet lies over the window the thing was seen through, cut to
+   it; on the sheet, over the thing's place, are the picture of it, which loses its grains as they come loose, and the
+   air they fly in. */
+.dust-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.dust {
+  position: absolute;
+}
+
+.dust canvas {
+  position: absolute;
+}
+
+.dust-air {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Chat stats: a card in the thread, the user's only, in a frosted rim: the total in large type, a chart of the replies,
+   and a line a model with a meter of its cache, then the context. */
+.stats-item {
+  align-self: center;
+  width: min(540px, 100%);
+}
+
+.stats {
+  position: relative;
+  padding: 12px;
+}
+
+.stats-card {
+  position: relative;
+  margin: 8px;
+  padding: 14px 20px 16px;
+  border-radius: 18px;
+  background: var(--stats-card);
+  box-shadow: 0 0 0 8px var(--stats-rim), 0 0 0 9px var(--stats-rim-edge), var(--stats-card-lift);
+  color: var(--fg-primary);
+  font-size: 13.5px;
+  line-height: 18px;
+}
+
+.stats-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 20px;
+  margin-bottom: 4px;
+  color: var(--fg-secondary);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.stats-mark {
+  display: grid;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: rgb(var(--stats-1));
+}
+
+.stats-mark .glyph {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.stats-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px -10px -2px auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  outline: none;
+  background: none;
+  color: var(--fg-tertiary);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.stats-item:hover .stats-remove,
+.stats-remove:focus-visible {
+  opacity: 1;
+}
+
+.stats-remove:hover,
+.stats-remove:focus-visible {
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--fg-primary);
+}
+
+.stats-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.stats-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stats-value {
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 38px;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-unit {
+  color: var(--fg-secondary);
+  font-size: 13.5px;
+}
+
+.stats-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 108px auto;
+  column-gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* The scale's numbers sit on its lines: the top, two thirds, one third and the floor. */
+.stats-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: -7px 0;
+  color: var(--fg-tertiary);
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-plot {
+  position: relative;
+  border-bottom: 1px solid var(--stats-line);
+  border-left: 1px solid var(--stats-line);
+}
+
+.stats-grid i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px dashed var(--stats-line);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.stats-grid i:nth-child(2) {
+  top: 33.333%;
+}
+
+.stats-grid i:nth-child(3) {
+  top: 66.667%;
+}
+
+.stats-bars {
+  position: absolute;
+  inset: 0 4px;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: 100%;
+}
+
+/* A bar is the tokens of one reply; its lower, paler part is what the provider read from its cache. */
+.stats-bar {
+  position: relative;
+  align-self: end;
+  justify-self: center;
+  width: min(22px, 62%);
+  height: calc(var(--h) * 100%);
+  min-height: 2px;
+  overflow: hidden;
+  border-radius: 5px 5px 2px 2px;
+  background: rgb(var(--c));
+  transform-origin: 50% 100%;
+  transition: opacity 0.25s ease;
+}
+
+.stats-bar i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--cache) * 100%);
+  background: var(--stats-wash);
+}
+
+.stats-plot.is-probing .stats-bar:not(.is-lit),
+.stats-bar.is-dim,
+.stats-row.is-dim {
+  opacity: 0.3;
+}
+
+.stats-tip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: var(--tip-bg);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.08), 0 8px 20px rgba(0, 0, 0, calc(0.25 * var(--shadow)));
+  font-size: 11.5px;
+  line-height: 15px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, translate 0.28s var(--motion-easing);
+}
+
+.stats-tip.is-shown {
+  opacity: 1;
+}
+
+.stats-tip b {
+  font-weight: 600;
+}
+
+.stats-tip span {
+  color: var(--fg-secondary);
+}
+
+.stats-x {
+  position: relative;
+  grid-column: 2;
+  height: 20px;
+  margin: 0 4px;
+  color: var(--fg-tertiary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-x span {
+  position: absolute;
+  top: 6px;
+  left: calc(var(--at) * 100%);
+  translate: -50% 0;
+}
+
+/* One line a model, all lines on shared columns: the name, what it spent, a meter of its cache and the share, so every meter is
+   as long as the others and the numbers stand in columns. */
+/* The name takes the room it needs, up to half the row: a model's name was cut to "GPT-6-…" for a meter's sake. */
+.stats-rows {
+  display: grid;
+  grid-template-columns: fit-content(50%) auto minmax(24px, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 11px;
+  padding-top: 14px;
+  border-top: 1px solid var(--stats-line);
+}
+
+.stats-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  transition: opacity 0.25s ease;
+}
+
+.stats-row-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stats-row-value {
+  justify-self: end;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-sub {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin: 4px 0 14px;
+  color: var(--fg-tertiary);
+  font-size: 12.5px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A part of the total with its colour in the chart: a bar's own colour, or that colour under the cache's wash. */
+.stats-key {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stats-key i {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 2.5px;
+  background: rgb(var(--c));
+}
+
+.stats-key.is-cached i::after {
+  position: absolute;
+  inset: 0;
+  background: var(--stats-wash);
+  content: '';
+}
+
+.stats-sub b {
+  color: var(--fg-secondary);
+  font-weight: 600;
+}
+
+.stats-row-value em {
+  color: var(--fg-tertiary);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.stats-meter {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(var(--fg-rgb), 0.07);
+}
+
+.stats-meter b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--p) * 100%);
+  border-radius: inherit;
+  background: rgb(var(--c));
+  transform-origin: 0 50%;
+}
+
+.stats-row-meta {
+  justify-self: end;
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-row.is-context {
+  --c: var(--stats-neutral);
+}
+
+.stats-row.is-context.is-high {
+  --c: var(--warn-rgb);
+}
+
+.stats-row.is-context .stats-row-name {
+  color: var(--fg-secondary);
+  font-weight: 500;
+}
+
+.stats-note {
+  margin: 12px 0 0;
+  color: var(--fg-tertiary);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* The chart glyph on its way from the menu into the card, above everything. */
+.stats-flyer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.stats-flyer .glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@property --selection-alpha {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.3;
+}
+
+/* Selected text keeps its own color: only a soft blue wash goes behind it while the mouse is still selecting. */
+::selection {
+  background: rgba(var(--selection-rgb), var(--selection-alpha));
+}
+
+/* Once the rest of the feed is blurred, the wash behind the picked words fades away: their sharpness alone marks them. */
+.select-held {
+  --selection-alpha: 0;
+  transition: --selection-alpha 0.45s ease;
+}
+
+/* While a piece of a reply is selected, the rest of the feed steps back behind a soft blur; the selection itself is cut out of the veil.
+   Brightness dims the text and the slightly lowered contrast lifts the chat background back to its own color, so the cut-outs leave no visible boxes. */
+.select-focus {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  -webkit-backdrop-filter: var(--veil);
+  backdrop-filter: var(--veil);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Once it has faded out the menu leaves the layout altogether: left where the last selection was, deep in a long reply,
+   it kept the feed scrollable far below its end, so a short chat opened onto empty space and an empty one could scroll. */
+.select-menu {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  overflow: visible;
+  border: 0;
+  border-radius: 13px;
+  background: var(--menu-bg);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.09), 0 10px 30px rgba(0, 0, 0, calc(0.45 * var(--shadow)));
+  color: var(--fg-primary);
+  opacity: 0;
+  scale: 0.94;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 24px 100%;
+  transition:
+    opacity 0.16s ease,
+    scale 0.3s var(--motion-easing),
+    display 0.3s allow-discrete;
+}
+
+.select-menu.is-shown {
+  display: flex;
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+  transition:
+    opacity 0.16s ease,
+    scale 0.3s var(--motion-easing),
+    display 0s allow-discrete;
+}
+
+@starting-style {
+  .select-menu.is-shown {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+.select-menu.is-below {
+  transform-origin: 24px 0;
+}
+
+.select-menu-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 10px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.select-menu-button:hover,
+.select-menu-button:focus-visible {
+  background: rgba(var(--fg-rgb), 0.08);
+}
+
+.select-menu-button .glyph {
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+  color: rgba(var(--fg-rgb), 0.75);
+}
+
+.select-menu-button[hidden],
+.select-menu-divider[hidden] {
+  display: none;
+}
+
+.select-menu-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(var(--fg-rgb), 0.1);
+}
+
+/* Copy's sign and the tick it turns into, one over the other: the sign shrinks away and the tick is drawn in. */
+.select-menu-signs {
+  position: relative;
+  display: grid;
+  width: 14px;
+  height: 14px;
+}
+
+.select-menu-signs .glyph {
+  grid-area: 1 / 1;
+  transition: opacity 0.18s ease, scale 0.3s var(--motion-easing);
+}
+
+.select-menu-signs .glyph:last-child {
+  opacity: 0;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  transition: opacity 0.12s ease, stroke-dashoffset 0.34s var(--motion-easing) 0.06s;
+}
+
+.select-menu-button.is-copied .select-menu-signs .glyph:first-child {
+  opacity: 0;
+  scale: 0.6;
+}
+
+.select-menu-button.is-copied .select-menu-signs .glyph:last-child {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+/* The mini chat's place and size change on every frame while it is dragged or resized. They are its own alone: passed
+   down, they would have every message in it styled anew each time. */
+@property --mini-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --mini-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --mini-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 330px;
+}
+
+@property --mini-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 490px;
+}
+
+.mini {
+  --composer-max-width: 100%;
+  --composer-side-gap: 12px;
+  --composer-bottom-gap: 12px;
+  --composer-font-size: 15px;
+  /* It floats over the app: its place and size are the script's, set as it is dragged and resized. */
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: var(--mini-width, 330px);
+  max-width: none;
+  height: var(--mini-height, 490px);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: var(--chat-bg);
+  box-shadow: var(--contour), 0 30px 80px rgba(0, 0, 0, calc(0.55 * var(--shadow)));
+  color: var(--fg-primary);
+  opacity: 0;
+  translate: var(--mini-x, 0) var(--mini-y, 0);
+  transform: translateY(14px) scale(0.96);
+  transition:
+    opacity 0.22s ease,
+    transform 0.45s var(--motion-easing),
+    box-shadow 0.35s ease,
+    overlay 0.45s allow-discrete,
+    display 0.45s allow-discrete;
+}
+
+.mini:popover-open {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .mini:popover-open {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
+.mini.is-closing {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+}
+
+.mini::backdrop {
+  display: none;
+}
+
+/* Picked up, it lifts a little off the page. */
+.mini.is-moving {
+  transform: scale(1.012);
+  box-shadow: var(--contour), 0 44px 110px rgba(0, 0, 0, calc(0.62 * var(--shadow)));
+}
+
+.mini.is-moving,
+.mini.is-sizing {
+  user-select: none;
+}
+
+.mini.is-moving .mini-head {
+  cursor: grabbing;
+}
+
+/* The arc in the corner the window is resized by. It keeps to the corner's own curve; faint until the pointer is over
+   the window, clear under the pointer, and it leans out a little when taken. */
+.mini-grip {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  color: var(--fg-primary);
+  cursor: nwse-resize;
+  opacity: 0.16;
+  transform-origin: 4px 4px;
+  transition: opacity 0.3s ease, transform 0.45s var(--motion-easing);
+  touch-action: none;
+}
+
+.mini-grip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transition: stroke-width 0.3s var(--motion-easing);
+}
+
+.mini:hover .mini-grip {
+  opacity: 0.34;
+}
+
+.mini .mini-grip:hover,
+.mini.is-sizing .mini-grip {
+  opacity: 0.85;
+  transform: scale(1.07);
+}
+
+.mini .mini-grip:hover svg,
+.mini.is-sizing .mini-grip svg {
+  stroke-width: 2.9;
+}
+
+.mini.is-sizing .mini-grip {
+  transform: scale(1.12);
+}
+
+/* While the mini chat is resized its words step aside for grey bars, a bar for a line, which stretch with the window;
+   the words come back when it is let go. A slow light passes along the bars. */
+.mini .thread-list {
+  transition: opacity 0.24s ease;
+}
+
+.mini.is-veiled .thread-list {
+  opacity: 0;
+}
+
+.mini-bones {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.mini.is-veiled .mini-bones {
+  opacity: 1;
+}
+
+.mini-lines {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+
+.mini-bone {
+  display: block;
+  flex: none;
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, rgba(var(--fg-rgb), 0.075) 38%, rgba(var(--fg-rgb), 0.15) 50%, rgba(var(--fg-rgb), 0.075) 62%) 0 0 / 280% 100%;
+  animation: mini-bone 2.2s linear infinite;
+}
+
+.mini-bone.is-bubble {
+  position: absolute;
+  height: auto;
+  background-color: rgba(var(--fg-rgb), 0.04);
+}
+
+@keyframes mini-bone {
+  from { background-position: 100% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* The same bars in the chat itself while the browser panel opens or closes (thread-bones.js): they stand in a column
+   as wide as the list would be, and lie still, for they are there for half a second. */
+.thread-bones {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.thread-bones.is-shown {
+  opacity: 1;
+}
+
+.thread-bones-column {
+  position: relative;
+  width: min(var(--composer-max-width), 100% - 2 * var(--composer-side-gap));
+  height: 100%;
+  margin: 0 auto;
+}
+
+.thread-bones .mini-bone,
+.composer-bones .mini-bone {
+  animation: none;
+}
+
+.composer-bones {
+  position: absolute;
+  z-index: 1;
+  width: 42%;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.composer-bones.is-shown {
+  opacity: 1;
+}
+
+.composer-bones .mini-bone {
+  width: 100%;
+}
+
+.mini-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 8px 0 16px;
+}
+
+.mini-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+
+.mini-title .glyph-ghost {
+  width: 14px;
+  height: 15px;
+  color: rgb(var(--composer-accent-rgb));
+}
+
+.mini .glyph-ghost-eye {
+  fill: var(--chat-bg);
+}
+
+.mini-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.mini-close,
+.mini-clear {
+  --icon-button-size: 30px;
+  --icon-size: 16px;
+}
+
+/* The trash shows only while there is something to clear. */
+.mini-clear {
+  opacity: 0;
+  transform: scale(0.6);
+  visibility: hidden;
+  transition: opacity 0.18s ease, transform 0.3s var(--motion-easing), visibility 0s linear 0.3s;
+}
+
+.mini-clear.is-shown {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 0.25s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
+}
+
+.mini-main {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mini-main::before {
+  content: "";
+  flex: 1 1 0;
+}
+
+.mini .thread-view::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 14px;
+  background: linear-gradient(var(--chat-bg), transparent);
+  pointer-events: none;
+}
+
+.mini .thread-list {
+  gap: 22px;
+  padding: 12px 0 0;
+}
+
+.mini .thread::after {
+  height: calc(var(--composer-space) + 20px);
+}
+
+.mini .thread-list:empty {
+  padding: 0;
+}
+
+/* The scrollbar stops short of the corner, clear of the arc the window is resized by. */
+.mini .thread-scrollbar {
+  top: 6px;
+  bottom: 38px;
+}
+
+.mini .composer {
+  box-shadow: inset 0 0 0 1px var(--composer-border), 0 10px 30px rgba(0, 0, 0, calc(0.3 * var(--shadow)));
+}
+
+.mini .composer-mode {
+  anchor-name: --mini-mode;
+}
+
+.mini-empty {
+  position: absolute;
+  top: calc((100% - var(--composer-space, 120px)) / 2);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(290px, 100% - 48px);
+  color: var(--fg-secondary);
+  font-size: 13.5px;
+  line-height: 19px;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.94);
+  translate: -50% -50%;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.45s var(--motion-easing);
+}
+
+.mini-main.is-empty .mini-empty {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.08s;
+}
+
+/* While its kept messages are being read, an empty mini chat doesn't say it is empty. */
+.mini-main.is-loading .mini-empty {
+  opacity: 0;
+  transition: none;
+}
+
+.mini-empty ghost-thinking {
+  width: 44px;
+  height: 48px;
+}
+
+.mini-empty p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.markdown {
+  --tone: 150, 150, 150;
+  --md-line: calc(var(--composer-font-size) * var(--message-line-height));
+  --md-gap: 14px;
+  --md-card-bg: var(--composer-bg);
+  --md-card-border: var(--composer-border);
+}
+
+.t-lilac { --tone: 190, 160, 255; }
+.t-turquoise { --tone: 72, 222, 200; }
+.t-blue { --tone: 112, 172, 255; }
+.t-pink { --tone: 255, 134, 192; }
+.t-yellow { --tone: 255, 212, 96; }
+.t-orange { --tone: 255, 162, 98; }
+.t-green { --tone: 128, 218, 134; }
+
+/* On white the same tones go deeper, so text in them stays readable and fills keep their weight. */
+[data-theme="light"] .markdown { --tone: 112, 112, 112; }
+[data-theme="light"] .t-lilac { --tone: 128, 84, 226; }
+[data-theme="light"] .t-turquoise { --tone: 0, 146, 128; }
+[data-theme="light"] .t-blue { --tone: 36, 110, 226; }
+[data-theme="light"] .t-pink { --tone: 216, 48, 124; }
+[data-theme="light"] .t-yellow { --tone: 222, 156, 0; }
+[data-theme="light"] .t-orange { --tone: 230, 106, 20; }
+[data-theme="light"] .t-green { --tone: 30, 150, 70; }
+
+.md-w {
+  position: relative;
+  animation: md-wave 0.22s cubic-bezier(0.33, 1, 0.68, 1) both, md-focus 0.14s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes md-wave {
+  from {
+    top: 0.35em;
+    opacity: 0;
+  }
+}
+
+@keyframes md-focus {
+  from {
+    filter: blur(2px);
+  }
+}
+
+@keyframes md-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+@keyframes md-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.markdown > * {
+  margin: 0 0 var(--md-gap);
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p {
+  margin: 0 0 var(--md-gap);
+}
+
+.markdown strong {
+  color: rgb(var(--fg-rgb));
+  font-weight: 800;
+  transition: color 0.35s ease;
+}
+
+.markdown em {
+  color: rgba(var(--fg-rgb), 0.95);
+}
+
+.markdown del {
+  color: var(--fg-secondary);
+  text-decoration-color: rgba(var(--fg-rgb), 0.4);
+}
+
+.markdown a {
+  color: rgb(var(--link-rgb));
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--link-rgb), 0.35);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.markdown a:hover {
+  text-decoration-color: currentColor;
+}
+
+.link-chip,
+.markdown a.link-chip {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0 9px 0 6px;
+  border-radius: 8px;
+  background: rgba(var(--fg-rgb), 0.08);
+  color: rgba(var(--fg-rgb), 0.9);
+  font-size: 0.875em;
+  font-weight: 500;
+  line-height: 1.65;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: baseline;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.markdown a.link-chip {
+  font-weight: inherit;
+}
+
+.link-chip:hover,
+.markdown a.link-chip:hover {
+  background: rgba(var(--fg-rgb), 0.14);
+  color: rgb(var(--fg-rgb));
+}
+
+.link-chip:focus-visible {
+  outline: 2px solid rgba(var(--fg-rgb), 0.5);
+  outline-offset: 1px;
+}
+
+.message-bubble .link-chip {
+  background: rgba(var(--bubble-fg-rgb), 0.08);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+.message-bubble .link-chip:hover {
+  background: rgba(var(--bubble-fg-rgb), 0.14);
+  color: rgb(var(--bubble-fg-rgb));
+}
+
+.message-bubble .link-chip:focus-visible {
+  outline-color: rgba(var(--bubble-fg-rgb), 0.45);
+}
+
+.link-chip-icon {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border-radius: 4px;
+  background: var(--favicon, none) center / contain no-repeat;
+  vertical-align: -2px;
+}
+
+.link-chip-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: calc(var(--globe, 0) * 0.65);
+  transition: opacity 0.25s ease;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cellipse cx='8' cy='8' rx='2.7' ry='6.2'/%3E%3Cpath d='M2 8h12'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.markdown code {
+  padding: 0.12em 0.38em;
+  background: rgba(var(--fg-rgb), 0.08);
+  border-radius: 6px;
+  color: rgba(var(--fg-rgb), 0.92);
+  font-family: var(--mono-font);
+  font-size: 0.86em;
+  font-weight: 500;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.md-h {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.08em 0.42em 0.1em;
+  border-radius: 0.34em;
+  color: rgb(var(--tone));
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+  transform-origin: left center;
+  transition: color 0.35s ease;
+  animation: md-rise 0.5s var(--motion-easing) both;
+}
+
+.markdown > .md-h {
+  margin: 28px 0 12px;
+}
+
+.markdown > .md-h:first-child {
+  margin-top: 0;
+}
+
+.md-h::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--md-w, 100%);
+  border-radius: inherit;
+  background: rgba(var(--tone), 0.15);
+  transition: width 0.24s cubic-bezier(0.25, 0.8, 0.3, 1), background-color 0.35s ease;
+}
+
+.md-h strong {
+  color: inherit;
+  font-weight: inherit;
+}
+
+h1.md-h {
+  font-size: 1.5em;
+}
+
+h2.md-h {
+  font-size: 1.3em;
+}
+
+h3.md-h {
+  font-size: 1.14em;
+}
+
+h4.md-h,
+h5.md-h,
+h6.md-h {
+  font-size: 1.02em;
+}
+
+.markdown > h4.md-h,
+.markdown > h5.md-h,
+.markdown > h6.md-h {
+  margin-top: 22px;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 22px;
+  list-style: none;
+}
+
+.markdown ol {
+  padding-left: 32px;
+  counter-reset: md-ol;
+}
+
+.markdown li {
+  position: relative;
+}
+
+.markdown li + li {
+  margin-top: 6px;
+}
+
+.markdown li > * {
+  margin: 0;
+}
+
+.markdown li > * + * {
+  margin-top: 6px;
+}
+
+.markdown ul > li::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--md-line) / 2 - 3px);
+  left: -15px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--tone));
+  animation: md-pop 0.4s var(--motion-easing) both;
+}
+
+.markdown ul ul > li::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--tone), 0.85);
+}
+
+.markdown ol > li {
+  counter-increment: md-ol;
+}
+
+.markdown ol > li::before {
+  content: counter(md-ol);
+  position: absolute;
+  top: calc(var(--md-line) / 2 - 10px);
+  left: -32px;
+  min-width: 21px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: rgba(var(--tone), 0.15);
+  color: rgb(var(--tone));
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: md-pop 0.4s var(--motion-easing) both;
+}
+
+.markdown ul:has(> .md-task) {
+  padding-left: 26px;
+}
+
+.markdown li.md-task::before {
+  content: none;
+}
+
+.md-box {
+  position: absolute;
+  top: calc(var(--md-line) / 2 - 8px);
+  left: -26px;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--tone), 0.75);
+  animation: md-pop 0.4s var(--motion-easing) both;
+}
+
+.md-task.is-done > .md-box {
+  background: rgb(var(--tone));
+  box-shadow: none;
+}
+
+.md-task.is-done > .md-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--chat-bg);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+
+.md-task.is-done > p {
+  color: var(--fg-secondary);
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--fg-rgb), 0.3);
+}
+
+.markdown blockquote {
+  position: relative;
+  padding: 10px 16px 10px 22px;
+  border-radius: 14px;
+  background: rgba(var(--tone), 0.07);
+  color: rgba(var(--fg-rgb), 0.78);
+  animation: md-rise 0.45s var(--motion-easing) both;
+}
+
+.markdown blockquote::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  left: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: rgb(var(--tone));
+  transform-origin: top;
+  animation: md-bar 0.6s var(--motion-easing) both;
+}
+
+@keyframes md-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.markdown blockquote > * {
+  margin: 0;
+}
+
+.markdown blockquote > * + * {
+  margin-top: 8px;
+}
+
+.md-callout {
+  color: var(--fg-primary);
+}
+
+.md-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgb(var(--tone));
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 20px;
+  text-transform: uppercase;
+}
+
+.md-callout-title::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  mask: var(--callout-icon) center / contain no-repeat;
+}
+
+.md-callout.is-note,
+.md-callout.is-important {
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 7.2v3.6M8 5h.01'/%3E%3C/svg%3E");
+}
+
+.md-callout.is-tip {
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5h4M6.5 14.5h3M8 1.8a4.4 4.4 0 0 0-2.6 8c.4.3.6.8.6 1.3V12h4v-.9c0-.5.2-1 .6-1.3A4.4 4.4 0 0 0 8 1.8z'/%3E%3C/svg%3E");
+}
+
+.md-callout.is-warning,
+.md-callout.is-caution {
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 2.6a1.2 1.2 0 0 1 2 0l5.4 9.6a1.2 1.2 0 0 1-1 1.8H2.6a1.2 1.2 0 0 1-1-1.8z'/%3E%3Cpath d='M8 6.4v3M8 11.6h.01'/%3E%3C/svg%3E");
+}
+
+.markdown blockquote.md-quote {
+  width: fit-content;
+  max-width: 100%;
+  padding: 11px 18px 12px 40px;
+  border-radius: 14px;
+  background: rgba(var(--fg-rgb), 0.035);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.06);
+  color: rgba(var(--fg-rgb), 0.86);
+  font-weight: 500;
+}
+
+.markdown blockquote.md-quote::before {
+  content: "\201C";
+  top: 13px;
+  bottom: auto;
+  left: 14px;
+  width: auto;
+  border-radius: 0;
+  background: none;
+  color: rgba(var(--tone), 0.85);
+  font-family: "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+  animation: md-quote-mark 0.5s ease both;
+}
+
+@keyframes md-quote-mark {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.markdown blockquote.md-quote > .md-cite {
+  margin-top: 6px;
+}
+
+.md-cite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  animation: md-rise 0.5s var(--motion-easing) both;
+}
+
+.md-cite::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 1px;
+  background: var(--fg-tertiary);
+}
+
+.md-cite-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-width: 0;
+}
+
+.md-cite-name {
+  color: rgba(var(--fg-rgb), 0.72);
+  font-weight: 600;
+}
+
+.md-cite-role {
+  color: var(--fg-secondary);
+  font-weight: 500;
+}
+
+.md-cite-role::before {
+  content: "·";
+  margin-right: 6px;
+  color: var(--fg-tertiary);
+}
+
+.markdown > .md-gap {
+  height: 0;
+  margin: 26px 0 0;
+}
+
+.md-code {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--md-card-bg);
+  box-shadow: inset 0 0 0 1px var(--md-card-border);
+  animation: md-rise 0.45s var(--motion-easing) both;
+}
+
+.md-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 6px 0 14px;
+}
+
+.md-code-lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.md-code-lang::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--tone));
+}
+
+.md-copy,
+.queued-tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  outline: none;
+  background: transparent;
+  color: var(--fg-secondary);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.md-copy:hover,
+.queued-tool:hover {
+  background: var(--control-hover-bg);
+  color: var(--fg-primary);
+}
+
+.md-copy:focus-visible,
+.queued-tool:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.queued-tool svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Send now names itself under the pointer: its words open out to the right of the arrow as the button widens, and fold
+   back the same way. They come in by their colour, not by a move or a fade, which would snap at fractional scales. */
+.queued-tool.is-now {
+  grid-template-columns: 28px 0fr;
+  width: auto;
+  transition: grid-template-columns 0.4s var(--motion-easing), background-color 0.2s ease, color 0.2s ease;
+}
+
+.queued-tool.is-now:hover,
+.queued-tool.is-now:focus-visible {
+  grid-template-columns: 28px 1fr;
+}
+
+.queued-tool-label {
+  min-width: 0;
+  /* Cut by the width alone: the words are trimmed to their capitals, and their tails hang below. */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.queued-tool-label > span {
+  display: block;
+  padding-right: 10px;
+  color: transparent;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+  transition: color 0.18s ease;
+}
+
+.queued-tool.is-now:hover .queued-tool-label > span,
+.queued-tool.is-now:focus-visible .queued-tool-label > span {
+  color: currentColor;
+  transition: color 0.3s ease 0.08s;
+}
+
+/* Sent now: the message is on its way, and the button steps back until the agent takes it. */
+.queued-tool.is-spent {
+  opacity: 0.35;
+  transition: opacity 0.2s ease;
+}
+
+.md-copy svg {
+  grid-area: 1 / 1;
+  width: 15px;
+  height: 15px;
+  transition: opacity 0.2s ease, transform 0.35s var(--motion-easing);
+}
+
+.md-check-icon,
+.md-copy.is-copied .md-copy-icon {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.md-copy.is-copied .md-check-icon {
+  opacity: 1;
+  transform: none;
+  color: rgb(var(--success-rgb));
+}
+
+.md-code pre {
+  margin: 0;
+  padding: 0 16px 14px;
+  overflow-x: auto;
+  color: rgba(var(--fg-rgb), 0.88);
+  font-family: var(--mono-font);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  tab-size: 4;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--fg-rgb), 0.15) transparent;
+}
+
+.md-code.is-art pre {
+  padding: 4px 18px 18px;
+  line-height: 1.22;
+}
+
+.md-code.is-art code {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.art-line {
+  color: rgba(var(--tone), 0.6);
+}
+
+.art-arrow {
+  color: rgb(var(--tone));
+}
+
+.md-calc {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding: 20px 30px 20px 26px;
+  border-radius: 20px;
+  background: var(--md-card-bg);
+  box-shadow: inset 0 0 0 1px var(--md-card-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  animation: md-rise 0.45s var(--motion-easing) both;
+}
+
+.md-calc-grid {
+  --calc-cell: 0.64em;
+  --calc-dot: 0.3em;
+  --calc-row: 1.46em;
+  --calc-rule: 0.62em;
+  --calc-carry: 0.9em;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--calc-cell)) auto;
+  width: max-content;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-calc-d,
+.md-calc-op {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: rgba(var(--fg-rgb), 0.93);
+  transition: color 0.5s ease, font-weight 0.5s ease;
+  animation: md-calc-in 0.5s var(--motion-easing) both;
+  animation-delay: calc(var(--d, 0) * 34ms);
+}
+
+.md-calc-op {
+  color: rgb(var(--tone));
+  font-weight: 400;
+}
+
+.md-calc-d.is-step {
+  color: var(--fg-secondary);
+}
+
+.md-calc-d.is-result {
+  color: rgb(var(--tone));
+  font-weight: 720;
+}
+
+.md-calc-d.is-carry {
+  color: rgba(var(--tone), 0.85);
+  font-size: 0.56em;
+  font-weight: 650;
+}
+
+.md-calc-rule {
+  align-self: center;
+  height: 1.5px;
+  margin: 0 -0.1em;
+  border-radius: 1px;
+  background: rgba(var(--fg-rgb), 0.3);
+  transform-origin: right;
+  animation: md-calc-rule 0.6s var(--motion-easing) both;
+}
+
+.md-calc-bar {
+  justify-self: center;
+  width: 1.5px;
+  background: rgba(var(--fg-rgb), 0.3);
+  transform-origin: top;
+  animation: md-bar 0.5s var(--motion-easing) both;
+}
+
+.md-calc-glow {
+  z-index: 0;
+  margin: 0.08em -0.28em;
+  border-radius: 0.36em;
+  background: rgba(var(--tone), 0.14);
+  transform-origin: right;
+  animation: md-calc-glow 0.6s var(--motion-easing) 0.12s both;
+}
+
+.md-calc-note {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  max-width: 34ch;
+  margin-left: 22px;
+  color: var(--fg-secondary);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  font-variant-numeric: normal;
+  animation: md-calc-note 0.5s var(--motion-easing) both;
+  animation-delay: calc(var(--d, 0) * 34ms);
+}
+
+.md-calc-note::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(var(--tone), 0.6);
+}
+
+.md-pending {
+  display: none;
+}
+
+.md-sheet {
+  --sheet-calc: 17px;
+  padding: 18px 30px 20px 24px;
+}
+
+.md-sheet-grid {
+  display: grid;
+  grid-template-columns: max-content;
+  width: max-content;
+  font-size: 14.5px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-sheet.has-labels .md-sheet-grid {
+  grid-template-columns: max-content max-content;
+  column-gap: 22px;
+}
+
+.md-sheet-grid > * {
+  grid-column: 1 / -1;
+}
+
+.md-sheet-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 2px 0;
+}
+
+.md-sheet:not(.has-labels) .md-sheet-label {
+  display: none;
+}
+
+.md-sheet-label {
+  color: var(--fg-secondary);
+  font-weight: 500;
+}
+
+.md-sheet-value {
+  color: var(--fg-secondary);
+}
+
+.md-sheet-num {
+  color: rgba(var(--fg-rgb), 0.93);
+  font-weight: 560;
+}
+
+.md-sheet-op {
+  color: rgb(var(--tone));
+}
+
+.md-sheet-row.is-calc {
+  align-items: start;
+  padding: 6px 0 8px;
+}
+
+.md-sheet-row.is-calc .md-sheet-label {
+  line-height: calc(var(--sheet-calc) * 1.46);
+}
+
+.md-sheet .md-calc-grid {
+  font-size: var(--sheet-calc);
+}
+
+.md-sheet-row.is-total {
+  padding-top: 4px;
+}
+
+.md-sheet-row.is-total .md-sheet-label {
+  color: rgba(var(--fg-rgb), 0.93);
+  font-weight: 650;
+}
+
+.md-sheet-result {
+  margin-left: -2px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(var(--tone), 0.14);
+  animation: md-calc-glow 0.6s var(--motion-easing) 0.12s both;
+}
+
+.md-sheet-result .md-sheet-num {
+  color: rgb(var(--tone));
+  font-weight: 720;
+}
+
+.md-sheet-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 18px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.md-sheet-note::before {
+  content: "";
+  width: 16px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(var(--tone), 0.6);
+}
+
+.md-sheet-title {
+  margin-bottom: 6px;
+  color: rgba(var(--fg-rgb), 0.95);
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.md-sheet-sub {
+  color: var(--fg-secondary);
+  font-weight: 450;
+}
+
+.md-sheet-text {
+  color: var(--fg-secondary);
+}
+
+.md-sheet-gap {
+  height: 12px;
+}
+
+.md-sheet-divider {
+  height: 1px;
+  margin: 16px 0 18px;
+  background: rgba(var(--fg-rgb), 0.1);
+  transform-origin: left;
+  animation: md-calc-rule 0.7s var(--motion-easing) both;
+}
+
+.md-calc > .md-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+  transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.md-calc:hover > .md-copy,
+.md-calc > .md-copy:focus-visible {
+  opacity: 1;
+}
+
+@keyframes md-calc-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em) scale(0.9);
+    filter: blur(3px);
+  }
+}
+
+@keyframes md-calc-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes md-calc-glow {
+  from {
+    opacity: 0;
+    transform: scaleX(0.5);
+  }
+}
+
+@keyframes md-calc-note {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+.hl-keyword { color: rgb(198, 162, 255); }
+.hl-string { color: rgb(150, 222, 150); }
+.hl-number { color: rgb(255, 172, 112); }
+.hl-comment { color: rgba(var(--fg-rgb), 0.38); font-style: italic; }
+.hl-function { color: rgb(122, 182, 255); }
+.hl-type { color: rgb(255, 214, 112); }
+.hl-property { color: rgb(112, 220, 206); }
+.hl-inserted { color: rgb(128, 218, 134); }
+.hl-deleted { color: rgb(255, 128, 128); }
+
+[data-theme="light"] .hl-keyword { color: rgb(136, 72, 214); }
+[data-theme="light"] .hl-string { color: rgb(28, 126, 56); }
+[data-theme="light"] .hl-number { color: rgb(192, 88, 0); }
+[data-theme="light"] .hl-comment { color: rgba(var(--fg-rgb), 0.45); }
+[data-theme="light"] .hl-function { color: rgb(22, 100, 208); }
+[data-theme="light"] .hl-type { color: rgb(158, 104, 0); }
+[data-theme="light"] .hl-property { color: rgb(0, 126, 116); }
+[data-theme="light"] .hl-inserted { color: rgb(28, 126, 56); }
+[data-theme="light"] .hl-deleted { color: rgb(200, 44, 44); }
+
+.md-table {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.md-table table {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-table th,
+.md-table td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-table th {
+  padding-top: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--fg-rgb), 0.12);
+  color: var(--fg-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+  animation: md-rise 0.45s var(--motion-easing) both;
+}
+
+.md-table td {
+  border-bottom: 1px solid rgba(var(--fg-rgb), 0.055);
+  overflow-wrap: break-word;
+  transition: border-color 0.25s ease;
+}
+
+/* A long path or identifier may wrap anywhere, otherwise it stretches its column past the edge. */
+.md-table td code {
+  overflow-wrap: anywhere;
+}
+
+.md-table td:first-child {
+  color: rgb(var(--fg-rgb));
+  font-weight: 750;
+}
+
+.md-table tbody tr:last-child > td,
+.md-table tbody tr:hover > td,
+.md-table tbody tr:has(+ tr:hover) > td {
+  border-bottom-color: transparent;
+}
+
+.md-table table:has(tbody tr:hover) th {
+  border-bottom-color: rgba(var(--fg-rgb), 0.08);
+}
+
+.md-table table:has(td:nth-child(1):hover) th:nth-child(1),
+.md-table table:has(td:nth-child(2):hover) th:nth-child(2),
+.md-table table:has(td:nth-child(3):hover) th:nth-child(3),
+.md-table table:has(td:nth-child(4):hover) th:nth-child(4),
+.md-table table:has(td:nth-child(5):hover) th:nth-child(5),
+.md-table table:has(td:nth-child(6):hover) th:nth-child(6),
+.md-table table:has(td:nth-child(7):hover) th:nth-child(7),
+.md-table table:has(td:nth-child(8):hover) th:nth-child(8) {
+  color: rgb(var(--tone));
+}
+
+.md-table tbody tr {
+  animation: md-row 0.45s var(--motion-easing) both;
+}
+
+@keyframes md-row {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+.md-glide {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  height: 0;
+  border-radius: 12px;
+  background: rgba(var(--fg-rgb), 0.05);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.025);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.4s var(--motion-easing), height 0.4s var(--motion-easing), opacity 0.2s ease;
+}
+
+.markdown > .md-wide {
+  --wide: min(100cqw - 56px, 1320px);
+  width: var(--wide);
+  margin-left: calc(50% - var(--wide) / 2);
+}
+
+.md-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(var(--tone), 0.15);
+  color: rgb(var(--tone));
+  font-size: 14.5px;
+  font-weight: 750;
+  line-height: 22px;
+  animation: md-chip 0.5s calc(var(--k) * 110ms) var(--motion-easing) both;
+}
+
+.md-chip strong {
+  color: inherit;
+}
+
+.md-arrow {
+  width: 18px;
+  height: 10px;
+  background: rgba(var(--fg-rgb), 0.35);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 5h15M12 1.5L16 5l-4 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: md-arrow 0.45s calc(var(--k) * 110ms - 50ms) var(--motion-easing) both;
+}
+
+@keyframes md-chip {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+    filter: blur(4px);
+  }
+}
+
+@keyframes md-arrow {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+.md-math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 4px 10px;
+  color: rgba(var(--fg-rgb), 0.95);
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", serif;
+  font-size: 1.4em;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+  scrollbar-width: none;
+  animation: md-math-in 0.7s var(--motion-easing) both;
+}
+
+.md-math::-webkit-scrollbar {
+  display: none;
+}
+
+.markdown > .md-math {
+  margin: 16px 0 18px;
+}
+
+@keyframes md-math-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+    filter: blur(5px);
+  }
+}
+
+.md-imath {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", serif;
+  font-size: 1.1em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.md-math sup,
+.md-math sub,
+.md-imath sup,
+.md-imath sub {
+  font-size: 0.68em;
+}
+
+.md-math sup,
+.md-imath sup {
+  margin-left: 0.05em;
+}
+
+.mo {
+  padding: 0 0.22em;
+}
+
+.mo.is-rel {
+  padding: 0 0.3em;
+}
+
+.mo.is-unary {
+  padding: 0 0.03em 0 0;
+}
+
+:is(sup, sub, .mss, .mlim-t, .mlim-b) .mo {
+  padding: 0 0.06em;
+}
+
+.mn,
+.mt,
+.mop {
+  font-style: normal;
+}
+
+.mn {
+  padding: 0 0.15em 0 0.12em;
+}
+
+.mt.is-bold {
+  font-weight: 700;
+}
+
+.mf {
+  display: inline-flex;
+  flex-direction: column;
+  margin: 0 0.12em;
+  font-size: 0.86em;
+  line-height: 1.3;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.md-math .mf {
+  margin: 0 0.16em;
+  font-size: 0.94em;
+  line-height: 1.35;
+}
+
+.md-math .mf .mf {
+  font-size: 0.86em;
+}
+
+.mf > span:first-child {
+  padding: 0 0.22em 0.12em;
+  border-bottom: 0.055em solid currentColor;
+}
+
+.mf.is-bare > span:first-child {
+  border-bottom: 0;
+}
+
+.mf > span:last-child {
+  padding: 0.12em 0.22em 0;
+}
+
+.ms {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.ms::before {
+  content: "";
+  flex: none;
+  width: 0.58em;
+  margin-right: -0.02em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 40' preserveAspectRatio='none'%3E%3Cpath d='M0.3 23.7L3.5 21.9l2.9 12.6L10.6 0.4H12v1.4h-0.2L7.7 39.6H6.2L2.8 25 1 26.1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+
+.ms-in {
+  align-self: baseline;
+  padding: 0.22em 0.1em 0 0.04em;
+  border-top: 0.06em solid currentColor;
+  line-height: 1.2;
+}
+
+.mx {
+  margin-right: -0.42em;
+  font-size: 0.55em;
+}
+
+.mdel {
+  display: inline-flex;
+  align-items: stretch;
+  margin: 0 0.04em;
+}
+
+.mdel-in {
+  align-self: baseline;
+  padding: 0 0.06em;
+  line-height: 1.3;
+}
+
+.mdl {
+  flex: none;
+  width: 0.36em;
+  background: currentColor;
+  mask: var(--mdl) center / 100% 100% no-repeat;
+}
+
+.mdl.is-paren-l { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M9.2 0.8C3.6 7 1.9 13.4 1.9 20s1.7 13 7.3 19.2l0.9-0.8C5.2 32.4 4.1 26.4 4.1 20S5.2 7.6 10.1 1.6z'/%3E%3C/svg%3E"); }
+.mdl.is-paren-r { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M0.8 0.8C6.4 7 8.1 13.4 8.1 20s-1.7 13-7.3 19.2l-0.9-0.8C4.8 32.4 5.9 26.4 5.9 20S4.8 7.6-0.1 1.6z'/%3E%3C/svg%3E"); }
+.mdl.is-bracket-l { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M8.5 1H2.5v38h6v-1.6H4.3V2.6h4.2z'/%3E%3C/svg%3E"); }
+.mdl.is-bracket-r { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M1.5 1h6v38h-6v-1.6h4.2V2.6H1.5z'/%3E%3C/svg%3E"); }
+.mdl.is-brace-l { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M8.6 1C5.6 1 4.6 2.6 4.6 5.6v10.2c0 2.3-1 3.6-3.4 4.2 2.4 0.6 3.4 1.9 3.4 4.2v10.2c0 3 1 4.6 4 4.6v-1.4c-1.8 0-2.3-1-2.3-3.4V24c0-2.3-0.9-3.4-2.3-4 1.4-0.6 2.3-1.7 2.3-4V5.8c0-2.4 0.5-3.4 2.3-3.4z'/%3E%3C/svg%3E"); width: 0.46em; }
+.mdl.is-brace-r { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M1.4 1c3 0 4 1.6 4 4.6v10.2c0 2.3 1 3.6 3.4 4.2-2.4 0.6-3.4 1.9-3.4 4.2v10.2c0 3-1 4.6-4 4.6v-1.4c1.8 0 2.3-1 2.3-3.4V24c0-2.3 0.9-3.4 2.3-4-1.4-0.6-2.3-1.7-2.3-4V5.8c0-2.4-0.5-3.4-2.3-3.4z'/%3E%3C/svg%3E"); width: 0.46em; }
+.mdl.is-bar { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M4.25 0.5h1.5v39h-1.5z'/%3E%3C/svg%3E"); width: 0.24em; }
+.mdl.is-dbar { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M2.6 0.5h1.4v39H2.6zM6 0.5h1.4v39H6z'/%3E%3C/svg%3E"); width: 0.34em; }
+.mdl.is-angle-l { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M8.2 0.8L2.2 20l6 19.2 1.3-0.4L3.8 20 9.5 1.2z'/%3E%3C/svg%3E"); }
+.mdl.is-angle-r { --mdl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40' preserveAspectRatio='none'%3E%3Cpath d='M1.8 0.8l6 19.2-6 19.2-1.3-0.4L6.2 20 0.5 1.2z'/%3E%3C/svg%3E"); }
+
+.mop {
+  padding: 0 0.08em 0 0.04em;
+}
+
+.mop.is-display {
+  font-size: 1.55em;
+  line-height: 1;
+}
+
+.mop.is-display.is-int {
+  font-size: 1.9em;
+}
+
+.mlim {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0.12em;
+  line-height: 1.15;
+  vertical-align: middle;
+}
+
+.mlim-t,
+.mlim-b {
+  font-size: 0.6em;
+  line-height: 1.3;
+}
+
+.mss {
+  display: inline-flex;
+  flex-direction: column;
+  margin-left: 0.04em;
+  font-size: 0.68em;
+  line-height: 1.12;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.md-math .mss.is-int {
+  row-gap: 0.8em;
+  margin: 0 0.18em 0 -0.08em;
+}
+
+.ma {
+  position: relative;
+  display: inline-block;
+}
+
+.ma::before {
+  content: attr(data-a);
+  position: absolute;
+  top: -0.36em;
+  left: 58%;
+  font-size: 0.85em;
+  font-style: normal;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+.ma.is-vec::before {
+  top: -0.48em;
+  font-size: 0.7em;
+}
+
+.ma.is-bar {
+  padding-top: 0.04em;
+  border-top: 0.06em solid currentColor;
+}
+
+.mgrid {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--c), auto);
+  column-gap: 0.9em;
+  row-gap: 0.18em;
+  margin: 0 0.1em;
+  line-height: 1.3;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.mgrid.is-cases {
+  justify-items: start;
+  column-gap: 1.4em;
+}
+
+.mgrid.is-align {
+  column-gap: 0;
+}
+
+.mgrid > .is-r {
+  justify-self: end;
+}
+
+.mgrid > .is-l {
+  justify-self: start;
+}
+
+.mg {
+  display: inline-block;
+  width: 1em;
+}
+
+.markdown {
+  --dg-grid: radial-gradient(rgba(var(--fg-rgb), 0.08) 1px, transparent 1.4px) 0 0 / 18px 18px;
+}
+
+.thread {
+  container-type: inline-size;
+}
+
+.t-neutral {
+  --tone: 205, 205, 205;
+}
+
+[data-theme="light"] .t-neutral {
+  --tone: 88, 88, 88;
+}
+
+.md-diagram {
+  position: relative;
+}
+
+.markdown > .md-diagram.md-wide {
+  margin-top: 6px;
+  margin-bottom: 22px;
+}
+
+.md-diagram-status,
+.dg-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 56px;
+  color: var(--fg-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  animation: dg-breathe 1.6s ease-in-out infinite;
+}
+
+.dg-status {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.md-diagram-status::before,
+.dg-status::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-right: 20px;
+  border-radius: 50%;
+  background: rgba(var(--fg-rgb), 0.7);
+  box-shadow: 10px 0 rgba(var(--fg-rgb), 0.4), 20px 0 rgba(var(--fg-rgb), 0.2);
+  animation: dg-dots 1.2s ease-in-out infinite;
+}
+
+@keyframes dg-breathe {
+  50% {
+    color: var(--fg-tertiary);
+  }
+}
+
+@keyframes dg-dots {
+  0%,
+  100% {
+    box-shadow: 10px 0 rgba(var(--fg-rgb), 0.4), 20px 0 rgba(var(--fg-rgb), 0.2);
+  }
+  33% {
+    box-shadow: 10px 0 rgba(var(--fg-rgb), 0.7), 20px 0 rgba(var(--fg-rgb), 0.4);
+  }
+  66% {
+    box-shadow: 10px 0 rgba(var(--fg-rgb), 0.4), 20px 0 rgba(var(--fg-rgb), 0.7);
+  }
+}
+
+.dg-host {
+  position: relative;
+}
+
+.dg-stage {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.dg-stage::-webkit-scrollbar {
+  display: none;
+}
+
+.dg-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--dg-grid);
+  opacity: 0;
+  mask: radial-gradient(closest-side, #000 55%, transparent);
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.dg-svg {
+  position: relative;
+  display: block;
+  overflow: visible;
+  font-family: var(--font);
+}
+
+.dg-svg .is-up {
+  --c: var(--success-rgb);
+}
+
+.dg-svg .is-down {
+  --c: var(--danger-rgb);
+}
+
+.dg-tools {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  width: 100px;
+  height: 36px;
+  padding: 3px;
+  opacity: 0;
+  scale: 0.9;
+  pointer-events: none;
+  transition: opacity 0.18s ease, scale 0.3s var(--motion-easing);
+}
+
+.dg-host.is-hover > .dg-tools,
+.dg-tools:has(:focus-visible) {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, scale 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.dg-host.is-live > .dg-tools {
+  display: none;
+}
+
+.dg-tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  outline: none;
+  background: transparent;
+  color: rgba(var(--fg-rgb), 0.8);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dg-tool:hover {
+  background: rgba(var(--fg-rgb), 0.1);
+  color: rgb(var(--fg-rgb));
+}
+
+.dg-tool:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.dg-icon {
+  grid-area: 1 / 1;
+  width: 15px;
+  height: 15px;
+  transition: opacity 0.2s ease, transform 0.35s var(--motion-easing);
+}
+
+.dg-icon.is-done,
+.dg-icon.is-copied,
+.dg-icon.is-saved,
+.dg-tool.is-done .dg-icon.is-copy,
+.dg-tool.is-done .dg-icon.is-save {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.dg-tool.is-done .dg-icon.is-copied,
+.dg-tool.is-done .dg-icon.is-saved {
+  opacity: 1;
+  transform: none;
+}
+
+.dg-tool.is-done .dg-icon.is-copied,
+.dg-tool.is-done .dg-icon.is-saved {
+  color: rgb(var(--success-rgb));
+}
+
+.dg-rename {
+  position: absolute;
+  z-index: 4;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  outline: none;
+  background: var(--composer-bg);
+  box-shadow: 0 0 0 1.5px rgba(var(--s1), 0.8), 0 10px 28px rgba(0, 0, 0, calc(0.45 * var(--shadow)));
+  color: rgb(var(--fg-rgb));
+  font: 500 12.5px var(--font);
+  text-align: center;
+  animation: md-pop 0.3s var(--motion-easing) both;
+}
+
+/* The drawing editor (diagram-stage.js): a stage over the whole window, as the model picker's. The chat goes under a
+   veil; the drawing stands large on the left with its name over it; a pane of glass on the right, milky like the
+   chat's menus, lists the drawing's parts. A narrow window puts the pane under the drawing. */
+.dg-host.is-staged {
+  visibility: hidden;
+}
+
+.ds {
+  --ds-pane: 360px;
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--fg-primary);
+  font-family: var(--font);
+}
+
+.ds-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(24px) brightness(0.7);
+  backdrop-filter: blur(24px) brightness(0.7);
+}
+
+[data-theme="light"] .ds-veil {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+
+.ds-area {
+  position: absolute;
+  top: 0;
+  right: calc(var(--ds-pane) + 48px);
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 64px 40px 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.ds-area::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-head {
+  flex: none;
+  margin: 0 0 12px 8px;
+}
+
+.ds-sub {
+  color: rgba(var(--fg-rgb), 0.5);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ds-drawing {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.ds-drawing > .md-diagram {
+  position: relative;
+  flex: none;
+  max-width: none;
+  margin: 0;
+}
+
+.ds-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(var(--fg-rgb), 0.85), 0 0 0 7px rgba(var(--fg-rgb), 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.ds-ring.is-shown {
+  opacity: 1;
+  transition: opacity 0.2s ease, transform 0.28s var(--motion-easing), width 0.28s var(--motion-easing), height 0.28s var(--motion-easing);
+}
+
+.ds-pane {
+  --glass-fill: rgba(255, 255, 255, 0.1);
+  --glass-rim: rgba(255, 255, 255, 0.16);
+  --glass-shade: 0 0 0 0 transparent;
+  --glass-backdrop: blur(34px) saturate(1.9) brightness(1.08);
+  position: absolute;
+  top: 64px;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  width: var(--ds-pane);
+  border-radius: 26px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, calc(0.36 * var(--shadow))), 0 4px 14px rgba(0, 0, 0, calc(0.18 * var(--shadow)));
+}
+
+[data-theme="light"] .ds-pane {
+  --glass-fill: rgba(255, 255, 255, 0.66);
+  --glass-rim: rgba(20, 30, 60, 0.12);
+  --glass-backdrop: blur(34px) saturate(1.9) brightness(0.98);
+}
+
+.ds-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 6px 14px;
+}
+
+.ds-modes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(var(--fg-rgb), 0.07);
+}
+
+.ds-modes[hidden] {
+  display: none;
+}
+
+.ds-modes > button {
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: transparent;
+  color: rgba(var(--fg-rgb), 0.55);
+  font: 600 13px var(--font);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ds-modes > button.is-active {
+  background: rgba(var(--fg-rgb), 0.12);
+  color: var(--fg-primary);
+}
+
+.ds-modes > button:focus-visible,
+.ds-done:focus-visible,
+.ds-reset:focus-visible,
+.ds-add:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.ds-space {
+  flex: 1;
+}
+
+.ds-done {
+  display: inline-flex;
+  align-items: center;
+  height: 31px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: var(--fg-primary);
+  color: var(--chat-bg);
+  font: 650 13px var(--font);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.ds-done:hover {
+  opacity: 0.88;
+}
+
+/* The words in the bar's buttons stand in the middle by their capitals, not by the font's line, which has room for what
+   hangs below it and set them a pixel low. */
+.ds-word {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+.ds-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ds-body::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-scrollbar {
+  top: 60px;
+  right: 3px;
+  bottom: 56px;
+}
+
+.ds-pane[data-mode="code"] .ds-list,
+.ds-pane[data-mode="data"] .ds-code {
+  display: none;
+}
+
+.ds-code {
+  flex: 1;
+  min-height: 200px;
+  margin-top: 6px;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  outline: none;
+  background: rgba(var(--fg-rgb), 0.05);
+  color: var(--fg-primary);
+  font: 12.5px/1.6 var(--mono-font);
+  resize: none;
+  tab-size: 2;
+}
+
+.ds-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 8px 14px 14px;
+}
+
+.ds-options {
+  display: flex;
+  gap: 4px;
+}
+
+.ds-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(var(--danger-rgb));
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.ds-hint.is-shown {
+  opacity: 0.9;
+}
+
+.ds-reset {
+  flex: none;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.5);
+  font: 550 13px var(--font);
+  cursor: pointer;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.ds-reset:hover {
+  color: var(--fg-primary);
+}
+
+.ds-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ds-eyebrow {
+  margin: 16px 0 4px 12px;
+  color: rgba(var(--fg-rgb), 0.42);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ds-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-rows.is-sorting {
+  user-select: none;
+}
+
+.ds-rows.is-sorting > .ds-row:not(.is-dragging) {
+  transition: transform 0.24s var(--motion-easing);
+}
+
+.ds-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 5px 4px 5px 0;
+  border-radius: 12px;
+  transition: background-color 0.15s ease;
+}
+
+.ds-row:hover,
+.ds-row:focus-within {
+  background: var(--row-hover-bg);
+}
+
+.ds-row:focus-within {
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.08);
+}
+
+.ds-row.is-dragging {
+  z-index: 2;
+  background: var(--menu-bg);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, calc(0.35 * var(--shadow))), inset 0 0 0 1px rgba(var(--fg-rgb), 0.1);
+  cursor: grabbing;
+}
+
+.ds-row.is-new {
+  animation: ds-new 0.4s var(--motion-easing);
+}
+
+@keyframes ds-new {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.ds-row.is-field {
+  flex-direction: column;
+  gap: 0;
+  padding-left: 20px;
+}
+
+.ds-row.is-check {
+  flex-direction: row;
+  align-items: center;
+  padding-right: 10px;
+}
+
+.ds-label {
+  padding: 2px 6px 0;
+  color: rgba(var(--fg-rgb), 0.45);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.ds-row.is-check .ds-label {
+  padding: 0 6px;
+  color: var(--fg-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ds-row.is-field > .ds-main {
+  width: 100%;
+}
+
+.ds-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.32);
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.15s ease;
+}
+
+.ds-grip svg {
+  width: 7px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.ds-row:hover .ds-grip,
+.ds-row.is-dragging .ds-grip {
+  opacity: 1;
+}
+
+.ds-row.is-dragging .ds-grip {
+  cursor: grabbing;
+}
+
+.ds-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ds-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.ds-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: transparent;
+  color: var(--fg-primary);
+  font: 500 14px var(--font);
+  transition: background-color 0.15s ease;
+}
+
+.ds-input:focus {
+  background: rgba(var(--fg-rgb), 0.07);
+}
+
+.ds-input::placeholder {
+  color: rgba(var(--fg-rgb), 0.3);
+}
+
+.ds-input.is-strong {
+  font-weight: 650;
+}
+
+.ds-input.is-detail {
+  height: 22px;
+  color: rgba(var(--fg-rgb), 0.6);
+  font-size: 12.5px;
+}
+
+.ds-input.is-detail::placeholder {
+  color: rgba(var(--fg-rgb), 0.2);
+}
+
+.ds-input.is-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-input.is-pill {
+  flex: none;
+  min-width: 44px;
+  max-width: 120px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(var(--fg-rgb), 0.08);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  field-sizing: content;
+}
+
+.ds-input.is-pill.is-quiet:placeholder-shown:not(:focus) {
+  background: transparent;
+}
+
+.ds-row:not(:hover):not(:focus-within) .ds-input.is-quiet:placeholder-shown {
+  opacity: 0;
+}
+
+.ds-input.is-bad {
+  box-shadow: inset 0 0 0 1px rgba(var(--danger-rgb), 0.6);
+}
+
+.ds-line.is-pair .ds-input.is-pill,
+.ds-line.is-pair .ds-chip {
+  margin-left: auto;
+}
+
+.ds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 0 2px 2px;
+}
+
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 3px 0 9px;
+  border-radius: 999px;
+  background: rgba(var(--fg-rgb), 0.07);
+  color: rgba(var(--fg-rgb), 0.55);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.ds-chip .ds-input {
+  flex: none;
+  min-width: 28px;
+  max-width: 200px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  field-sizing: content;
+}
+
+.ds-chip.is-value {
+  gap: 0;
+  padding-left: 9px;
+}
+
+.ds-chip.is-value .ds-input {
+  min-width: 34px;
+}
+
+.ds-chip.is-toggle {
+  gap: 7px;
+  padding: 0 10px 0 6px;
+  cursor: pointer;
+}
+
+.ds-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.ds-line > .ds-dot {
+  margin: 0 0 0 6px;
+}
+
+.ds-arrow {
+  flex: none;
+  color: rgba(var(--fg-rgb), 0.4);
+  font-size: 13px;
+}
+
+.ds-choice {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(var(--fg-rgb), 0.07);
+}
+
+.ds-choice select {
+  max-width: 150px;
+  height: 100%;
+  padding: 0 24px 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  background: transparent;
+  color: var(--fg-primary);
+  font: 600 12.5px var(--font);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  field-sizing: content;
+}
+
+.ds-choice select:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.ds-choice select option {
+  background: var(--menu-bg);
+  color: var(--fg-primary);
+}
+
+.ds-chevron {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  width: 10px;
+  height: 10px;
+  color: rgba(var(--fg-rgb), 0.5);
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.ds-chevron svg {
+  width: 10px;
+  height: 10px;
+}
+
+.ds-choice.is-node {
+  flex: 0 1 auto;
+  background: transparent;
+}
+
+.ds-choice.is-node select {
+  max-width: 130px;
+  padding: 0 20px 0 6px;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.ds-row:not(:hover):not(:focus-within) .ds-choice.is-node .ds-chevron {
+  opacity: 0;
+}
+
+.ds-choice.is-quiet {
+  background: transparent;
+}
+
+.ds-choice.is-quiet select {
+  padding-left: 2px;
+  color: rgba(var(--fg-rgb), 0.55);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.ds-switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  outline: none;
+  background: rgba(var(--fg-rgb), 0.18);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color 0.2s ease;
+}
+
+.ds-switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s var(--motion-easing);
+}
+
+.ds-switch:checked {
+  background: rgb(var(--success-rgb));
+}
+
+.ds-switch:checked::before {
+  transform: translateX(12px);
+}
+
+.ds-switch:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.ds-chip .ds-switch {
+  width: 24px;
+  height: 14px;
+}
+
+.ds-chip .ds-switch::before {
+  width: 10px;
+  height: 10px;
+}
+
+.ds-chip .ds-switch:checked::before {
+  transform: translateX(10px);
+}
+
+.ds-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.4);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.ds-remove svg {
+  width: 10px;
+  height: 10px;
+}
+
+.ds-row:hover .ds-remove,
+.ds-remove:focus-visible {
+  opacity: 1;
+}
+
+.ds-remove:hover {
+  background: rgba(var(--fg-rgb), 0.08);
+  color: var(--fg-primary);
+}
+
+.ds-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 6px 12px 6px 22px;
+  border: 0;
+  border-radius: 10px;
+  outline: none;
+  background: none;
+  color: rgba(var(--fg-rgb), 0.5);
+  font: 600 13px var(--font);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.ds-add svg {
+  width: 11px;
+  height: 11px;
+}
+
+.ds-add:hover {
+  background: var(--row-hover-bg);
+  color: var(--fg-primary);
+}
+
+.ds-outline {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  background: rgba(var(--fg-rgb), 0.05);
+  color: var(--fg-primary);
+  font: 500 14px/1.7 var(--font);
+  resize: none;
+  tab-size: 2;
+}
+
+.ds-note {
+  padding: 6px 12px;
+  color: rgba(var(--fg-rgb), 0.45);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 860px) {
+  .ds-area {
+    right: 0;
+    bottom: 52%;
+    padding: 52px 20px 8px;
+  }
+
+  .ds-pane {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    height: calc(52% - 12px);
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-ring.is-shown,
+  .ds-rows.is-sorting > .ds-row:not(.is-dragging),
+  .ds-row.is-new {
+    transition: none;
+    animation: none;
+  }
+}
+
+.dg-fallback {
+  max-width: var(--composer-max-width);
+  margin: 0 auto;
+}
+
+.dg-rule {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(rgba(var(--fg-rgb), 0.3), rgba(var(--fg-rgb), 0.06));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.dg-rule.is-gliding {
+  transition: opacity 0.15s ease, transform 0.22s var(--motion-easing), height 0.22s var(--motion-easing);
+}
+
+.dg-rule.is-shown {
+  opacity: 1;
+}
+
+.dg-tip {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  min-width: 120px;
+  padding: 7px 11px 8px;
+  border-radius: 11px;
+  background: var(--tip-bg);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.08), 0 14px 34px rgba(0, 0, 0, calc(0.45 * var(--shadow)));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  color: var(--fg-primary);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 19px;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+  transition: opacity 0.15s ease, scale 0.25s var(--motion-easing);
+}
+
+.dg-tip.is-gliding {
+  transition: opacity 0.15s ease, scale 0.25s var(--motion-easing), transform 0.22s var(--motion-easing);
+}
+
+.dg-tip.is-shown {
+  opacity: 1;
+  scale: 1;
+}
+
+.dg-tip-title {
+  margin-bottom: 1px;
+  color: var(--fg-secondary);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.dg-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+

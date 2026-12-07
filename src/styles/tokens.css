@@ -1,0 +1,473 @@
+/* Colors live in themes. Dark is the default; data-theme="light" on the root switches the whole app,
+   and on any element it restyles just that part, like the previews in Settings → Appearance. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* The window's backdrop under the sidebar and around the chat: soft light falls from the left corners onto --app-bg.
+     --app-bg alone is the backdrop where no light reaches, as under the title bar buttons on the right. */
+  --app-bg: rgb(18, 19, 23);
+  --frame:
+    radial-gradient(58% 72% at 0% 0%, rgba(62, 76, 106, 0.5), rgba(62, 76, 106, 0.26) 38%, rgba(62, 76, 106, 0.08) 68%, transparent),
+    radial-gradient(52% 64% at 0% 100%, rgba(58, 55, 94, 0.42), rgba(58, 55, 94, 0.2) 38%, rgba(58, 55, 94, 0.06) 68%, transparent),
+    radial-gradient(26% 36% at 6% 50%, rgba(50, 64, 82, 0.2), rgba(50, 64, 82, 0.07) 50%, transparent);
+  /* What sits on the backdrop: the chat lifts off it, the chosen row is a small card of its own. */
+  --card-lift: 0 18px 48px -18px rgba(0, 0, 0, 0.7);
+  --row-hover-bg: rgba(255, 255, 255, 0.055);
+  --row-active-bg: rgb(43, 46, 54);
+  --row-active-lift: inset 0 0.5px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35);
+  /* The chat's padlock, drawn in thin lines, and the glass card that sets its password. */
+  --seal-ink: rgba(255, 255, 255, 0.94);
+  --pass-bg: rgba(255, 255, 255, 0.06);
+  --pass-edge: rgba(255, 255, 255, 0.1);
+  --pass-lift: 0 10px 30px -14px rgba(0, 0, 0, 0.6);
+  --pass-focus-bg: rgba(255, 255, 255, 0.08);
+  --pass-focus-edge: rgba(255, 255, 255, 0.2);
+  --chat-bg: rgb(25, 25, 25);
+  --titlebar-symbols: rgb(154, 154, 154);
+  /* The opening: the night it falls into; its mist, deep where little light reaches it and lit where much does; the light
+     around the ghost, and how much of it the trail takes on; the motes in the air and how bright they are; how far the
+     edges sink into shade; and the soft light that stands in without WebGL. */
+  --splash-night: rgb(13, 14, 22);
+  --splash-mist-deep: rgb(26, 30, 48);
+  --splash-mist-lit: rgb(150, 168, 240);
+  --splash-glow: rgb(150, 170, 255);
+  --splash-core: rgb(232, 238, 255);
+  --splash-mist-alpha: 0.55;
+  --splash-glow-alpha: 0.5;
+  --splash-trail: 0.35;
+  --splash-motes: 1;
+  --splash-shade: 0.5;
+  --splash-aura: rgba(86, 104, 172, 0.34);
+  --splash-glow-rgb: 150, 172, 255;
+
+  --contour-outer: rgba(0, 0, 0, 0.5);
+  --contour-inner: rgb(32, 32, 32);
+
+  --fg-rgb: 255, 255, 255;
+  --fg-primary-opacity: 0.85;
+  --fg-secondary-opacity: 0.55;
+  --fg-tertiary-opacity: 0.25;
+  --fg-quaternary-opacity: 0.1;
+
+  --danger-rgb: 255, 115, 105;
+  --success-rgb: 110, 205, 140;
+  --warn-rgb: 255, 180, 96;
+  --link-rgb: 140, 190, 255;
+  --control-hover-bg: rgb(36, 36, 36);
+  --menu-bg: rgb(36, 36, 36);
+  --popover-bg: rgb(33, 33, 33);
+  --selection-rgb: 130, 180, 245;
+  --backdrop: rgba(0, 0, 0, 0.5);
+  --viewer-veil: rgba(14, 14, 14, 0.8);
+  --viewer-lift: 0 24px 70px rgba(0, 0, 0, 0.45);
+  /* Every drop shadow's strength is multiplied by this: dark surfaces need deep shadows, light ones barely any. */
+  --shadow: 1;
+  --glow-rgb: 255, 255, 255;
+  /* The capsule of the notes and the memory in the chat: black, with a hair of light at its edge to part it from the chat. */
+  --note-pill-bg: rgb(6, 6, 7);
+  --note-pill-lift: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 4px 14px -6px rgba(0, 0, 0, 0.7);
+
+  --glass-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.05));
+  --glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.14) 32%, rgba(255, 255, 255, 0.05) 62%, rgba(255, 255, 255, 0.38));
+  --glass-shade: inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 2px rgba(0, 0, 0, 0.25);
+  --glass-drop: 0 3px 10px rgba(0, 0, 0, 0.35);
+  --glass-backdrop: blur(0.4px) saturate(1.6) brightness(1.08);
+  --lens-bg: rgba(24, 24, 24, 0.55);
+
+  /* What steps back behind a selection or a picker: blurred and dimmed here, blurred and washed out in the light. */
+  --veil: blur(5px) brightness(0.78) contrast(0.949);
+  /* The model menu steps the app back the way a selection steps the chat back, in the same tone and blurred further,
+     no milk over it. */
+  --stage-veil: blur(9px) brightness(0.78) contrast(0.949);
+  --stage-veil-bg: transparent;
+  /* Behind the model menu a window of glass is given an opaque ground of this tone, so the veil has something to
+     soften all the way to its edges (styles below). */
+  --stage-ground: rgb(20, 21, 26);
+  --drop-veil-bg: rgba(25, 25, 25, 0.86);
+
+  --composer-bg: rgb(30, 30, 30);
+  --composer-border: rgb(34, 34, 34);
+  --field-bg: var(--composer-bg);
+  --composer-fg-rgb: 161, 161, 161;
+  --composer-accent-rgb: 250, 250, 250;
+  --composer-on-accent-rgb: 15, 15, 15;
+
+  --diff-removed: rgb(255, 188, 181);
+  --diff-added: rgb(192, 238, 206);
+  --well-bg: rgba(0, 0, 0, 0.28);
+  --tip-bg: rgba(36, 36, 38, 0.82);
+  --attachment-note-bg: rgb(60, 60, 60);
+  --attachment-note-hover-bg: rgb(80, 80, 80);
+  --media-bg: rgb(20, 20, 20);
+  --drop-icon-base: rgb(30, 30, 30);
+  --on-danger: rgb(20, 20, 20);
+  --stage-ring: rgba(10, 10, 10, 0.6);
+  --paint-shade-rgb: 0, 0, 0;
+  --browser-glass-bg: rgba(22, 22, 22, 0.82);
+  --browser-toast-bg: rgba(22, 22, 22, 0.88);
+  --browser-pill-hover-bg: rgb(255, 255, 255);
+
+  /* Chat stats: a card with a frosted rim; its bars in pink, violet, sky and amber. */
+  --stats-rim: rgba(255, 255, 255, 0.035);
+  --stats-rim-edge: rgba(255, 255, 255, 0.085);
+  --stats-card: rgb(29, 28, 34);
+  --stats-card-lift: 0 18px 40px -20px rgba(0, 0, 0, 0.8);
+  --stats-line: rgba(255, 255, 255, 0.1);
+  --stats-wash: rgba(24, 22, 30, 0.42);
+  --stats-1: 244, 88, 176;
+  --stats-2: 160, 126, 255;
+  --stats-3: 96, 176, 255;
+  --stats-4: 250, 178, 72;
+  --stats-neutral: 164, 162, 180;
+
+  /* Drawings: how strong their ink is, and the palette of their series. The slots keep one order in both themes;
+     it was picked so that neighbours stay apart for every kind of colour vision, and no slot is too pale or too
+     loud for its surface. --s0 is what is left over: "other". */
+  --dg-ink: 0.92;
+  --dg-ink-2: 0.64;
+  --dg-ink-3: 0.48;
+  --s0: 122, 122, 122;
+  --s1: 72, 133, 223;
+  --s2: 202, 103, 25;
+  --s3: 9, 148, 133;
+  --s4: 134, 99, 198;
+  --s5: 185, 137, 24;
+  --s6: 215, 95, 148;
+  --s7: 58, 143, 76;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --app-bg: rgb(240, 243, 248);
+  --frame:
+    radial-gradient(58% 72% at 0% 0%, rgba(198, 213, 236, 0.9), rgba(198, 213, 236, 0.48) 38%, rgba(198, 213, 236, 0.13) 68%, transparent),
+    radial-gradient(52% 64% at 0% 100%, rgba(210, 207, 238, 0.85), rgba(210, 207, 238, 0.42) 38%, rgba(210, 207, 238, 0.11) 68%, transparent),
+    radial-gradient(26% 36% at 6% 50%, rgba(250, 252, 255, 0.75), rgba(250, 252, 255, 0.28) 50%, transparent);
+  --card-lift: 0 1px 2px rgba(30, 48, 88, 0.04), 0 18px 44px -20px rgba(30, 48, 88, 0.16);
+  --row-hover-bg: rgba(255, 255, 255, 0.5);
+  --row-active-bg: rgb(255, 255, 255);
+  --row-active-lift: 0 0 0 0.5px rgba(30, 48, 88, 0.07), 0 1px 3px rgba(30, 48, 88, 0.08);
+  --seal-ink: rgba(20, 24, 32, 0.9);
+  --pass-bg: rgba(30, 48, 88, 0.045);
+  --pass-edge: rgba(30, 48, 88, 0.1);
+  --pass-lift: 0 0 0 0 transparent;
+  --pass-focus-bg: rgb(255, 255, 255);
+  --pass-focus-edge: rgba(30, 48, 88, 0.22);
+  --chat-bg: rgb(255, 255, 255);
+  --titlebar-symbols: rgb(92, 92, 92);
+  --splash-night: rgb(243, 244, 250);
+  --splash-mist-deep: rgb(200, 203, 230);
+  --splash-mist-lit: rgb(255, 255, 255);
+  --splash-glow: rgb(124, 116, 228);
+  --splash-core: rgb(88, 80, 204);
+  --splash-mist-alpha: 0.75;
+  --splash-glow-alpha: 0.42;
+  --splash-trail: 0.9;
+  --splash-motes: 0;
+  --splash-shade: 0.07;
+  --splash-aura: rgba(166, 186, 242, 0.4);
+  --splash-glow-rgb: 92, 118, 230;
+
+  --contour-outer: rgba(30, 48, 88, 0.1);
+  --contour-inner: rgb(255, 255, 255);
+
+  --fg-rgb: 0, 0, 0;
+  --fg-primary-opacity: 0.85;
+  --fg-secondary-opacity: 0.6;
+  --fg-tertiary-opacity: 0.32;
+  --fg-quaternary-opacity: 0.12;
+
+  --danger-rgb: 214, 48, 40;
+  --success-rgb: 22, 138, 70;
+  --warn-rgb: 200, 110, 0;
+  --link-rgb: 22, 106, 214;
+  --control-hover-bg: rgb(240, 240, 240);
+  --menu-bg: rgb(255, 255, 255);
+  --popover-bg: rgb(255, 255, 255);
+  --selection-rgb: 40, 120, 235;
+  --backdrop: rgba(0, 0, 0, 0.2);
+  --viewer-veil: rgba(246, 246, 248, 0.82);
+  --viewer-lift: 0 22px 60px rgba(20, 20, 40, 0.22);
+  --shadow: 0.32;
+  --glow-rgb: 0, 0, 0;
+  --note-pill-bg: rgb(12, 12, 13);
+  --note-pill-lift: 0 6px 16px -8px rgba(20, 30, 60, 0.45);
+
+  --glass-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0.7));
+  --glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 1), rgba(0, 0, 0, 0.1) 32%, rgba(0, 0, 0, 0.06) 62%, rgba(255, 255, 255, 0.8));
+  --glass-shade: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 2px rgba(0, 0, 0, 0.06);
+  --glass-drop: 0 3px 10px rgba(0, 0, 0, 0.12);
+  --glass-backdrop: blur(0.4px) saturate(1.4) brightness(1.02);
+  --lens-bg: rgba(255, 255, 255, 0.6);
+
+  --veil: blur(5px) contrast(0.6) brightness(1.25);
+  --stage-veil: blur(9px) contrast(0.6) brightness(1.25);
+  --stage-veil-bg: transparent;
+  --stage-ground: rgb(234, 238, 246);
+  --drop-veil-bg: rgba(255, 255, 255, 0.84);
+
+  --composer-bg: rgb(255, 255, 255);
+  --composer-border: rgb(226, 226, 226);
+  --field-bg: rgb(245, 245, 245);
+  --composer-fg-rgb: 118, 118, 118;
+  --composer-accent-rgb: 23, 23, 23;
+  --composer-on-accent-rgb: 255, 255, 255;
+
+  --diff-removed: rgb(176, 40, 32);
+  --diff-added: rgb(18, 120, 60);
+  --well-bg: rgba(0, 0, 0, 0.04);
+  --tip-bg: rgba(255, 255, 255, 0.86);
+  --attachment-note-bg: rgb(228, 228, 228);
+  --attachment-note-hover-bg: rgb(212, 212, 212);
+  --media-bg: rgb(238, 238, 238);
+  --drop-icon-base: rgb(255, 255, 255);
+  --on-danger: rgb(255, 255, 255);
+  --stage-ring: rgba(250, 250, 250, 0.7);
+  --paint-shade-rgb: 255, 255, 255;
+  --browser-glass-bg: rgba(255, 255, 255, 0.82);
+  --browser-toast-bg: rgba(255, 255, 255, 0.9);
+  --browser-pill-hover-bg: rgb(0, 0, 0);
+
+  --stats-rim: rgba(34, 32, 48, 0.022);
+  --stats-rim-edge: rgba(34, 32, 48, 0.045);
+  --stats-card: rgb(255, 255, 255);
+  --stats-card-lift: 0 1px 2px rgba(30, 30, 50, 0.05), 0 16px 36px -16px rgba(30, 30, 50, 0.22);
+  --stats-line: rgba(40, 30, 60, 0.1);
+  --stats-wash: rgba(255, 255, 255, 0.46);
+  --stats-1: 226, 52, 156;
+  --stats-2: 134, 86, 240;
+  --stats-3: 44, 140, 238;
+  --stats-4: 230, 140, 20;
+  --stats-neutral: 124, 122, 142;
+
+  --dg-ink: 0.9;
+  --dg-ink-2: 0.64;
+  --dg-ink-3: 0.56;
+  --s0: 140, 140, 140;
+  --s1: 28, 101, 200;
+  --s2: 202, 91, 4;
+  --s3: 11, 142, 127;
+  --s4: 109, 60, 179;
+  --s5: 191, 134, 16;
+  --s6: 209, 65, 134;
+  --s7: 7, 120, 47;
+}
+
+/* Basalt theme: volcanic slate surfaces (#0E1114..#2A333C) paired with warm Ember accents (#FF7A3D)
+   and mineral semantics from jesdga95/basalt. */
+[data-theme="basalt"] {
+  color-scheme: dark;
+
+  --app-bg: rgb(14, 17, 20);
+  --frame:
+    radial-gradient(58% 72% at 0% 0%, rgba(184, 64, 26, 0.22), rgba(184, 64, 26, 0.1) 38%, rgba(184, 64, 26, 0.03) 68%, transparent),
+    radial-gradient(52% 64% at 0% 100%, rgba(110, 156, 201, 0.18), rgba(110, 156, 201, 0.08) 38%, rgba(110, 156, 201, 0.02) 68%, transparent),
+    radial-gradient(26% 36% at 6% 50%, rgba(42, 51, 60, 0.26), rgba(42, 51, 60, 0.09) 50%, transparent);
+  --card-lift: 0 18px 48px -18px rgba(0, 0, 0, 0.78);
+  --row-hover-bg: rgba(233, 236, 238, 0.055);
+  --row-active-bg: rgb(42, 51, 60);
+  --row-active-lift: inset 0 0.5px 0 rgba(255, 122, 61, 0.14), 0 1px 2px rgba(0, 0, 0, 0.45);
+  --seal-ink: rgba(233, 236, 238, 0.94);
+  --pass-bg: rgba(233, 236, 238, 0.06);
+  --pass-edge: rgba(233, 236, 238, 0.1);
+  --pass-lift: 0 10px 30px -14px rgba(0, 0, 0, 0.65);
+  --pass-focus-bg: rgba(233, 236, 238, 0.08);
+  --pass-focus-edge: rgba(255, 122, 61, 0.45);
+  --chat-bg: rgb(21, 26, 31);
+  --titlebar-symbols: rgb(167, 176, 184);
+  --splash-night: rgb(14, 17, 20);
+  --splash-mist-deep: rgb(29, 36, 43);
+  --splash-mist-lit: rgb(242, 102, 43);
+  --splash-glow: rgb(255, 122, 61);
+  --splash-core: rgb(255, 241, 214);
+  --splash-mist-alpha: 0.52;
+  --splash-glow-alpha: 0.48;
+  --splash-trail: 0.35;
+  --splash-motes: 1;
+  --splash-shade: 0.55;
+  --splash-aura: rgba(184, 64, 26, 0.32);
+  --splash-glow-rgb: 255, 122, 61;
+
+  --contour-outer: rgba(0, 0, 0, 0.58);
+  --contour-inner: rgb(38, 46, 54);
+
+  --fg-rgb: 233, 236, 238;
+  --fg-primary-opacity: 0.92;
+  --fg-secondary-opacity: 0.65;
+  --fg-tertiary-opacity: 0.38;
+  --fg-quaternary-opacity: 0.12;
+
+  --danger-rgb: 217, 58, 91;
+  --success-rgb: 163, 184, 75;
+  --warn-rgb: 233, 195, 65;
+  --link-rgb: 110, 156, 201;
+  --control-hover-bg: rgb(34, 42, 50);
+  --menu-bg: rgb(29, 36, 43);
+  --popover-bg: rgb(26, 32, 39);
+  --selection-rgb: 110, 156, 201;
+  --backdrop: rgba(8, 10, 12, 0.58);
+  --viewer-veil: rgba(14, 17, 20, 0.84);
+  --viewer-lift: 0 24px 70px rgba(0, 0, 0, 0.52);
+  --shadow: 1;
+  --glow-rgb: 255, 122, 61;
+  --note-pill-bg: rgb(11, 14, 17);
+  --note-pill-lift: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px -6px rgba(0, 0, 0, 0.75);
+
+  --glass-fill: linear-gradient(180deg, rgba(233, 236, 238, 0.08), rgba(233, 236, 238, 0.02) 55%, rgba(233, 236, 238, 0.04));
+  --glass-rim: linear-gradient(155deg, rgba(233, 236, 238, 0.55), rgba(233, 236, 238, 0.12) 32%, rgba(233, 236, 238, 0.04) 62%, rgba(255, 122, 61, 0.28));
+  --glass-shade: inset 0 1px 1px rgba(255, 255, 255, 0.16), inset 0 -1px 2px rgba(0, 0, 0, 0.3);
+  --glass-drop: 0 3px 10px rgba(0, 0, 0, 0.4);
+  --glass-backdrop: blur(0.4px) saturate(1.4) brightness(1.06);
+  --lens-bg: rgba(21, 26, 31, 0.62);
+
+  --veil: blur(5px) brightness(0.76) contrast(0.96);
+  --stage-veil: blur(9px) brightness(0.76) contrast(0.96);
+  --stage-veil-bg: transparent;
+  --stage-ground: rgb(14, 17, 20);
+  --drop-veil-bg: rgba(21, 26, 31, 0.88);
+
+  --composer-bg: rgb(29, 36, 43);
+  --composer-border: rgb(38, 46, 54);
+  --field-bg: var(--composer-bg);
+  --composer-fg-rgb: 167, 176, 184;
+  --composer-accent-rgb: 255, 122, 61;
+  --composer-on-accent-rgb: 14, 17, 20;
+
+  --diff-removed: rgb(244, 146, 165);
+  --diff-added: rgb(186, 212, 108);
+  --well-bg: rgba(8, 10, 12, 0.36);
+  --tip-bg: rgba(29, 36, 43, 0.9);
+  --attachment-note-bg: rgb(42, 51, 60);
+  --attachment-note-hover-bg: rgb(56, 67, 78);
+  --media-bg: rgb(16, 20, 24);
+  --drop-icon-base: rgb(29, 36, 43);
+  --on-danger: rgb(14, 17, 20);
+  --stage-ring: rgba(10, 12, 15, 0.65);
+  --paint-shade-rgb: 0, 0, 0;
+  --browser-glass-bg: rgba(21, 26, 31, 0.84);
+  --browser-toast-bg: rgba(21, 26, 31, 0.9);
+  --browser-pill-hover-bg: rgb(233, 236, 238);
+
+  --stats-rim: rgba(233, 236, 238, 0.035);
+  --stats-rim-edge: rgba(255, 122, 61, 0.14);
+  --stats-card: rgb(21, 26, 31);
+  --stats-card-lift: 0 18px 40px -20px rgba(0, 0, 0, 0.82);
+  --stats-line: rgba(233, 236, 238, 0.1);
+  --stats-wash: rgba(14, 17, 20, 0.5);
+  --stats-1: 255, 122, 61;
+  --stats-2: 255, 181, 71;
+  --stats-3: 110, 156, 201;
+  --stats-4: 163, 184, 75;
+  --stats-neutral: 154, 164, 173;
+
+  --dg-ink: 0.92;
+  --dg-ink-2: 0.66;
+  --dg-ink-3: 0.5;
+  --s0: 126, 137, 147;
+  --s1: 110, 156, 201;
+  --s2: 255, 122, 61;
+  --s3: 163, 184, 75;
+  --s4: 255, 181, 71;
+  --s5: 233, 195, 65;
+  --s6: 217, 58, 91;
+  --s7: 86, 97, 108;
+}
+
+/* Tokens made of the ones above, worked out again wherever a theme starts. */
+:root,
+[data-theme] {
+  --contour:
+    inset 0 0 0 var(--contour-width) var(--contour-inner),
+    0 0 0 var(--contour-width) var(--contour-outer);
+  --fg-primary: rgba(var(--fg-rgb), var(--fg-primary-opacity));
+  --fg-secondary: rgba(var(--fg-rgb), var(--fg-secondary-opacity));
+  --fg-tertiary: rgba(var(--fg-rgb), var(--fg-tertiary-opacity));
+  --fg-quaternary: rgba(var(--fg-rgb), var(--fg-quaternary-opacity));
+  --icon-rgb: var(--fg-rgb);
+  --icon-opacity: var(--fg-secondary-opacity);
+  --icon-hover-opacity: var(--fg-primary-opacity);
+  --icon-disabled-opacity: var(--fg-tertiary-opacity);
+  --focus-ring: rgba(var(--fg-rgb), 0.35);
+  --bubble-bg: rgb(var(--composer-accent-rgb));
+  --bubble-fg-rgb: var(--composer-on-accent-rgb);
+}
+
+/* The user's own messages take the colour picked in Settings → Appearance (look.js); with none picked they are as the
+   theme has them. */
+.message.is-user {
+  --bubble-bg: var(--user-bubble, rgb(var(--composer-accent-rgb)));
+  --bubble-fg-rgb: var(--user-bubble-fg, var(--composer-on-accent-rgb));
+}
+
+/* A theme picked by hand spreads from the pointer with a soft edge (theme.js grows the mask);
+   one changed by the system fades in. The edge is the last 16% of the circle, REVEAL.feather in theme.js. */
+.is-theme-reveal::view-transition-old(root),
+.is-theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.is-theme-reveal::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(closest-side, #000 84%, transparent);
+  mask-image: radial-gradient(closest-side, #000 84%, transparent);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 0 0;
+  mask-size: 0 0;
+}
+
+.is-theme-fade::view-transition-group(root) {
+  animation-duration: 0.42s;
+}
+
+:root {
+  --contour-width: 1.5px;
+  --icon-size: 22px;
+  --icon-button-size: 32px;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono-font: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-size: 15px;
+  --small-font-size: 14px;
+  --line-height: 1.5;
+  --message-line-height: 1.65;
+
+  --chat-radius: 12px;
+  --chat-gap: 8px;
+  --sidebar-width: 17.3%;
+  --sidebar-min-width: 240px;
+  --sidebar-size: max(var(--sidebar-min-width), var(--sidebar-width));
+  --motion-duration: 0.6s;
+  --motion-easing: cubic-bezier(0.32, 0.72, 0, 1);
+  --toggle-inset: 10px;
+  --icon-stroke: 5.5;
+
+  --sidebar-gap: 6px;
+  --sidebar-font-size: 14px;
+
+  --scrollbar-width: 4px;
+  --scrollbar-hover-width: 6px;
+  --scrollbar-hit-width: 12px;
+
+  --composer-max-width: 680px;
+  --composer-side-gap: 24px;
+  --composer-bottom-gap: 16px;
+  --composer-radius: 24px;
+  --composer-font-size: 16px;
+  --composer-line-height: 24px;
+  --composer-button-size: 34px;
+  --composer-icon-size: 16px;
+
+  --welcome-size: 96px;
+  --welcome-gap: 16px;
+  --folder-space: 44px;
+  --welcome-space: calc(var(--welcome-size) * 70 / 64 + var(--welcome-gap) + var(--folder-space));
+
+  --titlebar-height: 0px;
+}
+
+.is-desktop {
+  --titlebar-height: 36px;
+}

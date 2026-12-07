@@ -14,7 +14,9 @@ function chatVM() {
  // The app loads the plan's rules before the chat, as here.
  vm.runInContext(read('src/agent/agent-plan.js'), context);
  context.AgentPlan = context.window.AgentPlan;
+ vm.runInContext(read('src/chat/chat-helpers.js'), context);
  vm.runInContext(read('src/chat/chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { transcript, flat, keptSpan, compactRoom, TOOL_NOTES }; Chat.splitQuotes = splitQuotes;'), context);
+ vm.runInContext(read('src/chat/side-chat.js'), context);
  return context;
 }
 function providerVM(schedule, deepseek) {

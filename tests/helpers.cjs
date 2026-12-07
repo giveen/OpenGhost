@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..'), results = [];
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const check = (name, ok, detail = '') => { assert.ok(ok, `${name}${detail ? ` — ${detail}` : ''}`); results.push(name); };
 
-const tools = read('src/agent/agent-tools.js'), helpers = read('src/core/helpers.js'), island = read('src/agent/helper-island.js'), html = read('index.html');
+const tools = read('src/agent/agent-tool-schemas.js'), helpers = read('src/core/helpers.js'), island = read('src/agent/helper-island.js'), html = read('index.html');
 const OWN = ['spawn_agent', 'wait_agent', 'send_message', 'interrupt_agent', 'list_agents'];
 check('The agent has the five tools of helpers', OWN.every(name => tools.includes(`fn('${name}'`)));
 check('Only a chat with an island of helpers gets them', /return this\.helpersOn \? all : all\.filter\(tool => !OWN\.has/.test(helpers) && /chat\.helpersOn = true/.test(island));

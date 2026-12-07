@@ -85,7 +85,7 @@ async function economy() {
 // ---- chat.js with economy
 vm.runInContext(read('src/agent/agent-plan.js'), c);
 c.AgentPlan = c.window.AgentPlan;
-vm.runInContext(read('src/chat/chat.js'), c);
+vm.runInContext(read('src/chat/chat-helpers.js'), c); vm.runInContext(read('src/chat/chat.js'), c); vm.runInContext(read('src/chat/side-chat.js'), c);
 const Chat = c.window.Chat;
 
 const big = n => 'x'.repeat(Math.round(n * 3.2));
@@ -368,7 +368,7 @@ async function ghost() {
  f.chat.setEconomy(100000);
  check('A size takes the place of Ghost Max', f.conv.record.ghost === 0 && f.conv.record.economy === 100000 && f.chat.recordLimit(f.conv) === 40000);
  check('A chat without Ghost Max gets the tools as they are, the very same list', f.chat.toolSchemas(f.conv) === c.AgentTools.schemas);
- const prompt = read('src/agent/agent-prompt.js'), toolsFile = read('src/agent/agent-tools.js');
+ const prompt = read('src/agent/agent-prompt.js'), toolsFile = read('src/agent/agent-tool-schemas.js');
  check('The agent\'s instructions name the record\'s size in one place, as Ghost Max replaces it', prompt.split('Stay under 40000 characters.').length === 2);
  check('...and so does the record tool', toolsFile.split('At most 40000 characters.').length === 2);
 

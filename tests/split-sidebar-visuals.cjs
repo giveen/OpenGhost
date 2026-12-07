@@ -43,7 +43,7 @@ for(let i=0;i<8;i++)records.push({id:'recent'+i,title:'Recent '+i,folder:'home',
 list.chat={activeId:'a'};live=list.tree(list.pairChats(pairs,all));const more={dataset:{},setAttribute(){},querySelector:()=>({})},group={moreRow:more};
 const trimmed=list.trim(group,live,false);check('An open pair beyond the first five entries is retained as a whole',trimmed.some(r=>r.id==='a')&&trimmed.at(-1)===more);
 check('Trimming never splits out the secondary conversation',!trimmed.some(r=>r.id==='b')&&list.pairItems.get('a').chats.length===2);
-const css=read('src/styles/styles.css'),source=read('src/chat/chat-list.js');
+const css=['tokens.css','shell.css','diagrams.css','media-settings.css','overlays.css'].map(f=>read('src/styles/'+f)).join('\n'),source=read('src/chat/chat-list.js');
 check('Thread content reserves at least the full scrollbar hit width plus a gap',css.includes('--thread-side-gap: max(var(--composer-side-gap), calc(var(--scrollbar-hit-width) + 6px))')&&css.includes('100% - 2 * var(--thread-side-gap)'));
 check('The thread indicator is below both edge veils',/\.thread-scrollbar\s*\{\s*z-index:\s*1;/.test(css)&&/\.thread-view::after\s*\{/.test(css));
 const captionThread=/\.is-split-secondary > \.thread-view > \.thread\s*\{([^}]*)\}/.exec(css)?.[1]||'',captionVeil=/\.is-split-secondary > \.thread-view::before\s*\{([^}]*)\}/.exec(css)?.[1]||'';

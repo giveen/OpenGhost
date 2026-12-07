@@ -1,7 +1,7 @@
 'use strict';
 // Actual tab state transitions; webviews/DOM/bridge are fixtures. Real CSS/native views are tested by the UI suite.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');let count=0;function check(name,value){assert.ok(value,name);count++;console.log('ok  '+name)}
-const styles=read('src/styles/styles.css'),rule=styles.match(/\.app\.is-browser-peek:not\(\.is-browser-open\) \.browser:not\(\.is-agent\) (\.browser-view[^\{]*)\{\s*visibility:\s*visible;/);
+const styles=['tokens.css','shell.css','diagrams.css','media-settings.css','overlays.css'].map(f=>read('src/styles/'+f)).join('\n'),rule=styles.match(/\.app\.is-browser-peek:not\(\.is-browser-open\) \.browser:not\(\.is-agent\) (\.browser-view[^\{]*)\{\s*visibility:\s*visible;/);
 check('The narrow browser visibility exception exists',!!rule);
 check('The narrow browser exception applies only to the active webview',rule[1].trim()==='.browser-view.is-active');
 check('Inactive tabs still reject visibility and pointer events',/\.browser-view:not\(\.is-active\)\s*\{\s*visibility:\s*hidden;\s*pointer-events:\s*none;/.test(styles));

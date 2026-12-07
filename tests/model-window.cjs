@@ -10,14 +10,14 @@ const check = (name, ok, detail = '') => { assert.ok(ok, `${name}${detail ? ` â€
 const c = { window: { openghost: { calendar: {} } }, console, navigator: { platform: 'Win32', userAgent: '' }, I18n: { t: key => key, has: () => false }, setTimeout, clearTimeout, localStorage: { getItem: () => null, setItem() {} } };
 c.window.window = c.window;
 vm.createContext(c);
-for (const file of ['src/agent/agent-prompt.js', 'src/agent/agent-tools.js', 'src/settings/providers.js', 'src/settings/settings.js']) vm.runInContext(read(file), c);
+for (const file of ['src/agent/agent-prompt.js', 'src/agent/agent-tool-schemas.js', 'src/agent/agent-tools.js', 'src/settings/providers.js', 'src/settings/settings.js']) vm.runInContext(read(file), c);
 const { AgentPrompt, AgentTools, Providers, Settings } = c.window;
 c.Providers = Providers;
 
 // As the app counts: characters by 3.2 (chat.js, CONTEXT.chars); a full record of 40,000 characters as economy.js
 // counts it, never short (3.3 characters to a token).
 // The formatting guide goes with the instructions (chat.js, system); the place, the day and the mode take about 1,000.
-const chat = read('src/chat/chat.js'), from = chat.indexOf('const FORMAT_GUIDE = [') + 'const FORMAT_GUIDE = '.length;
+const chat = read('src/chat/chat-helpers.js'), from = chat.indexOf('const FORMAT_GUIDE = [') + 'const FORMAT_GUIDE = '.length;
 const guide = vm.runInNewContext(chat.slice(from, chat.indexOf('].join', from) + 1)).join('\n');
 const prompt = `${AgentPrompt.build({ env: { shell: 'PowerShell' } })}\n\n# Formatting\n${guide}`, tools = JSON.stringify(AgentTools.schemas);
 const instructions = Math.ceil((prompt.length + tools.length) / 3.2), record = Math.ceil(40000 / 3.3);

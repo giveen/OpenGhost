@@ -19,6 +19,7 @@ async function main() {
  } }, console, AbortController, DOMException, setTimeout, clearTimeout, TextEncoder, TextDecoder, Uint8Array, btoa, atob,
  crypto: require('node:crypto').webcrypto, URL, I18n: { t: key => key }, Usage: { parts: () => null }, Skills: { blocks: () => '' }, Providers: {}, AgentLine: { show() {}, deed: () => '' } };
  vm.createContext(c);
+ vm.runInContext(read('src/agent/agent-tool-schemas.js'), c);
  vm.runInContext(read('src/agent/agent-tools.js'), c);
  const A = c.AgentTools = c.window.AgentTools;
  await A.run('browser_snapshot', {}, { id: 'fixture', cwd: 'C:\\project' });
@@ -53,7 +54,7 @@ async function main() {
 
  for (const [platform, shell] of [['linux', 'run_bash'], ['darwin', 'run_zsh']]) {
   const unix = { window: { openghost: { platform, tools: {} } }, URL, I18n: { t: key => key } };
-  vm.createContext(unix); vm.runInContext(read('src/agent/agent-tools.js'), unix);
+  vm.createContext(unix); vm.runInContext(read('src/agent/agent-tool-schemas.js'), unix); vm.runInContext(read('src/agent/agent-tools.js'), unix);
   const U = unix.window.AgentTools, place = { cwd: '/tmp/project' };
   check(platform + ': uses the platform shell for exact commands', U.shell === shell && U.approvalRule(shell, { command: 'ls' }, place).key !== U.approvalRule(shell, { command: 'rm x' }, place).key);
   check(platform + ': parent traversal remains outside the project rule', U.approvalRule('write_file', { path: 'a.txt' }, place).key !== U.approvalRule('write_file', { path: '/tmp/project/../outside.txt' }, place).key);
@@ -109,7 +110,7 @@ async function main() {
 
  vm.runInContext(read('src/agent/agent-plan.js'), c); c.AgentPlan = c.window.AgentPlan;
  vm.runInContext(read('src/agent/plan-proof.js'), c); c.PlanProof = c.window.PlanProof;
- vm.runInContext(read('src/chat/chat.js'), c);
+ vm.runInContext(read('src/chat/chat-helpers.js'), c); vm.runInContext(read('src/chat/chat.js'), c); vm.runInContext(read('src/chat/side-chat.js'), c);
  const live = library(), chat = Object.create(c.window.Chat.prototype);
  let asked = 0, ran = 0, decision = 'allow';
  Object.assign(chat, { settings: { mode: 'ask' }, library: live.lib, tools: 0, cwd: () => opts.cwd, attachedFiles: () => ({}), seat: () => null,

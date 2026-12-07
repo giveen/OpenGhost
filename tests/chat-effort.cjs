@@ -22,7 +22,7 @@ async function main() {
   MessageFold: { settle() {} }, EffortStage: { nameOf: value => value }, Glyphs: {},
  };
  vm.createContext(c);
- for (const file of ['src/settings/settings.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js', 'src/ui/effort-slider.js']) {
+ for (const file of ['src/settings/settings.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js', 'src/ui/effort-slider.js']) {
   vm.runInContext(read(file), c); for (const name of ['ChatLock', 'AgentPlan', 'PlanProof']) if (c.window[name]) c[name] = c.window[name];
  }
  const models = [

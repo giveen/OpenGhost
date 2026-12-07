@@ -12,7 +12,7 @@ function client(run,{manual=false,deepseek=null}={}){
  const c={window:{openghost:{llm:bridge},matchMedia:()=>({matches:true}),dispatchEvent(){}},console,I18n:{t:key=>key,has:()=>false},Usage:{record:(...args)=>usage.push(args),parts:u=>u?{input:u.prompt_tokens||0,output:u.completion_tokens||0,cached:0,written:0}:null},UserContext:{pictures:()=>[]},Skills:{blocks:()=>''},AgentTools:{shell:'run_powershell'},AgentLine:{show(){},deed(){return null},thought(){return ''}},QueuedRing:{lift:()=>events.push('queue-read')},AbortController,DOMException,CustomEvent:class{},TextDecoderStream,
   setTimeout:(fn,ms)=>{const id=++serial;waits.push(ms);timers.set(id,fn);if(!manual)queueMicrotask(()=>{if(timers.delete(id))fn()});return id},clearTimeout:id=>timers.delete(id)};
  vm.createContext(c);if(deepseek)c.DeepSeek=deepseek;
- for(const file of ['src/settings/providers.js','src/agent/agent-plan.js','src/agent/plan-proof.js','src/chat/chat.js']){vm.runInContext(read(file),c);for(const name of ['Providers','AgentPlan','PlanProof'])if(c.window[name])c[name]=c.window[name]}
+ for(const file of ['src/settings/providers.js','src/agent/agent-plan.js','src/agent/plan-proof.js','src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js']){vm.runInContext(read(file),c);for(const name of ['Providers','AgentPlan','PlanProof'])if(c.window[name])c[name]=c.window[name]}
  return {c,api:c.Providers,timers,waits,requests,usage,events};
 }
 function conversation(h,id='a',cfg=config){

@@ -25,7 +25,9 @@ function chatVM() {
  context.AgentPlan = context.window.AgentPlan;
  vm.runInContext(read('src/agent/plan-proof.js'), context);
  context.PlanProof = context.window.PlanProof;
- vm.runInContext(read('src/chat/chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { TOOL_NOTES, SideChat }; Chat.splitQuotes = splitQuotes;'), context);
+ vm.runInContext(read('src/chat/chat-helpers.js'), context);
+ vm.runInContext(read('src/chat/chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { TOOL_NOTES, SideChat: window.SideChat }; Chat.splitQuotes = splitQuotes;'), context);
+ vm.runInContext(read('src/chat/side-chat.js').replace('window.SideChat = SideChat;', 'window.SideChat = SideChat; window.audit.SideChat = SideChat;'), context);
  return context;
 }
 

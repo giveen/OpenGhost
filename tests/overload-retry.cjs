@@ -171,7 +171,7 @@ async function main() {
  check('The direct DeepSeek stream also recovers from a structured overload', (await deep.api.stream({ ...config, provider: 'deepseek' }, request)).content === 'DEEP RECOVERED' && deepPosts === 2);
  // The real Chat.request no longer surfaces the screenshot error when recovery succeeds.
  const chatRun = integrated({ code: 'server_error', message: OVERLOAD }); const c = chatRun.context;
- vm.runInContext(read('src/chat/chat.js'), c);
+ vm.runInContext(read('src/chat/chat-helpers.js'), c); vm.runInContext(read('src/chat/chat.js'), c); vm.runInContext(read('src/chat/side-chat.js'), c);
  const entry = { content: '', steps: [] }, shown = [], conv = { id: 'fixture', record: { id: 'fixture' }, tokens: 0 };
  const turn = { config, controller: new AbortController(), part: { entry, view: { stream: { push: text => shown.push(text) } } } };
  const chat = Object.create(c.window.Chat.prototype);
