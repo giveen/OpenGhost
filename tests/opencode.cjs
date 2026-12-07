@@ -17,7 +17,7 @@ function loadI18n() {
   document: { documentElement: { lang: 'en' } },
  };
  vm.createContext(sandbox);
- for (const file of ['i18n.js', 'i18n-ru.js', 'i18n-it.js', 'i18n-fr.js', 'i18n-pt.js', 'i18n-zh.js']) {
+ for (const file of ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-zh.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
  }
  return sandbox.window.I18n;
@@ -29,7 +29,7 @@ function loadEconomy() {
   localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
  };
  vm.createContext(sandbox);
- vm.runInContext(fs.readFileSync(path.join(root, 'economy.js'), 'utf8'), sandbox, { filename: 'economy.js' });
+ vm.runInContext(fs.readFileSync(path.join(root, 'src/ui/economy.js'), 'utf8'), sandbox, { filename: 'src/ui/economy.js' });
  return sandbox.window.Economy;
 }
 

@@ -1,7 +1,7 @@
 'use strict';
 // What typed words mean (calendar-words.js), on Tuesday 24 November 2026 at 15:40 in Paris.
 const path = require('node:path');
-const W = require(path.join(__dirname, '..', 'calendar-words.js'));
+const W = require(path.join(__dirname, '..', 'src/calendar/calendar-words.js'));
 const now = new Date(2026, 10, 24, 15, 40).getTime();
 const pick = (text, keys = ['title', 'kind', 'date', 'time', 'dur', 'rule', 'remind', 'tag', 'priority']) => { const out = W.read(text, { now }); const o = {}; for (const k of keys) if (out[k] != null && out[k] !== 0 && out[k] !== false) o[k] = out[k]; return o; };
 const MWF = { freq: 'weekly', byday: [{ n: 0, day: 1 }, { n: 0, day: 3 }, { n: 0, day: 5 }] };

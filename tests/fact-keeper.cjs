@@ -13,7 +13,7 @@ const check = (name, actual, expected) => results.push({ name, pass: JSON.string
 (async () => {
 const keeperContext = { window: {} };
 vm.createContext(keeperContext);
-vm.runInContext(read('fact-keeper.js'), keeperContext);
+vm.runInContext(read('src/agent/fact-keeper.js'), keeperContext);
 const K = keeperContext.window.FactKeeper;
 
 const user = text => ({ role: 'user', text, content: text });
@@ -87,11 +87,11 @@ const context = { window: {}, console, AbortController, setTimeout, clearTimeout
  Providers: { complete: async (config, request) => { asks.push(request); request.onUsage?.({ prompt_tokens: 900, completion_tokens: 40 }); return nextAnswer; } },
  AgentTools: { shell: 'run_powershell', schemas: [] } };
 vm.createContext(context);
-vm.runInContext(read('agent-plan.js'), context);
+vm.runInContext(read('src/agent/agent-plan.js'), context);
 context.AgentPlan = context.window.AgentPlan;
-vm.runInContext(read('plan-proof.js'), context);
+vm.runInContext(read('src/agent/plan-proof.js'), context);
 context.PlanProof = context.window.PlanProof;
-vm.runInContext(read('chat.js'), context);
+vm.runInContext(read('src/chat/chat.js'), context);
 
 let saved = '', protectedChat = false, unlocked = false;
 const chat = Object.create(context.window.Chat.prototype);

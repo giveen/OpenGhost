@@ -35,7 +35,7 @@ global.fetch = async (url, init = {}) => {
  check('A request on Ultra carries the catalogue\'s level', await ask('ultra', 'xhigh') === 'xhigh');
  check('A request on Ultra with a model read before this change still never carries "ultra"', await ask('ultra', undefined) === 'xhigh');
  check('Other levels go as they are', await ask('max', 'xhigh') === 'max' && await ask('low', 'xhigh') === 'low');
- const providers = require('node:fs').readFileSync(path.join(root, 'providers.js'), 'utf8'), settings = require('node:fs').readFileSync(path.join(root, 'settings.js'), 'utf8');
+ const providers = require('node:fs').readFileSync(path.join(root, 'src/settings/providers.js'), 'utf8'), settings = require('node:fs').readFileSync(path.join(root, 'src/settings/settings.js'), 'utf8');
  check('The model\'s Ultra level reaches the request', /ultraEffort: model\?\.ultraEffort/.test(settings) && /ultraEffort: config\.ultraEffort/.test(providers));
  for (const name of results) console.log(`ok  ${name}`);
  console.log(`\n${results.length} checks passed`);

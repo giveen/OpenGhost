@@ -1,12 +1,12 @@
 'use strict';
 // Actual tab state transitions; webviews/DOM/bridge are fixtures. Real CSS/native views are tested by the UI suite.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');let count=0;function check(name,value){assert.ok(value,name);count++;console.log('ok  '+name)}
-const styles=read('styles.css'),rule=styles.match(/\.app\.is-browser-peek:not\(\.is-browser-open\) \.browser:not\(\.is-agent\) (\.browser-view[^\{]*)\{\s*visibility:\s*visible;/);
+const styles=read('src/styles/styles.css'),rule=styles.match(/\.app\.is-browser-peek:not\(\.is-browser-open\) \.browser:not\(\.is-agent\) (\.browser-view[^\{]*)\{\s*visibility:\s*visible;/);
 check('The narrow browser visibility exception exists',!!rule);
 check('The narrow browser exception applies only to the active webview',rule[1].trim()==='.browser-view.is-active');
 check('Inactive tabs still reject visibility and pointer events',/\.browser-view:not\(\.is-active\)\s*\{\s*visibility:\s*hidden;\s*pointer-events:\s*none;/.test(styles));
 check('Agent background views retain their separate live but transparent rule',/\.browser-view\.is-worked\s*\{[^}]*visibility:\s*visible;[^}]*opacity:\s*0;/.test(styles));
-const frames=[],c={window:{},requestAnimationFrame:fn=>frames.push(fn),console};vm.createContext(c);vm.runInContext(read('browser-panel.js'),c);const B=c.window.BrowserPanel;
+const frames=[],c={window:{},requestAnimationFrame:fn=>frames.push(fn),console};vm.createContext(c);vm.runInContext(read('src/ui/browser-panel.js'),c);const B=c.window.BrowserPanel;
 const classes=()=>{const values=new Set();return {toggle(k,on){on?values.add(k):values.delete(k)},contains:k=>values.has(k)}};
 let focused=0,created=0,saved=0;const p=Object.create(B.prototype);Object.assign(p,{tabs:[],active:null,home:null,open:true,docked:false,peek:true,seats:new Map(),url:{focus(){focused++}},render(){},syncBar(){},save(){saved++},report(){},sync(){},createView(tab,url){created++;tab.id=created;tab.view={classList:classes(),remove(){tab.removed=true},getURL:()=>url};return tab.view}});
 const first=p.newTab('https://first.invalid');check('First tab owns its page and selection',p.active===first&&first.view.classList.contains('is-active'));

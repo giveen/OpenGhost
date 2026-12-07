@@ -255,7 +255,7 @@ function makeSandbox() {
  };
  ctx.window = ctx;
  vm.createContext(ctx);
- for (const file of ['settings.js', 'economy.js', 'chat-lock.js', 'library.js', 'chat-preview.js', 'fact-keeper.js', 'agent-plan.js', 'plan-proof.js', 'agent-prompt.js', 'multi-chat.js', 'chat.js']) {
+ for (const file of ['src/settings/settings.js', 'src/ui/economy.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/chat/chat-preview.js', 'src/agent/fact-keeper.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/agent/agent-prompt.js', 'src/chat/multi-chat.js', 'src/chat/chat.js']) {
   vm.runInContext(read(file), ctx);
  }
 
@@ -567,7 +567,7 @@ async function main() {
  // 17. All 6 locales contain every new multi.* key + effort.fast.short
  const i18nCtx = { window: {}, localStorage: { getItem: () => 'en', setItem() {}, length: 1 }, navigator: { languages: ['en'] }, document: { documentElement: {} } };
  vm.createContext(i18nCtx);
- for (const f of ['i18n-it.js', 'i18n-fr.js', 'i18n-pt.js', 'i18n-ru.js', 'i18n-zh.js', 'i18n.js']) vm.runInContext(read(f), i18nCtx);
+ for (const f of ['src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-zh.js', 'src/i18n/i18n.js']) vm.runInContext(read(f), i18nCtx);
  const requiredKeys = [
   'effort.fast.short', 'multi.roster', 'multi.add', 'multi.add.hint', 'multi.add.more', 'multi.add.row',
   'multi.remove', 'multi.limit', 'multi.stage.count', 'multi.pick', 'multi.picked', 'multi.pick.hint',
@@ -589,7 +589,7 @@ async function main() {
   ctx.window.MultiChat.narrowBreakpoint(4) > 500);
 
  // 19. Prompt instructions untouched (agent-prompt.js unchanged)
- const ap = read('agent-prompt.js');
+ const ap = read('src/agent/agent-prompt.js');
  check('AgentPrompt.chat instructions untouched', ap.includes('You are running inside the OpenGhost desktop app in Chat mode.'));
 
  console.log(`\n${passed} checks passed`);

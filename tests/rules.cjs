@@ -11,7 +11,7 @@ const check = (name, actual, expected) => results.push({ name, pass: JSON.string
 
 const context = { window: {}, console, Promise, setTimeout, clearTimeout, URL };
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(path.join(root, 'rules.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/settings/rules.js'), 'utf8'), context);
 const R = context.window.Rules;
 const plain = value => JSON.parse(JSON.stringify(value));
 

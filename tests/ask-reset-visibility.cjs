@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c={window:{matchMedia:()=>({matches:true})},I18n:{t:key=>key},Glyphs:{pencil:'p',fork:'f',padlock:'l',shield:'s',trash:'d'},console,setTimeout,clearTimeout};vm.createContext(c);for(const file of ['chat-list.js','row-menu.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),c);
+const c={window:{matchMedia:()=>({matches:true})},I18n:{t:key=>key},Glyphs:{pencil:'p',fork:'f',padlock:'l',shield:'s',trash:'d'},console,setTimeout,clearTimeout};vm.createContext(c);for(const file of ['src/chat/chat-list.js','src/ui/row-menu.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),c);
 let count=0;const check=(name,pass)=>{assert.ok(pass,name);count++;console.log('ok  '+name)};
 async function main(){
  const item=()=>({rename:{disabled:false},lock:{disabled:false,getAttribute:()=>''}}),a=item(),b=item(),locked=new Set(),rules=new Map([['a',[]],['b',['grant']]]);let reads=0;

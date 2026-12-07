@@ -11,7 +11,7 @@ const window = { I18n: { lang: 'ru' }, matchMedia: () => ({ matches: false }), d
 const sandbox = { window, HTMLElement, customElements: { get: () => null, define: () => {} }, matchMedia: window.matchMedia, setTimeout, clearTimeout, setInterval, clearInterval, Intl, Date, Math, JSON, Map, WeakMap, Set, Number, String, Object, Array, Promise, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } }, Audio: class { play() { return Promise.resolve(); } }, I18n: window.I18n, performance: { now: () => Date.now() }, requestAnimationFrame: fn => setTimeout(fn, 0) };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(path.join(root, 'blocks.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks.js'), 'utf8'), sandbox);
 const B = window.Blocks;
 check('Blocks loads with its kinds', !!B && B.KINDS.length === 26, String(B?.KINDS.length));
 
@@ -36,7 +36,7 @@ check('a fence with that slip is drawn as its widget', B.scan('```widget\n{"kind
 check('a string ending in a digit keeps its quote', B.parse('{"kind":"flight","number":"W6 4321"}')?.number === 'W6 4321' && B.parse('not json') === null);
 
 // A source written as Markdown links is shown as their names (seen on GPT Luna), opening in the built-in browser.
-const src = fs.readFileSync(path.join(root, 'blocks.js'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'src/blocks/blocks.js'), 'utf8');
 check('a widget source turns Markdown links into named links', /function source\(text\)/.test(src) && /bk-src-link[^\n]*data-link/.test(src) && !/<div class="bk-src">\$\{esc\(src\)\}/.test(src));
 check('a fuel price of nought shows the litres, not nought money', /Number\(fuel\.price\) > 0 \? say\('fuel'/.test(src) && /fuelL: 'бензин ≈ \{l\} л'/.test(src));
 
@@ -48,10 +48,10 @@ check('a recipe drawing stays a drawing', B.fromFields('recipe\n  30 min | 4\n  
 check('a drawing kind that is no widget stays a drawing', B.fromFields('metrics\n  title Итог\n  total 5') === null);
 
 // Pinning above the chat is gone: a widget has no pin of its own any more.
-check('no widget carries a pin', !/bk-pin|block-pin/.test(fs.readFileSync(path.join(root, 'blocks.js'), 'utf8')) && !fs.existsSync(path.join(root, 'pin-island.js')));
+check('no widget carries a pin', !/bk-pin|block-pin/.test(fs.readFileSync(path.join(root, 'src/blocks/blocks.js'), 'utf8')) && !fs.existsSync(path.join(root, 'pin-island.js')));
 
 // The football widgets come from their own file and join the kinds.
-vm.runInContext(fs.readFileSync(path.join(root, 'blocks-pitch.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks-pitch.js'), 'utf8'), sandbox);
 check('the football widgets join the kinds', B.known('pitch') && B.known('players') && B.KINDS.length === 28, String(B.KINDS.length));
 // A pitch written by mistake in a mermaid block (seen on GPT Luna): its phases, one after another under "phases",
 // come back as a list, not the last one alone.
@@ -79,7 +79,7 @@ check('roles of other sports are read in Russian, by number and by their short n
 
 // The widget that teaches code comes from its own file: what the agent writes is made safe, and memory after each step
 // is what the program has done by then.
-vm.runInContext(fs.readFileSync(path.join(root, 'blocks-code.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks-code.js'), 'utf8'), sandbox);
 check('the code widget joins the kinds', B.known('code') && B.KINDS.length === 29, String(B.KINDS.length));
 const CW = window.CodeWidget;
 const lesson = CW.normalize({ lang: 'python', idea: 'Повторить для каждого', code: 'total = 0\nfor x in [3, 5]:\n    total = total + x\nprint(total)\n\n', steps: [
@@ -115,10 +115,10 @@ check('...and steps counted from 0 too', fromZero.steps.map(s => s.line).join() 
 const right = CW.normalize({ code: ['a = 1', '', 'b = a', 'print(b)'], steps: [{ line: 1, set: { a: 1 } }, { line: 3, set: { b: 1 } }, { line: 4, read: 'print выводит b', out: '1' }] });
 check('...while steps counted right stay where they are', right.steps.map(s => s.line).join() === '0,2,3', right.steps.map(s => s.line).join());
 check('a value is read as what it is', CW.kindOf('&a') === 'ptr' && CW.kindOf('@L1') === 'ref' && CW.kindOf(null) === 'empty' && CW.kindOf([1]) === 'list' && CW.kindOf({ x: 1 }) === 'fields' && CW.kindOf('&') === 'plain' && CW.kindOf('a & b') === 'plain' && CW.kindOf(0) === 'plain');
-check('the code widget is for learning, never when code is only to be written, fixed or run', /code \(a short program played step by step, for someone learning; never when the user only wants code written, fixed, run or reviewed/.test(fs.readFileSync(path.join(root, 'chat.js'), 'utf8')));
+check('the code widget is for learning, never when code is only to be written, fixed or run', /code \(a short program played step by step, for someone learning; never when the user only wants code written, fixed, run or reviewed/.test(fs.readFileSync(path.join(root, 'src/chat/chat.js'), 'utf8')));
 
 // A text to send: its variants made safe; its words one by one show the text as it is.
-vm.runInContext(fs.readFileSync(path.join(root, 'blocks-text.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks-text.js'), 'utf8'), sandbox);
 check('the text widget joins the kinds', B.known('text') && B.KINDS.length === 30, String(B.KINDS.length));
 const TW = window.TextWidget;
 const tx = TW.normalize({ title: 'Письмо', text: 'Bonjour,\r\n\r\nMerci', variants: [{ label: 'Естественнее', text: 'Salut' }, { label: 'Копия', text: 'Bonjour,\n\nMerci' }, { label: '', text: 'x' }, { label: 'Короче', text: 'Merci' }, { label: 'Теплее', text: 'Coucou' }, { label: 'Лишний', text: 'Trop' }], on: 7 });
@@ -129,14 +129,14 @@ const sample = 'Je me permets  de vous\nsignaler & <merci>\n\nCordialement';
 check('words one by one show the same text as the whole', strip(TW.wordy(sample)) === strip(TW.paras(sample)) && (TW.wordy(sample).match(/tx-w/g) || []).length === 9, TW.wordy(sample));
 
 // The agent is told every kind, in the guide drawings are explained in, and that widgets do not replace drawings.
-const chat =fs.readFileSync(path.join(root, 'chat.js'), 'utf8');
+const chat =fs.readFileSync(path.join(root, 'src/chat/chat.js'), 'utf8');
 const guide = chat.slice(chat.indexOf('const FORMAT_GUIDE'), chat.indexOf('const VISUAL_CHECK'));
 for (const kind of B.KINDS) check(`the guide tells the agent about ${kind}`, new RegExp(`(^|[\\s(])${kind}( \\(|:)`).test(guide.replace(/\\'/g, "'")));
 check('the guide says widgets and drawings work together and never repeat each other', /widgets and drawings work together and never repeat each other/i.test(guide));
 check('the guide sends a plain explanation to drawings, with no widget', /only asks to explain[^']*gets drawings and no widget/i.test(guide));
 check('the guide keeps bookkeeping and tax for the bookkeeping drawings', /Bookkeeping and tax[^']*the bookkeeping drawings, never a widget/.test(guide.replace(/\\'/g, "'")));
 check('the bookkeeping drawings are still told to the agent', /invoice, statement, entries, t-accounts, reconcile, match, trial, report, tax, aging/.test(chat));
-check('the markdown draws a widget fence as a live widget', /lang === 'widget'/.test(fs.readFileSync(path.join(root, 'markdown.js'), 'utf8')));
+check('the markdown draws a widget fence as a live widget', /lang === 'widget'/.test(fs.readFileSync(path.join(root, 'src/blocks/markdown.js'), 'utf8')));
 
 console.log(`\n${passed} checks passed${failed ? `, ${failed} failed` : ''}`);
 process.exit(failed ? 1 : 0);

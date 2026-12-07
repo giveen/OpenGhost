@@ -18,17 +18,17 @@ function check(name, value) {
 // 1. Structural & i18n parity checks across all 6 languages.
 {
  const keys = ['browser.live', 'browser.live.open', 'browser.live.starting', 'deed.browserWait'];
- const files = ['i18n.js', 'i18n-ru.js', 'i18n-it.js', 'i18n-fr.js', 'i18n-pt.js', 'i18n-zh.js'];
+ const files = ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-zh.js'];
  for (const file of files) {
   const src = read(file);
   for (const key of keys) {
    check(`${file} defines ${key}`, src.includes(`'${key}':`));
   }
  }
- check('index.html loads browser-live-card.js', read('index.html').includes('<script src="browser-live-card.js"></script>'));
+ check('index.html loads browser-live-card.js', read('index.html').includes('<script src="src/ui/browser-live-card.js"></script>'));
  check('desktop/main.js exposes browser:frame IPC', read('desktop/main.js').includes("ipcMain.handle('browser:frame'"));
  check('desktop/preload.js exposes browser.frame', read('desktop/preload.js').includes("frame: (id, options) => ipcRenderer.invoke('browser:frame'"));
- check('side-panels.js ignores .browser-live clicks on peek dismissal', read('side-panels.js').includes("classList?.contains('browser-live')"));
+ check('side-panels.js ignores .browser-live clicks on peek dismissal', read('src/ui/side-panels.js').includes("classList?.contains('browser-live')"));
 }
 
 // 2. Critically-damped FLIP downward glide spring verification (smooth, zero overshoot, monotonic convergence).
@@ -44,7 +44,7 @@ function check(name, value) {
   console,
  };
  vm.createContext(ctx);
- vm.runInContext(read('browser-live-card.js'), ctx);
+ vm.runInContext(read('src/ui/browser-live-card.js'), ctx);
  const { stepSpring } = ctx.window.BrowserLiveCard;
 
  let y = -36, v = 0;
@@ -87,7 +87,7 @@ function check(name, value) {
   console,
  };
  vm.createContext(ctx);
- vm.runInContext(read('browser-panel.js'), ctx);
+ vm.runInContext(read('src/ui/browser-panel.js'), ctx);
  const BrowserPanel = ctx.window.BrowserPanel;
 
  const makePanel = () => {

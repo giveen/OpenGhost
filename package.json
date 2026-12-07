@@ -53,13 +53,14 @@
       "output": "dist"
     },
     "files": [
-      "**/*",
-      "!dist/**",
-      "!images/**",
-      "!site/**",
-      "!tests/**",
-      "!.github/**",
-      "!**/*.md"
+      "index.html",
+      "quick-photo.html",
+      "src/**/*",
+      "desktop/**/*",
+      "brands/**/*",
+      "sounds/**/*",
+      "whats-new/**/*",
+      "package.json"
     ],
     "asar": true,
     "win": {

@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { fit, GAP, MIN } = require('../split-sizing.js');
+const { fit, GAP, MIN } = require('../src/ui/split-sizing.js');
 let passed = 0;
 function test(name, run) { run(); passed++; console.log('ok  ' + name); }
 

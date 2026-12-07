@@ -14,7 +14,7 @@ let stepsAsked = 0;
 const bridge = { steps: async () => { stepsAsked++; return { at: Date.now(), models: { 'anthropic/claude-haiku-5-5': { steps: [100000] }, 'openai/gpt-6-1-sol': { steps: [272000] }, 'anthropic/claude-sonnet-4-5': { steps: [200000] } } }; } };
 const c = { window: { ChatStore: store, openghost: { llm: bridge } }, console, AbortController, DOMException, setTimeout, clearTimeout, I18n: { t: k => k }, Skills: { blocks: () => '', mentions: () => [] }, Usage: { parts: () => null }, Providers: {} };
 vm.createContext(c);
-vm.runInContext(read('economy.js'), c);
+vm.runInContext(read('src/ui/economy.js'), c);
 const Economy = c.window.Economy;
 
 const haiku = { id: 'anthropic:claude-haiku-5-5', provider: 'anthropic', api: 'claude-haiku-5-5', context: 1000000 };
@@ -83,9 +83,9 @@ async function economy() {
 }
 
 // ---- chat.js with economy
-vm.runInContext(read('agent-plan.js'), c);
+vm.runInContext(read('src/agent/agent-plan.js'), c);
 c.AgentPlan = c.window.AgentPlan;
-vm.runInContext(read('chat.js'), c);
+vm.runInContext(read('src/chat/chat.js'), c);
 const Chat = c.window.Chat;
 
 const big = n => 'x'.repeat(Math.round(n * 3.2));
@@ -368,7 +368,7 @@ async function ghost() {
  f.chat.setEconomy(100000);
  check('A size takes the place of Ghost Max', f.conv.record.ghost === 0 && f.conv.record.economy === 100000 && f.chat.recordLimit(f.conv) === 40000);
  check('A chat without Ghost Max gets the tools as they are, the very same list', f.chat.toolSchemas(f.conv) === c.AgentTools.schemas);
- const prompt = read('agent-prompt.js'), toolsFile = read('agent-tools.js');
+ const prompt = read('src/agent/agent-prompt.js'), toolsFile = read('src/agent/agent-tools.js');
  check('The agent\'s instructions name the record\'s size in one place, as Ghost Max replaces it', prompt.split('Stay under 40000 characters.').length === 2);
  check('...and so does the record tool', toolsFile.split('At most 40000 characters.').length === 2);
 

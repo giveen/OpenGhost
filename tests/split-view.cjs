@@ -23,7 +23,7 @@ app.whenReady().then(async()=>{
  // bootstrap diagnostics must be distinguished from errors introduced by split view.
  const root=path.resolve(__dirname,'..'),baselineScript=path.join(output,'baseline-script.js'),baselinePage=path.join(output,'baseline.html');
  fs.writeFileSync(baselineScript,execFileSync('git',['show','1076339:script.js'],{cwd:root}));
- const baselineHtml=execFileSync('git',['show','1076339:index.html'],{cwd:root,encoding:'utf8'}).replace(/(src|href)="([^":]+)"/g,(_all,attribute,file)=>`${attribute}="${pathToFileURL(file==='script.js'?baselineScript:path.join(root,file)).href}"`);
+ const baselineHtml=execFileSync('git',['show','1076339:index.html'],{cwd:root,encoding:'utf8'}).replace(/(src|href)="([^":]+)"/g,(_all,attribute,file)=>`${attribute}="${pathToFileURL(file==='src/ui/script.js'?baselineScript:path.join(root,file)).href}"`);
  fs.writeFileSync(baselinePage,baselineHtml);
  await win.loadFile(baselinePage);await pause(500);report.baselineErrors=report.errors.splice(0);
  await win.loadFile(path.resolve(__dirname,'../index.html'));await pause(500);

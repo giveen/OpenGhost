@@ -6,7 +6,7 @@ const copy=v=>v===undefined?v:JSON.parse(JSON.stringify(v));
 async function main(){
  const cache=new Map(),storage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v)};
  const c={window:{},console,setTimeout,clearTimeout,AbortController,queueMicrotask,TextEncoder,TextDecoder,Uint8Array,btoa,atob,crypto:require('node:crypto').webcrypto,localStorage:storage,I18n:{t:k=>k},Skills:{blocks:()=>''},Usage:{parts:()=>null},Providers:{},document:{createElement:()=>({classList:{add(){},remove(){},toggle(){}},children:[]})},AgentTools:{needsApproval:(_n,_a,{mode})=>mode!=='full'}};vm.createContext(c);
- for(const file of ['split-pairs.js','chat-lock.js','library.js','agent-plan.js','plan-proof.js','chat.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
+ for(const file of ['src/ui/split-pairs.js','src/chat/chat-lock.js','src/ui/library.js','src/agent/agent-plan.js','src/agent/plan-proof.js','src/chat/chat.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
  const pairs=new c.SplitPairs(storage);pairs.set('a','b',.65);check('Pair remembers order and ratio',pairs.find('b').left==='a'&&pairs.find('a').ratio===.65);
  check('Reload restores the pair from workspace metadata',new c.SplitPairs(storage).find('a').right==='b');
  pairs.set('c','d',.4);check('Several pairs coexist',pairs.items.length===2);
@@ -37,10 +37,10 @@ async function main(){
  const histories=[a,b];for(const one of histories)one.messages=[{role:'compact',summary:'SUMMARY_'+one.id},{role:'user',content:'TAIL_'+one.id,text:'TAIL_'+one.id}];
  const ha=JSON.stringify(left.history(a)),hb=JSON.stringify(right.history(b));check('A history never contains B compact or tail',ha.includes('SUMMARY_a')&&!ha.includes('SUMMARY_b')&&!ha.includes('TAIL_b'));check('B history never contains A compact or tail',hb.includes('SUMMARY_b')&&!hb.includes('SUMMARY_a')&&!hb.includes('TAIL_a'));
  const mini=Object.assign(Object.create(c.SideChat.prototype),{origin:a,settings:{resolve:()=>''}}),mh=JSON.stringify(mini.history({messages:[{role:'user',content:'MINI_A',text:'MINI_A'}]}));check('Mini history sees only its own parent',mh.includes('SUMMARY_a')&&mh.includes('MINI_A')&&!mh.includes('SUMMARY_b'));
- check('Picker no longer broadcasts mode-change callbacks',!read('mode-picker.js').includes('for (const picker of pickers) picker.onChange'));
- check('Every permission decision uses the conversation mode',!read('chat.js').includes('mode: this.settings.mode')&&!read('chat.js').includes("this.settings.mode === 'ask'"));
- check('Mini browser cleanup uses its own panel',read('mini-chat.js').includes('this.chat.browserOf(this.chat.active)?.vacate')&&!read('mini-chat.js').includes('window.browserPanel?.vacate'));
- for(const file of ['mini-chat.js','composer-text.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
+ check('Picker no longer broadcasts mode-change callbacks',!read('src/ui/mode-picker.js').includes('for (const picker of pickers) picker.onChange'));
+ check('Every permission decision uses the conversation mode',!read('src/chat/chat.js').includes('mode: this.settings.mode')&&!read('src/chat/chat.js').includes("this.settings.mode === 'ask'"));
+ check('Mini browser cleanup uses its own panel',read('src/chat/mini-chat.js').includes('this.chat.browserOf(this.chat.active)?.vacate')&&!read('src/chat/mini-chat.js').includes('window.browserPanel?.vacate'));
+ for(const file of ['src/chat/mini-chat.js','src/chat/composer-text.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
  c.window.matchMedia=()=>({matches:true});
  const Mini=c.MiniChat,mainA={},mainB={},pa={},pb={},shown=new Map();
  const workspace={opened:true,viewOf:one=>shown.get(one)||null};
@@ -60,7 +60,7 @@ async function main(){
  const edits=[],input={selectionStart:2,selectionEnd:4},editor=Object.assign(Object.create(c.ComposerText.prototype),{input,apply:(...args)=>edits.push(args)});
  c.document.activeElement={};c.document.execCommand=(...args)=>edits.push(['native',...args]);editor.insertText('RIGHT');check('A hidden field edit cannot reach another focused composer',edits.length===1&&edits[0].join(',')==='RIGHT,2,4');
  c.document.activeElement=input;editor.insertText('OWN');check('Focused composer keeps native editing and undo',edits[1].join(',')==='native,insertText,false,OWN');
- for(const file of ['split-sizing.js','split-view.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
+ for(const file of ['src/ui/split-sizing.js','src/ui/split-view.js']){vm.runInContext(read(file),c);Object.assign(c,c.window)}
  const navNodes=new Map(['a','b','c'].map(id=>[id,{id,record:{id},messages:[],ready:null,turn:{controller:new AbortController()},list:{classList:{contains:()=>false}}}]));
  const navLibrary={chat:id=>navNodes.get(id)?.record||null};
  const navView=active=>Object.assign(Object.create(c.Chat.prototype),{active,opening:0,conversations:navNodes,library:navLibrary,waiting:false,activate(one){this.active=one},onChange(){},showWait(on){this.waiting=on}});
@@ -88,7 +88,7 @@ async function main(){
  check('Restoring both original agents restores their browser presentation',mainChat.browser===pl&&paneChat.browser===pr&&swap.sidePanels.splitBrowser===pr);
  mainChat.active={};swap.opened=false;Mini.all=()=>[{origin:mainChat.active,chat:{busy:true,browserOf:()=>pr}}];swap.syncBrowsers();
  check('A working mini keeps its browser reachable after its parent moves',mainChat.browser===pr&&swap.pane.browser===pl);Mini.all=oldAll;
- check('Quick mode picker targets its own conversation',read('quick-chat.js').includes("anchor: '--mini-mode', settings, chat: this.chat")&&read('quick-chat.js').includes('this.mode?.sync()'));
+ check('Quick mode picker targets its own conversation',read('src/chat/quick-chat.js').includes("anchor: '--mini-mode', settings, chat: this.chat")&&read('src/chat/quick-chat.js').includes('this.mode?.sync()'));
  console.log('\n'+count+' checks passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

@@ -5,7 +5,7 @@
 process.env.TZ = 'Europe/Paris';
 const path = require('node:path');
 const root = path.join(__dirname, '..');
-const C = require(path.join(root, 'calendar-core.js'));
+const C = require(path.join(root, 'src/calendar/calendar-core.js'));
 const results = [];
 const check = (name, actual, expected) => results.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
 const day = w => `${C.dayKey(w)} ${C.pad(w.h)}:${C.pad(w.mi)}`;

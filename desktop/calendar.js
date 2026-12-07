@@ -19,8 +19,8 @@
 const { ipcMain, BrowserWindow, Notification, powerMonitor, net, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const Core = require(path.join(__dirname, '..', 'calendar-core.js'));
-const Ics = require(path.join(__dirname, '..', 'calendar-ics.js'));
+const Core = require(path.join(__dirname, '..', 'src', 'calendar', 'calendar-core.js'));
+const Ics = require(path.join(__dirname, '..', 'src', 'calendar', 'calendar-ics.js'));
 
 const KEY = 'calendar', FEEDS = 'calendar-feeds';
 const MOST = 5000, TEXT = 300, NOTE = 4000, TAGS = 40, FEED_MOST = 12;

@@ -18,7 +18,7 @@ function chatVM(ports) {
   Skills: { blocks: () => '' }, Usage: { parts: () => null }, Providers: {}, I18n: { t: (key, values) => `${key}${values ? JSON.stringify(values) : ''}` },
   AgentTools: { shell: 'run_powershell', inside, place: (cwd, file) => path.win32.resolve(cwd, file), ports: async () => ports.list } };
  vm.createContext(context);
- vm.runInContext(read('chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { gitCalls, sweeps, sharedKinds, Desk, DESK, TOOL_NOTES }; Chat.splitQuotes = splitQuotes;'), context);
+ vm.runInContext(read('src/chat/chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { gitCalls, sweeps, sharedKinds, Desk, DESK, TOOL_NOTES }; Chat.splitQuotes = splitQuotes;'), context);
  return context;
 }
 

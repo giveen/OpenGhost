@@ -22,7 +22,7 @@ async function main() {
   MessageFold: { settle() {} }, EffortStage: { nameOf: value => value }, Glyphs: {},
  };
  vm.createContext(c);
- for (const file of ['settings.js', 'chat-lock.js', 'library.js', 'agent-plan.js', 'plan-proof.js', 'chat.js', 'effort-slider.js']) {
+ for (const file of ['src/settings/settings.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js', 'src/ui/effort-slider.js']) {
   vm.runInContext(read(file), c); for (const name of ['ChatLock', 'AgentPlan', 'PlanProof']) if (c.window[name]) c[name] = c.window[name];
  }
  const models = [
@@ -100,7 +100,7 @@ async function main() {
  const reread = settings(); Object.assign(reread, { accepted: new Set(), readKeys: () => ({}), readHand: () => ({ custom: {} }), readCatalog: () => ({}), has: () => false, changed() {}, syncAccount: async () => {} });
  reread.effort = 'medium'; await reread.reread();
  check('Quick-window reread never imports the old shared effort', reread.effort === 'medium' && reread.legacyEffort === 'xhigh');
- vm.runInContext(read('routine-panel.js').replace('window.RoutinePanel = RoutinePanel;', 'window.effortAudit = { draftOf }; window.RoutinePanel = RoutinePanel;'), c);
+ vm.runInContext(read('src/settings/routine-panel.js').replace('window.RoutinePanel = RoutinePanel;', 'window.effortAudit = { draftOf }; window.RoutinePanel = RoutinePanel;'), c);
  const draftRoutine = c.window.effortAudit.draftOf;
  s.effort = 'max';
  check('A routine editor starts from its chat, not the shared view', draftRoutine(null, s, 'gpt', 'low').effort === 'low');
@@ -227,7 +227,7 @@ async function main() {
   resizer.slider={offsetWidth:layout.slider,getBoundingClientRect:()=>({left:layout.left,width:layout.slider*layout.scale})};resizer.geo={left:layout.inset,width:layout.track};resizer.drag={offset:6};
   for(const pos of [0,1,2,3]){const clientX=layout.left+(layout.inset+layout.track*pos/3+6)*layout.scale;check('Pixel grab stays attached at '+layout.track+'px / level '+pos,Math.abs(resizer.pointerPos({clientX})-pos)<1e-9);}
  }
- vm.runInContext(read('effort-paint.js'),c);
+ vm.runInContext(read('src/ui/effort-paint.js'),c);
  const puffA={x:40,y:12,r:14,phase:[1,2,3]},puffB={x:280,y:36,r:15,phase:[4,5,6]},puffs=[puffA,puffB],paint=Object.create(c.window.EffortPaint.prototype);
  Object.assign(paint,{puffs,geo:{end:288,height:48}});paint.layoutCloud({end:320,height:48});
  check('Resizing keeps existing paint shapes rather than regenerating them',paint.puffs===puffs&&paint.puffs[0]===puffA&&paint.puffs[1]===puffB);

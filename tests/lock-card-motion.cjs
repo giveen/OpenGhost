@@ -15,8 +15,8 @@ setTimeout(()=>finish(Error('Lock transition test timeout')),60000);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function check(name,value){assert.ok(value,name);report.checks.push(name);}
 const fixture=path.join(output,'fixture.html');
-const scripts=['i18n-ru.js','i18n-fr.js','i18n-it.js','i18n.js','glyphs.js','library.js','dock.js','row-menu.js','chat-list.js','lock-ui.js'];
-fs.writeFileSync(fixture,`<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root,'styles.css')).href}"><script>if(!localStorage.getItem('openghost.lang'))localStorage.setItem('openghost.lang','en')</script></head><body>
+const scripts=['src/i18n/i18n-ru.js','src/i18n/i18n-fr.js','src/i18n/i18n-it.js','src/i18n/i18n.js','src/core/glyphs.js','src/ui/library.js','src/ui/dock.js','src/ui/row-menu.js','src/chat/chat-list.js','src/ui/lock-ui.js'];
+fs.writeFileSync(fixture,`<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root,'src/styles/styles.css')).href}"><script>if(!localStorage.getItem('openghost.lang'))localStorage.setItem('openghost.lang','en')</script></head><body>
 <div class="app"><aside class="sidebar"><nav class="chats"><div class="chats-scroll"><div class="chats-list"></div></div></nav></aside><main class="main"></main></div>
 ${scripts.map(file=>`<script src="${pathToFileURL(path.join(root,file)).href}"></script>`).join('')}</body></html>`);
 app.whenReady().then(async()=>{

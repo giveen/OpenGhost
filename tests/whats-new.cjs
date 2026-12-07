@@ -18,8 +18,8 @@ function world({ version, seen = null, tour = null, chats = 0, tourDuringLoad = 
  };
  c.window.window = c.window;
  vm.createContext(c);
- vm.runInContext(read('change-icons.js'), c);
- vm.runInContext(read('whats-new.js'), c);
+ vm.runInContext(read('src/ui/change-icons.js'), c);
+ vm.runInContext(read('src/ui/whats-new.js'), c);
  // The welcome cards count themselves seen while the app loads, as they do once the opening has played.
  const ready = tourDuringLoad ? new Promise(resolve => setTimeout(() => { store.set('tour', { seen: Date.now() }); resolve(); }, 10)) : Promise.resolve();
  return { WhatsNew: c.window.WhatsNew, store, opened, library: { ready, chats: Array.from({ length: chats }) } };
@@ -47,17 +47,17 @@ function world({ version, seen = null, tour = null, chats = 0, tourDuringLoad = 
  check('A version with no entry shows nothing, and counts as seen', w.opened.length === 0 && w.store.get('news').version === '9.9.9');
 
  // Every word and picture of every entry is there.
- const source = read('whats-new.js'), entries = [...source.matchAll(/'(\d+\.\d+\.\d+)': \{([\s\S]*?)\n \},/g)];
+ const source = read('src/ui/whats-new.js'), entries = [...source.matchAll(/'(\d+\.\d+\.\d+)': \{([\s\S]*?)\n \},/g)];
  check('There is an entry', entries.length > 0);
  for (const [, v, body] of entries) {
   const keys = [...body.matchAll(/key: '([\w-]+)'/g)].map(m => m[1]), pictures = [...body.matchAll(/picture: '([\w-]+)'/g)].map(m => m[1]);
-  for (const file of ['i18n.js', 'i18n-ru.js', 'i18n-it.js', 'i18n-fr.js']) {
+  for (const file of ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js']) {
    const text = read(file), missing = keys.flatMap(k => ['title', 'text'].map(p => `news.${v}.${k}.${p}`)).filter(k => !text.includes(`'${k}':`));
    check(`${v}: every word in ${file}`, !missing.length && ['news.title', 'news.version', 'news.more', 'news.all', 'news.ok'].every(k => text.includes(`'${k}':`)), missing.join(', '));
   }
   const lost = pictures.flatMap(p => ['dark', 'light'].flatMap(theme => ['ru', 'en', 'it', 'fr'].map(lang => `whats-new/${v}/${p}-${theme}-${lang}.png`))).filter(f => !fs.existsSync(path.join(root, f)));
   check(`${v}: every picture in both themes, in all four languages`, !lost.length, lost.join(', '));
-  const icons = [...body.matchAll(/icon: '([\w-]+)'/g)].map(m => m[1]), names = world({ version: v }).WhatsNew && vm.runInNewContext(`${read('change-icons.js')}; window.ChangeIcons.names`, { window: {} });
+  const icons = [...body.matchAll(/icon: '([\w-]+)'/g)].map(m => m[1]), names = world({ version: v }).WhatsNew && vm.runInNewContext(`${read('src/ui/change-icons.js')}; window.ChangeIcons.names`, { window: {} });
   check(`${v}: every sign is one of the set`, icons.every(i => names.includes(i)), icons.filter(i => !names.includes(i)).join(', '));
  }
  console.log(`\n${count} checks passed`);

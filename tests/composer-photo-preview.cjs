@@ -10,7 +10,7 @@ class El{
 async function main(){
  const events=[],opened=[],viewer={open:options=>{opened.push(options);return {close:()=>events.push('close')}}};
  const c={window:{matchMedia:()=>({matches:true}),PhotoViewer:viewer,removeEventListener(){}},PhotoViewer:viewer,console,performance:{now:()=>1000},URL:{revokeObjectURL:url=>events.push('revoke:'+url)},I18n:{t:(key,args={})=>key+':'+(args.name||'')},FileKinds:{icon:()=>'',formatSize:()=>'',formatDuration:()=>''},document:{createElement:tag=>new El(tag),documentElement:{classList:{remove(){}},dataset:{theme:'light'}},removeEventListener(){}},setTimeout,clearTimeout};
- vm.createContext(c);vm.runInContext(read('attachments.js'),c);const A=c.window.Attachments;
+ vm.createContext(c);vm.runInContext(read('src/chat/attachments.js'),c);const A=c.window.Attachments;
  function item(name,extra={}){return {name,image:true,url:'blob:'+name,width:900,height:420,payload:{type:'image'},info:{},...extra}}
  function draft(items){const a=Object.create(A.prototype);Object.assign(a,{items,preview:null,previewItems:[],editing:null,panel:{hidePopover(){}},input:new El('textarea'),row:new El('div'),height:{onResize(){}},onChange(){events.push('change')},onNote:0,openNote(){this.onNote++}});for(const i of items)a.chip(i,false);return a}
  const a1=item('first.png'),a2=item('second.png'),video=item('clip.mp4',{image:false,video:true}),file=item('report.txt',{image:false,url:''});const a=draft([a1,file,video,a2]);
@@ -39,17 +39,17 @@ async function main(){
  const broken=item('broken.png'),b=draft([broken]);b.rechip=()=>{};b.openPhoto(broken);const beforeBad=events.length;b.loaded(broken,{type:'none'});check('Decode failure closes the preview before replacing the photo card',events.slice(beforeBad,beforeBad+2).join(',')==='close,revoke:blob:broken.png'&&!broken.image&&!broken.url);
  const locked=draft([item('locked.png')]);const original=viewer.open;viewer.open=()=>null;locked.openPhoto(locked.items[0]);check('A viewer already owned by another UI is not adopted or closed',!locked.preview&&locked.previewItems.length===0);viewer.open=original;
  // Actual close() method restores the opener; existing chat sliders keep their old focus behavior.
- vm.runInContext(read('photo-viewer.js'),c);const V=c.window.PhotoViewer;
+ vm.runInContext(read('src/blocks/photo-viewer.js'),c);const V=c.window.PhotoViewer;
  async function closeFocus(opener,slider){const img={style:{},getBoundingClientRect:()=>({left:0,top:0}),animate:()=>({finished:Promise.resolve()})},frame={getBoundingClientRect:()=>({left:0,top:0,width:300,height:300}),animate(){}},dialog={animate(){},close(){},remove(){}};const v=Object.create(V.prototype);Object.assign(v,{closing:false,opener,slider,img,frame,dialog,hidden:null,index:0});v.close();await Promise.resolve();return v}
  const opener=new El('button');await closeFocus(opener,null);check('Closing the real viewer returns focus to the draft photo button',opener.focused);
  const slide=new El('div');await closeFocus(null,{el:slide,pos:0});check('Existing sent-photo sliders still regain focus',slide.focused);
  // Evaluate the unmodified QuickViewer class from the real quick module, with only window/IPC as fixtures.
- const quickSource=read('quick-chat.js'),from=quickSource.indexOf('class QuickViewer {'),to=quickSource.indexOf('window.PhotoViewer = QuickViewer;')+'window.PhotoViewer = QuickViewer;'.length;
+ const quickSource=read('src/chat/quick-chat.js'),from=quickSource.indexOf('class QuickViewer {'),to=quickSource.indexOf('window.PhotoViewer = QuickViewer;')+'window.PhotoViewer = QuickViewer;'.length;
  const sent=[];c.quick={photo:opts=>sent.push(opts),photoClose:()=>sent.push('close'),onPhotoTurned(){},onPhotoClosed(){}};c.popover=()=>({addEventListener(){},showPopover(){},hidePopover(){},remove(){},animate:()=>({finished:Promise.resolve()})});c.document.addEventListener=()=>{};c.window.addEventListener=()=>{};c.VEIL_FADE={};vm.runInContext(quickSource.slice(from,to),c);const qOpener=new El('button');const q=c.window.PhotoViewer.open({items:[{url:'blob:unsent',name:'unsent.png',width:900,height:420}],opener:qOpener});
  check('Quick viewer passes an unsent local photo and dimensions to its existing window',sent[0].items[0].url==='blob:unsent'&&sent[0].items[0].width===900);
  q.close();q.closed(0);await Promise.resolve();check('Quick viewer closes normally and restores its draft-photo focus',sent.includes('close')&&qOpener.focused);
  const q2=c.window.PhotoViewer.open({items:[{url:'blob:other',name:'other.png'}]});q2.closed(0);await Promise.resolve();const ended=sent.length;q2.close();check('A quick photo closed by its own window cannot later close another viewer',sent.length===ended&&q2.closing);
- for(const language of ['i18n.js','i18n-ru.js','i18n-fr.js','i18n-it.js'])check(language+': has an accessible photo-open label',read(language).includes("'attach.preview':")&&read(language).includes('{name}'));
+ for(const language of ['src/i18n/i18n.js','src/i18n/i18n-ru.js','src/i18n/i18n-fr.js','src/i18n/i18n-it.js'])check(language+': has an accessible photo-open label',read(language).includes("'attach.preview':")&&read(language).includes('{name}'));
  console.log(`\n${count} checks passed`);
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

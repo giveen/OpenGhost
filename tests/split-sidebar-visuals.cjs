@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');let count=0;
 const check=(name,pass)=>{assert.ok(pass,name);count++;console.log('ok  '+name)};
-const context={window:{},Library:{pathKey:p=>p},I18n:{t:k=>k},console};vm.createContext(context);vm.runInContext(read('chat-list.js'),context);
+const context={window:{},Library:{pathKey:p=>p},I18n:{t:k=>k},console};vm.createContext(context);vm.runInContext(read('src/chat/chat-list.js'),context);
 const ChatList=context.window.ChatList;
 const records=[
  {id:'a',title:'Alpha',folder:'home',space:'a',updated:100,mode:'ask',model:'model-a'},
@@ -43,7 +43,7 @@ for(let i=0;i<8;i++)records.push({id:'recent'+i,title:'Recent '+i,folder:'home',
 list.chat={activeId:'a'};live=list.tree(list.pairChats(pairs,all));const more={dataset:{},setAttribute(){},querySelector:()=>({})},group={moreRow:more};
 const trimmed=list.trim(group,live,false);check('An open pair beyond the first five entries is retained as a whole',trimmed.some(r=>r.id==='a')&&trimmed.at(-1)===more);
 check('Trimming never splits out the secondary conversation',!trimmed.some(r=>r.id==='b')&&list.pairItems.get('a').chats.length===2);
-const css=read('styles.css'),source=read('chat-list.js');
+const css=read('src/styles/styles.css'),source=read('src/chat/chat-list.js');
 check('Thread content reserves at least the full scrollbar hit width plus a gap',css.includes('--thread-side-gap: max(var(--composer-side-gap), calc(var(--scrollbar-hit-width) + 6px))')&&css.includes('100% - 2 * var(--thread-side-gap)'));
 check('The thread indicator is below both edge veils',/\.thread-scrollbar\s*\{\s*z-index:\s*1;/.test(css)&&/\.thread-view::after\s*\{/.test(css));
 const captionThread=/\.is-split-secondary > \.thread-view > \.thread\s*\{([^}]*)\}/.exec(css)?.[1]||'',captionVeil=/\.is-split-secondary > \.thread-view::before\s*\{([^}]*)\}/.exec(css)?.[1]||'';

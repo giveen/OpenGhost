@@ -8,19 +8,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Scoria</title>
   <link rel="icon" href="desktop/icon.png">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="blocks.css">
-  <link rel="stylesheet" href="blocks-pitch.css">
-  <link rel="stylesheet" href="blocks-code.css">
-  <link rel="stylesheet" href="blocks-text.css">
-  <link rel="stylesheet" href="settings-rules.css">
-  <link rel="stylesheet" href="settings-mcp.css">
-  <link rel="stylesheet" href="calendar.css">
-  <link rel="stylesheet" href="chat-mode.css">
-  <link rel="stylesheet" href="multi-chat.css">
-  <script src="desktop.js"></script>
-  <script src="theme.js"></script>
-  <script src="look.js"></script>
+  <link rel="stylesheet" href="src/styles/styles.css">
+  <link rel="stylesheet" href="src/styles/blocks.css">
+  <link rel="stylesheet" href="src/styles/blocks-pitch.css">
+  <link rel="stylesheet" href="src/styles/blocks-code.css">
+  <link rel="stylesheet" href="src/styles/blocks-text.css">
+  <link rel="stylesheet" href="src/styles/settings-rules.css">
+  <link rel="stylesheet" href="src/styles/settings-mcp.css">
+  <link rel="stylesheet" href="src/styles/calendar.css">
+  <link rel="stylesheet" href="src/styles/chat-mode.css">
+  <link rel="stylesheet" href="src/styles/multi-chat.css">
+  <script src="src/core/desktop.js"></script>
+  <script src="src/core/theme.js"></script>
+  <script src="src/core/look.js"></script>
 </head>
 <body>
   <div class="titlebar" aria-hidden="true"><div class="titlebar-name"></div></div>
@@ -189,148 +189,148 @@
     <div class="splash-fly"><div class="splash-ghost"><div class="splash-ghost-body"><svg class="splash-scoria" viewBox="100 110 824 720" aria-hidden="true"><defs><linearGradient id="sp-magma" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0" stop-color="#B8401A"/><stop offset="0.45" stop-color="#F2662B"/><stop offset="0.82" stop-color="#FFB547"/><stop offset="1" stop-color="#FFF1D6"/></linearGradient></defs><g class="scoria-col scoria-col-1"><polygon points="154,774 274,504 348,546 348,774" fill="#1D242B"/></g><g class="scoria-col scoria-col-2"><polygon points="870,774 750,504 676,546 676,774" fill="#192027"/></g><g class="scoria-col scoria-col-3"><polygon points="274,774 274,504 374,352 444,394 444,774" fill="#2A333C"/><polygon points="374,352 444,394 444,548 348,546" fill="#3A4550"/></g><g class="scoria-col scoria-col-4"><polygon points="750,774 750,504 650,352 580,394 580,774" fill="#222A31"/><polygon points="650,352 580,394 580,548 676,546" fill="#2F3943"/></g><g class="scoria-col scoria-col-5"><polygon points="444,774 444,470 512,516 580,470 580,774" fill="#151A1F"/><polygon points="444,470 512,516 580,470 512,424" fill="#5A2A1E"/></g><g class="scoria-flame"><polygon points="512,516 444,410 512,262 580,410" fill="url(#sp-magma)"/><polygon points="512,482 478,410 512,320 546,410" fill="#FFF1D6" opacity="0.65"/></g><g class="scoria-spark scoria-spark-1"><polygon points="512,158 548,179 548,221 512,242 476,221 476,179" fill="#FFB547"/></g><g class="scoria-spark scoria-spark-2"><polygon points="416,232 436,244 436,268 416,280 396,268 396,244" fill="#FFB547" opacity="0.88"/></g><g class="scoria-spark scoria-spark-3"><polygon points="614,252 630,261 630,280 614,289 598,280 598,261" fill="#FF7A3D" opacity="0.85"/></g></svg></div></div></div>
     <div class="splash-word">Scoria</div>
   </div>
-  <script src="splash-mist.js"></script>
+  <script src="src/ui/splash-mist.js"></script>
 
-  <script src="i18n-it.js"></script>
-  <script src="i18n-fr.js"></script>
-  <script src="i18n-pt.js"></script>
-  <script src="i18n-ru.js"></script>
-  <script src="i18n-zh.js"></script>
-  <script src="i18n.js"></script>
-  <script src="liquid-glass.js"></script>
-  <script src="icon-button.js"></script>
-  <script src="sidebar-toggle.js"></script>
-  <script src="browser-toggle.js"></script>
-  <script src="add-button.js"></script>
-  <script src="search-button.js"></script>
-  <script src="settings-button.js"></script>
-  <script src="usage-button.js"></script>
-  <script src="close-button.js"></script>
-  <script src="clear-button.js"></script>
-  <script src="effort-button.js"></script>
-  <script src="economy-button.js"></script>
-  <script src="ghost-thinking.js"></script>
-  <script src="welcome-ghost.js"></script>
-  <script src="welcome-tour.js"></script>
-  <script src="change-icons.js"></script>
-  <script src="whats-new.js"></script>
-  <script src="scrollbar.js"></script>
-  <script src="smooth-height.js"></script>
-  <script src="composer-space.js"></script>
-  <script src="thread-bones.js"></script>
-  <script src="thread-window.js"></script>
-  <script src="link-chip.js"></script>
-  <script src="skills.js"></script>
-  <script src="dust.js"></script>
-  <script src="queued-ring.js"></script>
-  <script src="message-fold.js"></script>
-  <script src="composer-text.js"></script>
-  <script src="send-button.js"></script>
-  <script src="scroll-button.js"></script>
-  <script src="deepseek.js"></script>
-  <script src="providers.js"></script>
-  <script src="tex.js"></script>
-  <script src="highlight.js"></script>
-  <script src="markdown.js"></script>
-  <script src="diagram.js"></script>
-  <script src="blocks.js"></script>
-  <script src="blocks-pitch.js"></script>
-  <script src="blocks-code.js"></script>
-  <script src="blocks-text.js"></script>
-  <script src="diagram-books.js"></script>
-  <script src="diagram-stage.js"></script>
-  <script src="stream-view.js"></script>
-  <script src="row-glide.js"></script>
-  <script src="file-kinds.js"></script>
-  <script src="attachment-reader.js"></script>
-  <script src="attachments.js"></script>
-  <script src="media-slider.js"></script>
-  <script src="photo-viewer.js"></script>
-  <script src="media-embed.js"></script>
-  <script src="glass-ground.js"></script>
-  <script src="provider-marks.js"></script>
-  <script src="settings.js"></script>
-  <script src="settings-language.js"></script>
-  <script src="settings-general.js"></script>
-  <script src="settings-about.js"></script>
-  <script src="settings-appearance.js"></script>
-  <script src="effort-paint.js"></script>
-  <script src="effort-morph.js"></script>
-  <script src="effort-stage.js"></script>
-  <script src="effort-slider.js"></script>
-  <script src="glyphs.js"></script>
-  <script src="model-button.js"></script>
-  <script src="chat-store.js"></script>
-  <script src="backdrops.js"></script>
-  <script src="usage.js"></script>
-  <script src="economy.js"></script>
-  <script src="settings-usage.js"></script>
-  <script src="usage-peek.js"></script>
-  <script src="user-context.js"></script>
-  <script src="memory.js"></script>
-  <script src="settings-memory.js"></script>
-  <script src="settings-mcp.js"></script>
-  <script src="settings-rules.js"></script>
-  <script src="predictions.js"></script>
-  <script src="fact-keeper.js"></script>
-  <script src="settings-composer.js"></script>
-  <script src="settings-notify.js"></script>
-  <script src="chat-lock.js"></script>
-  <script src="library.js"></script>
-  <script src="agent-tools.js"></script>
-  <script src="agent-line.js"></script>
-  <script src="agent-prompt.js"></script>
-  <script src="approval-card.js"></script>
-  <script src="ask-card.js"></script>
-  <script src="stats-card.js"></script>
-  <script src="notify.js"></script>
-  <script src="routine-rule.js"></script>
-  <script src="routines.js"></script>
-  <script src="agent-plan.js"></script>
-  <script src="plan-proof.js"></script>
-  <script src="chat-preview.js"></script>
-  <script src="message-dates.js"></script>
-  <script src="rules.js"></script>
-  <script src="multi-chat.js"></script>
-  <script src="chat.js"></script>
-  <script src="helpers.js"></script>
-  <script src="row-menu.js"></script>
-  <script src="place-menu.js"></script>
-  <script src="chat-list.js"></script>
-  <script src="spotlight.js"></script>
-  <script src="skill-picker.js"></script>
-  <script src="folder-pill.js"></script>
-  <script src="dock.js"></script>
-  <script src="notepad.js"></script>
-  <script src="routine-panel.js"></script>
-  <script src="plan-island.js"></script>
-  <script src="helper-island.js"></script>
-  <script src="update-pill.js"></script>
-  <script src="side-panels.js"></script>
-  <script src="mode-picker.js"></script>
-  <script src="add-menu.js"></script>
-  <script src="model-stage.js"></script>
-  <script src="economy-arc.js"></script>
-  <script src="selection-focus.js"></script>
-  <script src="selection-menu.js"></script>
-  <script src="edit-menu.js"></script>
-  <script src="mini-chat.js"></script>
-  <script src="browser-panel.js"></script>
-  <script src="browser-live-card.js"></script>
-  <script src="lock-ui.js"></script>
-  <script src="split-sizing.js"></script>
-  <script src="split-pairs.js"></script>
-  <script src="split-view.js"></script>
-  <script src="calendar-core.js"></script>
-  <script src="calendar-words.js"></script>
-  <script src="calendar-ics.js"></script>
-  <script src="calendar-store.js"></script>
-  <script src="calendar.js"></script>
-  <script src="calendar-hand.js"></script>
-  <script src="calendar-agent.js"></script>
-  <script src="workspace-mode.js"></script>
-  <script src="script.js"></script>
-  <script src="quick-chat.js"></script>
-  <script src="splash.js"></script>
+  <script src="src/i18n/i18n-it.js"></script>
+  <script src="src/i18n/i18n-fr.js"></script>
+  <script src="src/i18n/i18n-pt.js"></script>
+  <script src="src/i18n/i18n-ru.js"></script>
+  <script src="src/i18n/i18n-zh.js"></script>
+  <script src="src/i18n/i18n.js"></script>
+  <script src="src/core/liquid-glass.js"></script>
+  <script src="src/ui/icon-button.js"></script>
+  <script src="src/ui/sidebar-toggle.js"></script>
+  <script src="src/ui/browser-toggle.js"></script>
+  <script src="src/ui/add-button.js"></script>
+  <script src="src/ui/search-button.js"></script>
+  <script src="src/settings/settings-button.js"></script>
+  <script src="src/ui/usage-button.js"></script>
+  <script src="src/ui/close-button.js"></script>
+  <script src="src/ui/clear-button.js"></script>
+  <script src="src/ui/effort-button.js"></script>
+  <script src="src/ui/economy-button.js"></script>
+  <script src="src/agent/ghost-thinking.js"></script>
+  <script src="src/ui/welcome-ghost.js"></script>
+  <script src="src/ui/welcome-tour.js"></script>
+  <script src="src/ui/change-icons.js"></script>
+  <script src="src/ui/whats-new.js"></script>
+  <script src="src/core/scrollbar.js"></script>
+  <script src="src/core/smooth-height.js"></script>
+  <script src="src/chat/composer-space.js"></script>
+  <script src="src/ui/thread-bones.js"></script>
+  <script src="src/ui/thread-window.js"></script>
+  <script src="src/ui/link-chip.js"></script>
+  <script src="src/settings/skills.js"></script>
+  <script src="src/core/dust.js"></script>
+  <script src="src/chat/queued-ring.js"></script>
+  <script src="src/chat/message-fold.js"></script>
+  <script src="src/chat/composer-text.js"></script>
+  <script src="src/chat/send-button.js"></script>
+  <script src="src/ui/scroll-button.js"></script>
+  <script src="src/settings/deepseek.js"></script>
+  <script src="src/settings/providers.js"></script>
+  <script src="src/core/tex.js"></script>
+  <script src="src/blocks/highlight.js"></script>
+  <script src="src/blocks/markdown.js"></script>
+  <script src="src/blocks/diagram.js"></script>
+  <script src="src/blocks/blocks.js"></script>
+  <script src="src/blocks/blocks-pitch.js"></script>
+  <script src="src/blocks/blocks-code.js"></script>
+  <script src="src/blocks/blocks-text.js"></script>
+  <script src="src/blocks/diagram-books.js"></script>
+  <script src="src/blocks/diagram-stage.js"></script>
+  <script src="src/chat/stream-view.js"></script>
+  <script src="src/ui/row-glide.js"></script>
+  <script src="src/core/file-kinds.js"></script>
+  <script src="src/chat/attachment-reader.js"></script>
+  <script src="src/chat/attachments.js"></script>
+  <script src="src/blocks/media-slider.js"></script>
+  <script src="src/blocks/photo-viewer.js"></script>
+  <script src="src/blocks/media-embed.js"></script>
+  <script src="src/core/glass-ground.js"></script>
+  <script src="src/settings/provider-marks.js"></script>
+  <script src="src/settings/settings.js"></script>
+  <script src="src/settings/settings-language.js"></script>
+  <script src="src/settings/settings-general.js"></script>
+  <script src="src/settings/settings-about.js"></script>
+  <script src="src/settings/settings-appearance.js"></script>
+  <script src="src/ui/effort-paint.js"></script>
+  <script src="src/ui/effort-morph.js"></script>
+  <script src="src/ui/effort-stage.js"></script>
+  <script src="src/ui/effort-slider.js"></script>
+  <script src="src/core/glyphs.js"></script>
+  <script src="src/ui/model-button.js"></script>
+  <script src="src/chat/chat-store.js"></script>
+  <script src="src/core/backdrops.js"></script>
+  <script src="src/ui/usage.js"></script>
+  <script src="src/ui/economy.js"></script>
+  <script src="src/settings/settings-usage.js"></script>
+  <script src="src/ui/usage-peek.js"></script>
+  <script src="src/settings/user-context.js"></script>
+  <script src="src/settings/memory.js"></script>
+  <script src="src/settings/settings-memory.js"></script>
+  <script src="src/settings/settings-mcp.js"></script>
+  <script src="src/settings/settings-rules.js"></script>
+  <script src="src/agent/predictions.js"></script>
+  <script src="src/agent/fact-keeper.js"></script>
+  <script src="src/settings/settings-composer.js"></script>
+  <script src="src/settings/settings-notify.js"></script>
+  <script src="src/chat/chat-lock.js"></script>
+  <script src="src/ui/library.js"></script>
+  <script src="src/agent/agent-tools.js"></script>
+  <script src="src/agent/agent-line.js"></script>
+  <script src="src/agent/agent-prompt.js"></script>
+  <script src="src/agent/approval-card.js"></script>
+  <script src="src/agent/ask-card.js"></script>
+  <script src="src/ui/stats-card.js"></script>
+  <script src="src/ui/notify.js"></script>
+  <script src="src/settings/routine-rule.js"></script>
+  <script src="src/settings/routines.js"></script>
+  <script src="src/agent/agent-plan.js"></script>
+  <script src="src/agent/plan-proof.js"></script>
+  <script src="src/chat/chat-preview.js"></script>
+  <script src="src/chat/message-dates.js"></script>
+  <script src="src/settings/rules.js"></script>
+  <script src="src/chat/multi-chat.js"></script>
+  <script src="src/chat/chat.js"></script>
+  <script src="src/core/helpers.js"></script>
+  <script src="src/ui/row-menu.js"></script>
+  <script src="src/ui/place-menu.js"></script>
+  <script src="src/chat/chat-list.js"></script>
+  <script src="src/ui/spotlight.js"></script>
+  <script src="src/settings/skill-picker.js"></script>
+  <script src="src/ui/folder-pill.js"></script>
+  <script src="src/ui/dock.js"></script>
+  <script src="src/ui/notepad.js"></script>
+  <script src="src/settings/routine-panel.js"></script>
+  <script src="src/agent/plan-island.js"></script>
+  <script src="src/agent/helper-island.js"></script>
+  <script src="src/ui/update-pill.js"></script>
+  <script src="src/ui/side-panels.js"></script>
+  <script src="src/ui/mode-picker.js"></script>
+  <script src="src/ui/add-menu.js"></script>
+  <script src="src/ui/model-stage.js"></script>
+  <script src="src/ui/economy-arc.js"></script>
+  <script src="src/ui/selection-focus.js"></script>
+  <script src="src/ui/selection-menu.js"></script>
+  <script src="src/ui/edit-menu.js"></script>
+  <script src="src/chat/mini-chat.js"></script>
+  <script src="src/ui/browser-panel.js"></script>
+  <script src="src/ui/browser-live-card.js"></script>
+  <script src="src/ui/lock-ui.js"></script>
+  <script src="src/ui/split-sizing.js"></script>
+  <script src="src/ui/split-pairs.js"></script>
+  <script src="src/ui/split-view.js"></script>
+  <script src="src/calendar/calendar-core.js"></script>
+  <script src="src/calendar/calendar-words.js"></script>
+  <script src="src/calendar/calendar-ics.js"></script>
+  <script src="src/calendar/calendar-store.js"></script>
+  <script src="src/calendar/calendar.js"></script>
+  <script src="src/calendar/calendar-hand.js"></script>
+  <script src="src/calendar/calendar-agent.js"></script>
+  <script src="src/ui/workspace-mode.js"></script>
+  <script src="src/ui/script.js"></script>
+  <script src="src/chat/quick-chat.js"></script>
+  <script src="src/ui/splash.js"></script>
 </body>
 </html>

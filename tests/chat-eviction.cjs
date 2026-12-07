@@ -227,7 +227,7 @@ async function main() {
  };
 
  vm.createContext(ctx);
- for (const file of ['chat-lock.js', 'agent-plan.js', 'plan-proof.js', 'chat.js', 'helpers.js']) {
+ for (const file of ['src/chat/chat-lock.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js', 'src/core/helpers.js']) {
   vm.runInContext(read(file), ctx);
  }
 
@@ -486,8 +486,8 @@ async function main() {
  };
  twCtx.window = twCtx;
  vm.createContext(twCtx);
- vm.runInContext(read('scrollbar.js'), twCtx);
- vm.runInContext(read('thread-window.js'), twCtx);
+ vm.runInContext(read('src/core/scrollbar.js'), twCtx);
+ vm.runInContext(read('src/ui/thread-window.js'), twCtx);
 
  const realThread = new FakeElement('div');
  const listA = new FakeElement('div');
@@ -522,26 +522,26 @@ async function main() {
 
  // --- 9. Source wiring checks across app entry points ---
  check('script.js wires onUnload to threadScrollbar.unobserve',
-  read('script.js').includes('onUnload: list => threadScrollbar.unobserve(list)'));
+  read('src/ui/script.js').includes('onUnload: list => threadScrollbar.unobserve(list)'));
  check('split-view.js shares scrollMemory, passes onUnload, and trims on close',
-  read('split-view.js').includes('view.scrollMemory = this.chat.scrollMemory') &&
-  read('split-view.js').includes('onUnload: list => bar.unobserve(list)') &&
-  read('split-view.js').includes('this.chat.scheduleTrim?.()'));
+  read('src/ui/split-view.js').includes('view.scrollMemory = this.chat.scrollMemory') &&
+  read('src/ui/split-view.js').includes('onUnload: list => bar.unobserve(list)') &&
+  read('src/ui/split-view.js').includes('this.chat.scheduleTrim?.()'));
  check('mini-chat.js passes onUnload, disposes its list after settling, and trims source chat',
-  read('mini-chat.js').includes('onUnload: list => scrollbar.unobserve(list)') &&
-  read('mini-chat.js').includes('this.chat.disposeList(this.chat.active)') &&
-  read('mini-chat.js').includes('this.source?.scheduleTrim?.()'));
+  read('src/chat/mini-chat.js').includes('onUnload: list => scrollbar.unobserve(list)') &&
+  read('src/chat/mini-chat.js').includes('this.chat.disposeList(this.chat.active)') &&
+  read('src/chat/mini-chat.js').includes('this.source?.scheduleTrim?.()'));
  check('quick-chat.js wires onUnload to scrollbar.unobserve',
-  read('quick-chat.js').includes('onUnload: list => scrollbar.unobserve(list)'));
+  read('src/chat/quick-chat.js').includes('onUnload: list => scrollbar.unobserve(list)'));
  check('helpers.js clears conv.helperSave and schedules trim after save',
-  read('helpers.js').includes('conv.helperSave = 0;') &&
-  read('helpers.js').includes('this.scheduleTrim?.()'));
+  read('src/core/helpers.js').includes('conv.helperSave = 0;') &&
+  read('src/core/helpers.js').includes('this.scheduleTrim?.()'));
  check('diagram.js stores observer and exposes dispose()',
-  read('diagram.js').includes('this.observer = new ResizeObserver') &&
-  read('diagram.js').includes('dispose() {'));
+  read('src/blocks/diagram.js').includes('this.observer = new ResizeObserver') &&
+  read('src/blocks/diagram.js').includes('dispose() {'));
  check('chat.js Desk.forget detaches evicted conv refs from Desk.recent and Desk.servers',
-  read('chat.js').includes('forget(conv)') &&
-  read('chat.js').includes('Desk.forget(conv)'));
+  read('src/chat/chat.js').includes('forget(conv)') &&
+  read('src/chat/chat.js').includes('Desk.forget(conv)'));
 
  console.log(`\n${passed} checks passed`);
 }

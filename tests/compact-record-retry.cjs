@@ -12,9 +12,9 @@ function chatVM() {
   Skills: { blocks: () => '' }, Usage: { parts: () => null }, Providers: {} };
  vm.createContext(context);
  // The app loads the plan's rules before the chat, as here.
- vm.runInContext(read('agent-plan.js'), context);
+ vm.runInContext(read('src/agent/agent-plan.js'), context);
  context.AgentPlan = context.window.AgentPlan;
- vm.runInContext(read('chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { transcript, flat, keptSpan, compactRoom, TOOL_NOTES }; Chat.splitQuotes = splitQuotes;'), context);
+ vm.runInContext(read('src/chat/chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { transcript, flat, keptSpan, compactRoom, TOOL_NOTES }; Chat.splitQuotes = splitQuotes;'), context);
  return context;
 }
 function providerVM(schedule, deepseek) {
@@ -25,7 +25,7 @@ function providerVM(schedule, deepseek) {
  const context = { window: { openghost: { llm: bridge } }, I18n: { t: key => key }, Usage: { record: (...a) => usage.push(a) },
   DeepSeek: deepseek || {}, DOMException, AbortController, CustomEvent: class {},
   setTimeout: (fn, ms) => { waits.push(ms); queueMicrotask(fn); return waits.length; }, clearTimeout() {} };
- vm.createContext(context); vm.runInContext(read('providers.js'), context);
+ vm.createContext(context); vm.runInContext(read('src/settings/providers.js'), context);
  return { api: context.window.Providers, waits, usage, get attempts() { return attempts; } };
 }
 async function compactFixture(context, messages, output = 100000) {
@@ -156,7 +156,7 @@ async function main() {
  const lc = { window: {}, console, setTimeout, clearTimeout, I18n: { t: x => x }, ChatLock: {
   seal: async (_key, body) => JSON.stringify(body), open: async (_key, body) => JSON.parse(body)
  } };
- vm.createContext(lc); vm.runInContext(read('library.js'), lc);
+ vm.createContext(lc); vm.runInContext(read('src/ui/library.js'), lc);
  const lib = Object.create(lc.window.Library.prototype), disk = new Map(), original = { id: 'a', title: 'A', updated: 1 };
  Object.assign(lib, { chats: [original], keys: new Map(), titles: new Map(), writes: new Map(), gone: new Set(), fresh: new Set(), changed() {}, isHome: () => false,
   notes: async () => ({ items: [] }), side: async () => ({ messages: [] }), store: {
@@ -251,7 +251,7 @@ async function main() {
  // Confirmation markup with reduced motion: no native window/profile needed.
  // The others go first and the chosen row glides after a pause (a timer); the markup is all that is read here.
  const mc = { window: { matchMedia: () => ({ matches: true }) }, I18n: { t: key => key }, setTimeout: () => 0, clearTimeout: () => {} };
- vm.createContext(mc); vm.runInContext(read('model-stage.js'), mc);
+ vm.createContext(mc); vm.runInContext(read('src/ui/model-stage.js'), mc);
  for (const writer of ['new', 'old']) {
   const stage = Object.create(mc.window.ModelStage.prototype), callbacks = [];
   const button = { addEventListener: (...args) => callbacks.push(args[0]), focus() {} };
@@ -284,16 +284,16 @@ async function main() {
      } else controller.error(new TypeError('fixture network loss'));
     } }) };
    } };
-  vm.createContext(dc); vm.runInContext(read('deepseek.js'), dc);
+  vm.createContext(dc); vm.runInContext(read('src/settings/deepseek.js'), dc);
   const deep = providerVM(() => {}, dc.window.DeepSeek);
   try { await deep.api.stream({ ...config, provider: 'deepseek', key: 'fixture' }, { messages: [] }); } catch {}
   check('DeepSeek ' + mode + ' retry policy', posts, mode === 'before-first' ? 2 : 1);
  }
  // Actual AES-GCM path, but only artificial storage. A record write failure leaves plaintext and protect returns true.
  const cryptoContext = { window: {}, TextEncoder, TextDecoder, Uint8Array, btoa, atob, crypto: require('node:crypto').webcrypto, setTimeout, clearTimeout };
- vm.createContext(cryptoContext); vm.runInContext(read('chat-lock.js'), cryptoContext);
+ vm.createContext(cryptoContext); vm.runInContext(read('src/chat/chat-lock.js'), cryptoContext);
  cryptoContext.ChatLock = cryptoContext.window.ChatLock;
- vm.runInContext(read('library.js'), cryptoContext);
+ vm.runInContext(read('src/ui/library.js'), cryptoContext);
  const encryptLib = Object.create(cryptoContext.window.Library.prototype), protectedMeta = { id: 'p', title: 'Private' };
  const protectedDisk = new Map([['chats/p', { messages: [], tokens: 0 }], ['record/p', { version: 1, text: 'private record still plaintext' }]]);
  Object.assign(encryptLib, { chats: [protectedMeta], writes: new Map(), keys: new Map(), titles: new Map(), persist: async () => {}, changed() {}, store: {

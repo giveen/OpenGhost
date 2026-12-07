@@ -27,7 +27,7 @@ function renderer(run, { manual = false, real = false, deepseek = {} } = {}) {
   setTimeout: (fn, ms) => { waits.push(ms); if (real) return setTimeout(fn, ms); const id = ++next; timers.set(id, fn); if (!manual) queueMicrotask(() => { if (timers.delete(id)) fn(); }); return id; },
   clearTimeout: id => real ? clearTimeout(id) : timers.delete(id),
  };
- vm.createContext(c); vm.runInContext(read('providers.js'), c); c.Providers = c.window.Providers;
+ vm.createContext(c); vm.runInContext(read('src/settings/providers.js'), c); c.Providers = c.window.Providers;
  return { api: c.Providers, context: c, waits, requests, usage, timers, get attempts() { return attempts; } };
 }
 function integrated(first, { provider = 'openai', prefixes = [], forever = false, real = false, result = success, status = 200 } = {}) {
@@ -166,12 +166,12 @@ async function main() {
  // Direct DeepSeek streaming uses the shared policy without the Electron LLM bridge.
  let deepPosts = 0;
  const dc = { window: {}, I18n: { t: key => key, has: () => false }, TextDecoderStream, fetch: async () => { deepPosts++; const chunk = deepPosts === 1 ? { error: { code: 'server_error', message: OVERLOAD } } : { choices: [{ delta: { content: 'DEEP RECOVERED' }, finish_reason: 'stop' }] }; return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n'); } };
- vm.createContext(dc); vm.runInContext(read('deepseek.js'), dc);
+ vm.createContext(dc); vm.runInContext(read('src/settings/deepseek.js'), dc);
  const deep = renderer(() => {}, { deepseek: dc.window.DeepSeek });
  check('The direct DeepSeek stream also recovers from a structured overload', (await deep.api.stream({ ...config, provider: 'deepseek' }, request)).content === 'DEEP RECOVERED' && deepPosts === 2);
  // The real Chat.request no longer surfaces the screenshot error when recovery succeeds.
  const chatRun = integrated({ code: 'server_error', message: OVERLOAD }); const c = chatRun.context;
- vm.runInContext(read('chat.js'), c);
+ vm.runInContext(read('src/chat/chat.js'), c);
  const entry = { content: '', steps: [] }, shown = [], conv = { id: 'fixture', record: { id: 'fixture' }, tokens: 0 };
  const turn = { config, controller: new AbortController(), part: { entry, view: { stream: { push: text => shown.push(text) } } } };
  const chat = Object.create(c.window.Chat.prototype);

@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=r
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'og-browser-files-unit-')),workspace=path.join(temp,'workspace'),profile=path.join(temp,'profile');for(const f of [workspace,profile])fs.mkdirSync(f);
 let count=0;function check(name,value){assert.ok(value,name);count++;console.log('ok  '+name)}
 function frontend(platform='win32',panel=null){
- const c={window:{openghost:{platform,tools:{}},browserPanel:panel},URL,I18n:{t:k=>k},console};vm.createContext(c);vm.runInContext(read('agent-tools.js'),c);return c.window.AgentTools;
+ const c={window:{openghost:{platform,tools:{}},browserPanel:panel},URL,I18n:{t:k=>k},console};vm.createContext(c);vm.runInContext(read('src/agent/agent-tools.js'),c);return c.window.AgentTools;
 }
 async function main(){
  const A=frontend(),schema=A.schemas.find(t=>t.function.name==='browser_screenshot').function.parameters;
@@ -32,11 +32,11 @@ async function main(){
  const card=P.describe('browser_upload',uargs,opts.cwd);check('Upload approval identifies both the local file and actual destination',card.effect==='online'&&card.places.some(p=>p.kind==='site'&&p.title==='https://mail.invalid/compose')&&card.places.some(p=>p.kind==='file'&&p.label==='chart.png'));
  await P.run('browser_snapshot',{}, {id:'own-snapshot',cwd:opts.cwd,apart:seat});await P.run('browser_upload',uargs,{id:'own-upload',cwd:opts.cwd,apart:seat});check('An apart agent receives only its own snapshot document binding',sent.at(-1).args._page==='https://own.invalid/compose'&&sent.at(-1).args._document==='own-doc');
  const other={};await P.run('browser_upload',uargs,{id:'unknown-agent',cwd:opts.cwd,apart:other});check('An agent without a snapshot cannot borrow another agent\'s page binding',sent.at(-1).args._page===''&&sent.at(-1).args._document==='');
- for(const file of ['i18n.js','i18n-ru.js','i18n-fr.js','i18n-it.js'])check(file+': has the localized upload title and status',read(file).includes("'approve.upload':")&&read(file).includes("'deed.upload':"));
- const lineContext={window:{},I18n:{t:k=>k},AgentTools:A,URL};vm.createContext(lineContext);vm.runInContext(read('agent-line.js'),lineContext);const deed=lineContext.window.AgentLine.deed;
+ for(const file of ['src/i18n/i18n.js','src/i18n/i18n-ru.js','src/i18n/i18n-fr.js','src/i18n/i18n-it.js'])check(file+': has the localized upload title and status',read(file).includes("'approve.upload':")&&read(file).includes("'deed.upload':"));
+ const lineContext={window:{},I18n:{t:k=>k},AgentTools:A,URL};vm.createContext(lineContext);vm.runInContext(read('src/agent/agent-line.js'),lineContext);const deed=lineContext.window.AgentLine.deed;
  check('Upload status uses ordinary localized words and filenames only',deed('browser_upload',{paths:['C:\\private\\chart.png','sub/report.pdf']}).verb==='deed.upload'&&deed('browser_upload',{paths:['sub/chart.png']}).what==='chart.png');
  check('Screenshot-save status distinguishes writing a PNG from merely viewing the page',deed('browser_screenshot',{save_to:'shots/chart.png'}).verb==='deed.write'&&deed('browser_screenshot',{}).verb==='deed.page');
- check('Agent guidance uses saved PNGs and normal website attachments, not app zoom',read('agent-prompt.js').includes('browser_screenshot with save_to')&&read('agent-prompt.js').includes('browser_upload')&&read('agent-prompt.js').includes('change app/page zoom'));
+ check('Agent guidance uses saved PNGs and normal website attachments, not app zoom',read('src/agent/agent-prompt.js').includes('browser_screenshot with save_to')&&read('src/agent/agent-prompt.js').includes('browser_upload')&&read('src/agent/agent-prompt.js').includes('change app/page zoom'));
  class Image{
   constructor(width,height){this.width=width;this.height=height}getSize(){return{width:this.width,height:this.height}}isEmpty(){return false}toPNG(){return Buffer.from('NATIVE PNG '+this.width+'x'+this.height)}toJPEG(){return Buffer.from('PREVIEW')}resize({width}){return new Image(width,Math.round(this.height*width/this.width))}crop({width,height}){return new Image(width,height)}
  }
@@ -84,7 +84,7 @@ async function main(){
  check('Accept matching supports extensions and MIME wildcards',methods.acceptsFile('CHART.PNG','image/*')&&methods.acceptsFile('report.pdf','.pdf')&&!methods.acceptsFile('secret.txt','image/png'));
  const own=path.join(T.CHATS,'A'),another=path.join(T.CHATS,'B');fs.mkdirSync(own,{recursive:true});fs.mkdirSync(another,{recursive:true});fs.writeFileSync(path.join(another,'other.png'),'OTHER CHAT');const otherAlias=path.join(own,'other-link');fs.symlinkSync(another,otherAlias,process.platform==='win32'?'junction':'dir');
  check('A chat-folder symlink cannot upload another chat\'s file',!!(await T.runTool('other-chat','browser_upload',{paths:[path.join(otherAlias,'other.png')]},own,{})).error);
- check('Uploads use the existing keyboard/focus coordinator',read('browser-panel.js').includes("'browser_select', 'browser_upload'"));
+ check('Uploads use the existing keyboard/focus coordinator',read('src/ui/browser-panel.js').includes("'browser_select', 'browser_upload'"));
  found.attached=true;found.host={isDestroyed:()=>false,send(){}};uploadGuest.debugger.isAttached=()=>true;uploadGuest.isLoading=()=>false;uploadGuest.getTitle=()=> 'Mail';readbackFails=true;const selectedBefore=sets.length;
  const uncertain=await methods.act(found,'browser_upload',{paths:['chart.png'],ref:1,_page:page,_document:document},new AbortController().signal,files);readbackFails=false;
  check('Readback failure after file selection warns before retry and never selects a duplicate',sets.length===selectedBefore+1&&/selection was accepted/.test(uncertain.text)&&/fresh snapshot before any retry/.test(uncertain.text)&&!uncertain.error);

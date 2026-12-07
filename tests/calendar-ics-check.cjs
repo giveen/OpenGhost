@@ -1,8 +1,8 @@
 'use strict';
 // Calendars read from iCalendar text (calendar-ics.js): as Google, iCloud and Outlook write them.
 const path = require('node:path');
-const I = require(path.join(__dirname, '..', 'calendar-ics.js'));
-const C = require(path.join(__dirname, '..', 'calendar-core.js'));
+const I = require(path.join(__dirname, '..', 'src/calendar/calendar-ics.js'));
+const C = require(path.join(__dirname, '..', 'src/calendar/calendar-core.js'));
 const crlf = text => text.trim().split('\n').map(l => l.replace(/^\s{2}/, '')).join('\r\n');
 const clockOf = ms => { const w = C.toWall(ms); return `${C.dayKey(w)} ${C.pad(w.h)}:${C.pad(w.mi)}`; };
 const week = [Date.UTC(2026, 10, 23), Date.UTC(2026, 10, 30)];

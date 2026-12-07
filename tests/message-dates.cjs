@@ -12,7 +12,7 @@ class Element {
  hasAttribute(k){return k==='data-message-at'?Object.hasOwn(this.dataset,'messageAt'):Object.hasOwn(this.attributes,k)}
  closest(selector){for(let n=this;n;n=n.parentElement)if(selector==='.thread-list'&&n.classList.contains('thread-list'))return n;return null}
 }
-const observers=[],c={window:{I18n:{lang:'ru'}},document:{createElement:tag=>new Element(tag)},MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this)}observe(target,options){this.target=target;this.options=options}},queueMicrotask,console};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','message-dates.js'),'utf8'),c);const D=c.window.MessageDates;
+const observers=[],c={window:{I18n:{lang:'ru'}},document:{createElement:tag=>new Element(tag)},MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this)}observe(target,options){this.target=target;this.options=options}},queueMicrotask,console};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','src/chat/message-dates.js'),'utf8'),c);const D=c.window.MessageDates;
 const at=s=>Date.parse(s),ru={locale:'ru',timeZone:'Europe/Paris'};
 async function main(){
  for(const bad of [undefined,null,'2026-11-08',NaN,Infinity,-Infinity,8640000000000001])check('Invalid or absent instant stays undated: '+String(bad),D.info(bad,ru)===null);

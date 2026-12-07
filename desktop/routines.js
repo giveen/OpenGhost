@@ -13,7 +13,7 @@
 // for every run it missed, and goes on from then. Talking in a routine's chat does not move its times.
 const { ipcMain, BrowserWindow, powerMonitor } = require('electron');
 const path = require('node:path');
-const Rule = require(path.join(__dirname, '..', 'routine-rule.js'));
+const Rule = require(path.join(__dirname, '..', 'src', 'settings', 'routine-rule.js'));
 const Awake = require('./awake');
 
 const KEY = 'routines';

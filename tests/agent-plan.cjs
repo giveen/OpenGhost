@@ -12,7 +12,7 @@ const check = (name, actual, expected) => results.push({ name, pass: JSON.string
 function planVM() {
  const context = { window: {} };
  vm.createContext(context);
- vm.runInContext(read('agent-plan.js'), context);
+ vm.runInContext(read('src/agent/agent-plan.js'), context);
  return context.window.AgentPlan;
 }
 
@@ -21,11 +21,11 @@ function chatVM() {
   Skills: { blocks: () => '' }, Usage: { parts: () => null }, Providers: {}, I18n: { t: (key, values) => `${key}${values ? JSON.stringify(values) : ''}` },
   AgentTools: { shell: 'run_powershell', schemas: [{ function: { name: 'read_file' } }, { function: { name: 'plan' } }] } };
  vm.createContext(context);
- vm.runInContext(read('agent-plan.js'), context);
+ vm.runInContext(read('src/agent/agent-plan.js'), context);
  context.AgentPlan = context.window.AgentPlan;
- vm.runInContext(read('plan-proof.js'), context);
+ vm.runInContext(read('src/agent/plan-proof.js'), context);
  context.PlanProof = context.window.PlanProof;
- vm.runInContext(read('chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { TOOL_NOTES, SideChat }; Chat.splitQuotes = splitQuotes;'), context);
+ vm.runInContext(read('src/chat/chat.js').replace('Chat.splitQuotes = splitQuotes;', 'window.audit = { TOOL_NOTES, SideChat }; Chat.splitQuotes = splitQuotes;'), context);
  return context;
 }
 

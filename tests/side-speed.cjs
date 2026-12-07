@@ -16,7 +16,7 @@ const bridge = {
 const window = { openghost: { llm: bridge }, dispatchEvent: () => {}, addEventListener: () => {} };
 const context = { window, Usage: { record: () => {} }, I18n: { t: key => key }, CustomEvent: class {}, AbortController, setTimeout, clearTimeout, console };
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(path.join(root, 'providers.js'), 'utf8'), context, { filename: 'providers.js' });
+vm.runInContext(fs.readFileSync(path.join(root, 'src/settings/providers.js'), 'utf8'), context, { filename: 'src/settings/providers.js' });
 const { Providers } = window;
 
 (async () => {
@@ -28,7 +28,7 @@ const { Providers } = window;
  await Providers.complete({ ...fast, speed: 'standard' }, { messages: [{ role: 'user', content: 'x' }], waited: true });
  check('A waited side answer of a standard chat stays standard', sent.at(-1).speed === 'standard');
  check('Side answers still think as little as they can', sent.every(request => request.effort === 'none'));
- const chat = fs.readFileSync(path.join(root, 'chat.js'), 'utf8');
+ const chat = fs.readFileSync(path.join(root, 'src/chat/chat.js'), 'utf8');
  check('The chat summary is a waited answer', /maxTokens: most,\s*signal: turn\.controller\.signal,\s*waited: true/.test(chat));
  check('The plan step look is a waited answer', /PlanProof\.JUDGE\.answer, waited: true/.test(chat));
  for (const name of results) console.log(`ok  ${name}`);

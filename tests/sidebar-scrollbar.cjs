@@ -1,7 +1,7 @@
 'use strict';
 // Actual Scrollbar module with deterministic DOM/event/clock fixtures. No application profile or live model.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'scrollbar.js'),'utf8'),results=[];
+const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'src/core/scrollbar.js'),'utf8'),results=[];
 const check=(name,ok)=>{assert.ok(ok,name);results.push(name)};
 function fixture({autoHide=true,top=0,height=1000,client=200,reduced=false}={}){
  let now=0,seq=0;const timers=new Map(),frames=new Map();
@@ -19,7 +19,7 @@ function fixture({autoHide=true,top=0,height=1000,client=200,reduced=false}={}){
  let position=top;Object.defineProperty(viewport,'scrollTop',{get:()=>position,set:n=>{const next=Math.max(0,Math.min(viewport.scrollHeight-viewport.clientHeight,n));if(next!==position){position=next;viewport.emit('scroll')}}});
  viewport.scrollBy=options=>{viewport.lastScrollBy=options;viewport.scrollTop+=options.top};
  const context={window:{matchMedia:()=>({matches:reduced})},performance:{now:()=>now},setTimeout:(fn,ms)=>{const id=++seq;timers.set(id,{at:now+ms,fn});return id},clearTimeout:id=>timers.delete(id),requestAnimationFrame:fn=>{const id=++seq;frames.set(id,{at:now+16,fn});return id},ResizeObserver:class{constructor(fn){this.fn=fn;this.nodes=[]}observe(node){this.nodes.push(node)}}};
- vm.runInNewContext(source,context,{filename:'scrollbar.js'});const bar=autoHide===undefined?new context.window.Scrollbar(viewport,track):new context.window.Scrollbar(viewport,track,{autoHide});
+ vm.runInNewContext(source,context,{filename:'src/core/scrollbar.js'});const bar=autoHide===undefined?new context.window.Scrollbar(viewport,track):new context.window.Scrollbar(viewport,track,{autoHide});
  const advance=ms=>{const until=now+ms;let steps=0;for(;;){let due=Infinity;for(const list of [timers,frames])for(const item of list.values())due=Math.min(due,item.at);if(due>until)break;assert.ok(++steps<20000,'No runaway animation loop');now=due;for(const [id,item]of [...timers])if(item.at<=now&&timers.delete(id))item.fn();for(const [id,item]of [...frames])if(item.at<=now&&frames.delete(id))item.fn(now)}now=until};
  const active=()=>track.classList.contains('is-scroll-active');
  const wheel=(deltaY,deltaMode=0)=>viewport.emit('wheel',{deltaY,deltaMode});
@@ -65,7 +65,7 @@ for(const [mode,delta,expected]of [[0,30,30],[1,2,32],[2,1,200]]){
  check('Idle completion refreshes geometry if the list shrank after its last scroll',!f.bar.visible&&!f.active()&&!f.track.classList.contains('is-scrollable'));
  check('Final geometry refresh needs no repeating timer or extra DOM observer',f.timers.size===0&&f.bar.target.max===0&&!f.bar.contentWatch);
 }
-const script=fs.readFileSync(path.join(root,'script.js'),'utf8'),css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+const script=fs.readFileSync(path.join(root,'src/ui/script.js'),'utf8'),css=fs.readFileSync(path.join(root,'src/styles/styles.css'),'utf8');
 check('The sidebar and the chat opt into auto-hide in application startup, and nothing else',script.includes("new Scrollbar(document.querySelector('.chats-scroll'), document.querySelector('.chats-scrollbar'), { autoHide: true })")&&script.includes("new Scrollbar(thread, document.querySelector('.thread-scrollbar'), { autoHide: true })")&&(script.match(/autoHide:\s*true/g)||[]).length===2);
 check('The chat scrollbar ends above the composer: its rule outranks the base .scrollbar that comes later',/\.thread-view > \.thread-scrollbar\s*\{[^}]*bottom:\s*calc\(var\(--composer-space/.test(css));
 check('Idle styling removes invisible pointer interception without changing layout',/\.scrollbar\.is-auto-hide\.is-scrollable:not\(\.is-scroll-active\):not\(\.is-dragging\)\s*\{\s*opacity:\s*0;\s*pointer-events:\s*none;\s*\}/.test(css));

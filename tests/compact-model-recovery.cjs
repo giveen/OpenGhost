@@ -2,7 +2,7 @@
 // Actual compact/loop/switch/end. Providers, DOM, storage and transport are isolated fixtures.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');let count=0;function check(name,value){assert.ok(value,name);count++;console.log('ok  '+name)}
-const c={window:{},console,AbortController,DOMException,setTimeout,clearTimeout,I18n:{t:k=>k},Skills:{blocks:()=>''},Usage:{parts:()=>null},Providers:{}};vm.createContext(c);vm.runInContext(read('agent-plan.js'),c);c.AgentPlan=c.window.AgentPlan;vm.runInContext(read('chat.js'),c);const C=c.window.Chat;
+const c={window:{},console,AbortController,DOMException,setTimeout,clearTimeout,I18n:{t:k=>k},Skills:{blocks:()=>''},Usage:{parts:()=>null},Providers:{}};vm.createContext(c);vm.runInContext(read('src/agent/agent-plan.js'),c);c.AgentPlan=c.window.AgentPlan;vm.runInContext(read('src/chat/chat.js'),c);const C=c.window.Chat;
 const user=text=>({role:'user',content:text}),assistant=text=>({role:'assistant',content:text,model:'old',steps:[{role:'assistant',content:text}]});
 const failure=(status=402,code='insufficient_quota')=>Object.assign(Error('CONTROLLED_COMPACT_FAILURE'),{status,code});
 function fixture({old=64000,target=128000,pending=false}={}){

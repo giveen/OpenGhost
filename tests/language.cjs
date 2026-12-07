@@ -20,7 +20,7 @@ function start({ languages, kept = {}, desktop = true, browser = [] }) {
  const window = desktop ? { openghost: { languages } } : {};
  const context = { window, localStorage, navigator: { languages: browser }, document: { querySelectorAll: () => [], documentElement: {} } };
  vm.createContext(context);
- for (const file of ['i18n-it.js', 'i18n-fr.js', 'i18n-pt.js', 'i18n-ru.js', 'i18n-zh.js', 'i18n.js']) vm.runInContext(read(file), context);
+ for (const file of ['src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-zh.js', 'src/i18n/i18n.js']) vm.runInContext(read(file), context);
  return { lang: context.window.I18n.lang, kept: store.get('openghost.lang') ?? null };
 }
 

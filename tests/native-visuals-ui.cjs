@@ -22,13 +22,13 @@ process.on('uncaughtException', finish); process.on('unhandledRejection', finish
 setTimeout(() => finish(Error('Native visuals UI timeout')), 110000);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const check = (name, pass) => { assert.ok(pass, name); report.checks.push(name); };
-const scripts = ['i18n-ru.js', 'i18n.js', 'glyphs.js', 'file-kinds.js', 'tex.js', 'highlight.js', 'markdown.js', 'scrollbar.js', 'diagram.js', 'diagram-stage.js', 'stream-view.js', 'agent-plan.js', 'plan-proof.js', 'chat.js'];
+const scripts = ['src/i18n/i18n-ru.js', 'src/i18n/i18n.js', 'src/core/glyphs.js', 'src/core/file-kinds.js', 'src/core/tex.js', 'src/blocks/highlight.js', 'src/blocks/markdown.js', 'src/core/scrollbar.js', 'src/blocks/diagram.js', 'src/blocks/diagram-stage.js', 'src/chat/stream-view.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js'];
 const chart = '```mermaid\nxychart-beta\n title Значения из тестовой фикстуры\n x-axis [A, B, C]\n y-axis Значение 0 --> 10\n bar "Измерение" [3, 6, 9]\n```';
 const progress = '## Первые результаты\n\n**Проверены три значения**. График показан до завершения работы.\n\n### Сравнение значений\n\n' + chart;
 const rich = '\n\n> [!NOTE]\n> Данные этого примера заданы тестом, а не получены от модели.\n\n| Этап | Число |\n| --- | --- |\n| A | 3 |\n| B | 6 |\n| C | 9 |\n\n- **Выделение** сохранено\n- *Курсив* и `код` тоже\n';
 const tail = rich + '\n## Итог проверки\n\n**Готово**. Работа продолжилась в том же ответе, без повторного графика.\n';
 const fixture = path.join(output, 'fixture.html');
-fs.writeFileSync(fixture, `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root, 'styles.css')).href}"><style>
+fs.writeFileSync(fixture, `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root, 'src/styles/styles.css')).href}"><style>
 html,body{height:auto;min-height:100%;overflow:auto}body{margin:0;background:var(--chat-bg);color:var(--fg-primary)}.fixture-page{container-type:inline-size;min-height:100vh;width:100%;padding:32px 0;overflow:hidden}.fixture-content{width:calc(100% - 56px);max-width:680px;margin:0 auto;font-size:var(--composer-font-size);line-height:var(--message-line-height)}.fixture-status{font:12px/1.4 system-ui;color:var(--fg-secondary);margin-bottom:24px}.fixture-tools{margin:24px auto 0;width:calc(100% - 56px);max-width:680px;font:13px/1.5 system-ui;color:var(--fg-secondary)}
 </style><script>localStorage.setItem('openghost.lang','ru');window.Skills={blocks:()=>''};window.Usage={parts:()=>null};window.Providers={};window.UserContext={pictures:()=>[]};window.AgentTools={shell:'run_powershell'};</script></head><body><main class="fixture-page"><div class="fixture-content"><div class="fixture-status">Изолированная UI-проверка · промежуточный ответ</div><article id="answer" class="markdown"></article></div><div class="fixture-tools" id="tool-status"></div></main>${scripts.map(file => `<script src="${pathToFileURL(path.join(root, file)).href}"></script>`).join('')}</body></html>`);
 

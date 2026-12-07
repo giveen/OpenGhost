@@ -23,9 +23,9 @@ process.on('uncaughtException', finish); process.on('unhandledRejection', finish
 setTimeout(() => finish(Error('ASK UI test timeout')), 110000);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function check(name, pass) { assert.ok(pass, name); report.checks.push(name); }
-const scripts = ['i18n-it.js', 'i18n-fr.js', 'i18n-ru.js', 'i18n.js', 'glyphs.js', 'chat-lock.js', 'library.js', 'row-menu.js', 'chat-list.js', 'approval-card.js', 'agent-tools.js', 'agent-plan.js', 'plan-proof.js', 'chat.js'];
+const scripts = ['src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n.js', 'src/core/glyphs.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/ui/row-menu.js', 'src/chat/chat-list.js', 'src/agent/approval-card.js', 'src/agent/agent-tools.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat.js'];
 const fixture = path.join(output, 'fixture.html');
-fs.writeFileSync(fixture, `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root, 'styles.css')).href}"><style>
+fs.writeFileSync(fixture, `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root, 'src/styles/styles.css')).href}"><style>
 body{margin:0;overflow:hidden;background:var(--chat-bg)}.main{position:relative;display:block;inset:auto;width:min(860px,calc(100vw - 40px));max-width:calc(100vw - 40px);height:auto;margin:70px auto;background:none;overflow:visible}.composer{position:relative;inset:auto;width:100%;max-width:none;margin:0;transform:none}.fixture-chats{position:fixed;left:16px;top:12px;width:220px;height:400px;display:none}.chats-scroll{height:100%}
 </style><script>window.Skills={blocks:()=>''};window.Usage={parts:()=>null};window.Providers={};window.AgentLine={show(){},deed:()=>''};</script></head><body>
 <nav class="chats fixture-chats"><div class="chats-scroll"><div class="chats-list"></div></div></nav>
@@ -46,7 +46,7 @@ app.whenReady().then(async () => {
  const key = async keyCode => { win.webContents.sendInputEvent({ type: 'keyDown', keyCode }); if (keyCode === 'Enter') win.webContents.sendInputEvent({ type: 'char', keyCode: '\r' }); win.webContents.sendInputEvent({ type: 'keyUp', keyCode }); await pause(35); };
  const settle = async () => { await pause(40); await js(`Promise.all([...document.getAnimations()].filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>null)`); await pause(80); };
  // The app applies a language on page reload. Re-read its actual I18n module here while retaining fixture state.
- const language = async lang => { await js(`I18n.set(${JSON.stringify(lang)})`); await js(fs.readFileSync(path.join(root,'i18n.js'),'utf8')); assert.equal(await js('I18n.lang'),lang); };
+ const language = async lang => { await js(`I18n.set(${JSON.stringify(lang)})`); await js(fs.readFileSync(path.join(root,'src/i18n/i18n.js'),'utf8')); assert.equal(await js('I18n.lang'),lang); };
  const shot = async (name, selector = '.approval') => {
   await settle();
   const rect = await js(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:Math.max(0,Math.floor(r.x)-4),y:Math.max(0,Math.floor(r.y)-4),width:Math.ceil(r.width)+8,height:Math.ceil(r.height)+8}})()`);

@@ -14,8 +14,8 @@ const check = (name, actual, expected) => results.push({ name, pass: JSON.string
 
 const context = { window: {}, URL, console };
 vm.createContext(context);
-vm.runInContext(read('agent-plan.js'), context);
-vm.runInContext(read('plan-proof.js'), context);
+vm.runInContext(read('src/agent/agent-plan.js'), context);
+vm.runInContext(read('src/agent/plan-proof.js'), context);
 const P = context.window.PlanProof, PLAN = context.window.AgentPlan.PLAN, { TEXT } = P;
 const place = shown => `C:\\p\\${String(shown).replace(/\//g, '\\')}`.toLowerCase();
 const opts = { place, worked: true, shell: 'run_powershell', check: PLAN.check };

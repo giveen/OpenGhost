@@ -17,11 +17,11 @@ setTimeout(()=>finish(Error('Motion test timeout')),60000);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function check(name,pass){assert.ok(pass,name);report.checks.push(name);}
 const fixture=path.join(output,'fixture.html');
-fs.writeFileSync(fixture,`<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root,'styles.css')).href}"></head><body>
+fs.writeFileSync(fixture,`<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(path.join(root,'src/styles/styles.css')).href}"></head><body>
 <main class="main" style="position:relative;inset:0;width:640px;height:620px;margin:24px auto;overflow:visible">
 <div class="top-tools" style="position:absolute;left:12px;top:12px;width:130px;height:30px"></div>
 <div class="routines-pill" style="position:absolute;right:12px;top:12px;width:130px;height:30px"></div></main>
-<script src="${pathToFileURL(path.join(root,'agent-plan.js')).href}"></script><script src="${pathToFileURL(path.join(root,'plan-island.js')).href}"></script></body></html>`);
+<script src="${pathToFileURL(path.join(root,'src/agent/agent-plan.js')).href}"></script><script src="${pathToFileURL(path.join(root,'src/agent/plan-island.js')).href}"></script></body></html>`);
 app.whenReady().then(async()=>{
  const win=new BrowserWindow({show:false,width:1100,height:760,webPreferences:{offscreen:true,backgroundThrottling:false}});
  win.webContents.on('console-message',event=>{if(event.level==='error')report.errors.push(event.message)});
