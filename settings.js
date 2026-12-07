@@ -429,7 +429,8 @@ class Settings {
   const think = provider === 'custom' ? { efforts: ['none', 'auto', 'low', 'medium', 'high'], defaultEffort: 'auto', thinking: 'levels' } : { efforts: ['auto'], defaultEffort: 'auto', thinking: 'none' };
   const own = hand.names.filter(name => !listed.has(name)).map(name => ({ id: `${provider}:${name}`, provider, api: name, name, context: 0, output: 0, vision: provider === 'custom', tools: true, ...think }));
   // A window written by hand is held to the largest the model can take, where the server tells that.
-  const sized = model => hand.context ? (model.limit ? Math.min(hand.context, model.limit) : hand.context) : model.context || (model.limit ? Math.min(model.limit, LOCAL.window) : LOCAL.window);
+  const fallback = provider === 'basalt' && this.basaltContext ? this.basaltContext : LOCAL.window;
+  const sized = model => hand.context ? (model.limit ? Math.min(hand.context, model.limit) : hand.context) : model.context || (model.limit ? Math.min(model.limit, fallback) : fallback);
   return [...models, ...own].map(model => ({ ...model, context: sized(model) }));
  }
 
@@ -814,6 +815,15 @@ class Settings {
 
   const paintBasalt = st => {
    if (!st) return;
+   const nextCtx = st.selected?.maxContext || 0;
+   if (nextCtx && nextCtx !== this.basaltContext) {
+    this.basaltContext = nextCtx;
+    if (this.catalog.basalt?.length) {
+     this.catalog.basalt = this.byHand('basalt', this.catalog.basalt.map(m => ({ ...m, context: m.context === LOCAL.window ? 0 : m.context })));
+     this.saveCatalog();
+     this.changed();
+    }
+   }
    if (document.activeElement !== dirIn) dirIn.value = st.dir || '';
    const configs = Array.isArray(st.configs) ? st.configs : [];
    if (configs.length) {
