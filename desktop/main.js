@@ -24,7 +24,7 @@ const Rules = require('./rules');
 const Mcp = require('./mcp');
 const Basalt = require('./basalt');
 
-const APP_ID = 'com.openghost.app';
+const APP_ID = 'com.scoria.app';
 const ROOT = path.join(__dirname, '..');
 // Windows takes the .ico; macOS and Linux take the .png.
 const ICON = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
@@ -48,6 +48,7 @@ const STORE_KEY = /^[a-z0-9-]+(\/[a-z0-9-]+)?$/;
 
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
 app.setAppUserModelId(APP_ID);
+app.setName('Scoria');
 // Started from source on Windows (electron.exe, not the installed OpenGhost.exe). Windows shows an app's notifications
 // only with a shortcut of the app's own in the Start menu, and Electron, before the first one, writes it there, named
 // after the program that runs (Electron), with that program's icon: the taskbar and the Task Manager then show this
@@ -82,7 +83,7 @@ const languages = () => {
 };
 
 function createShortcut() {
- const link = path.join(app.getPath('desktop'), 'OpenGhost.lnk');
+ const link = path.join(app.getPath('desktop'), 'Scoria.lnk');
  const ok = shell.writeShortcutLink(link, 'create', {
   target: process.execPath,
   args: `"${ROOT}"`,
@@ -90,7 +91,7 @@ function createShortcut() {
   icon: ICON,
   iconIndex: 0,
   appUserModelId: APP_ID,
-  description: 'OpenGhost',
+  description: 'Scoria',
  });
  console.log(ok ? `Shortcut: ${link}` : 'Could not create the shortcut');
 }
