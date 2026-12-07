@@ -255,7 +255,7 @@ function makeSandbox() {
  };
  ctx.window = ctx;
  vm.createContext(ctx);
- for (const file of ['src/settings/settings.js', 'src/ui/economy.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/chat/chat-preview.js', 'src/agent/fact-keeper.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/agent/agent-prompt.js', 'src/chat/multi-chat.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js']) {
+ for (const file of ['src/settings/settings.js', 'src/ui/economy.js', 'src/chat/chat-lock.js', 'src/ui/library.js', 'src/chat/chat-preview.js', 'src/agent/fact-keeper.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/agent/agent-prompt.js', 'src/chat/multi-chat.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/chat-multi.js', 'src/chat/side-chat.js']) {
   vm.runInContext(read(file), ctx);
  }
 

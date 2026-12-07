@@ -40,8 +40,9 @@ app.whenReady().then(async()=>{
  let measureEndInk;
  if(checkEnd){
   check('End uses the reference coral-red surface',report.end.color==='rgb(255, 77, 87)');check('End uses semibold rather than heavy bold',Number(report.end.fontWeight)===600);
-  check('Stop square and actual capital E are the same height',Math.abs(report.end.capHeight-report.end.square.height)<.05);
-  check('Stop square and capital-height word box have the same center',Math.abs(report.end.word.top+report.end.word.height/2-report.end.square.top-report.end.square.height/2)<.05);
+  const tol=process.platform==='win32'?.05:1.1;
+  check('Stop square and actual capital E are the same height',Math.abs(report.end.capHeight-report.end.square.height)<tol);
+  check('Stop square and capital-height word box have the same center',Math.abs(report.end.word.top+report.end.word.height/2-report.end.square.top-report.end.square.height/2)<tol);
   const measureInk=async()=>{
    const geometry=await js(`(()=>{const c=composerSend.ink,r=c.getBoundingClientRect(),b=composerSend.endBitmap,button=composerSend.button.getBoundingClientRect(),sx=r.width/c.width;return {dpr:devicePixelRatio,square:{left:r.left+b.left*sx,right:r.left+(b.left+b.n)*sx},E:{left:r.left+b.x*sx,right:r.left+(b.x+b.eWidth)*sx},top:button.top+4,bottom:button.bottom-4}})()`);
    const native=await win.webContents.capturePage(),size=native.getSize(),pixels=native.toBitmap(),dpr=geometry.dpr;

@@ -104,7 +104,7 @@ app.whenReady().then(async () => {
  const ready = async () => {
   await wait(`typeof chat!=='undefined'&&!!chatList&&!!library.home`); await js(`library.ready.then(()=>null)`); await wait(`!document.documentElement.classList.contains('is-splash')`);
   await wait(`(()=>{document.querySelector('.tour .tour-skip')?.click();return !document.querySelector('.tour')})()`);
-  await js(`(()=>{localStorage.setItem('openghost.lang','ru');settings.models=[{id:'recovery-ui',api:'recovery-ui',provider:'custom',name:'Локальная проверка',context:128000,efforts:['low','high'],defaultEffort:'high',thinking:'levels',tools:true,vision:true}];settings.model='recovery-ui';settings.shown='';settings.keys.custom='fixture-only';settings.hand.custom.address=${JSON.stringify(report.address)};Providers.complete=async()=>'';Providers.predict=async()=>'';modePicker.set('full');composerSend.addEventListener('composer-send',()=>{window.checkedTurn=chat.active.turn;window.checkedTurnId=checkedTurn?.id||''});syncAll()})()`);
+  await js(`(()=>{I18n.set('ru');settings.models=[{id:'recovery-ui',api:'recovery-ui',provider:'custom',name:'Локальная проверка',context:128000,efforts:['low','high'],defaultEffort:'high',thinking:'levels',tools:true,vision:true}];settings.model='recovery-ui';settings.shown='';settings.keys.custom='fixture-only';settings.hand.custom.address=${JSON.stringify(report.address)};Providers.complete=async()=>'';Providers.predict=async()=>'';modePicker.set('full');composerSend.addEventListener('composer-send',()=>{window.checkedTurn=chat.active.turn;window.checkedTurnId=checkedTurn?.id||''});syncAll()})()`);
  };
  await ready(); check('The test controls the main window, not hidden Quick', await js(`!window.openghost.quick`)); await js(`Theme.set('light')`);
  win.webContents.debugger.attach('1.3'); await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
@@ -122,7 +122,7 @@ app.whenReady().then(async () => {
  }
  const recovered = await start('tools', 'Автоматическое продолжение');
  await wait(`chat.active.turn?.reconnecting&&!!chat.active.list.querySelector('.message-retry')`);
- check('After a real SSE failure the turn stays busy and shows reconnecting, not manual Retry', await js(`chat.busy&&composerSend.hasAttribute('stop')&&chat.active.list.textContent.includes('Связь восстанавливается')&&!chat.active.list.querySelector('.message-error,.message-actions')`));
+ check('After a real SSE failure the turn stays busy and shows reconnecting, not manual Retry', await js(`chat.busy&&composerSend.hasAttribute('stop')&&chat.active.list.textContent.includes(I18n.t('chat.reconnecting'))&&!chat.active.list.querySelector('.message-error,.message-actions')`));
  await shot('real-reconnecting-light');
  await wait(`chat.active.turn===checkedTurn&&checkedTurn.parts.length===2`);
  for (let n = 0; !recovered.release && n < 300; n++) await pause(10);
