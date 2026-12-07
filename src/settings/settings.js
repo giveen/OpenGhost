@@ -984,7 +984,10 @@ class Settings {
    metricEl('cache').textContent = hitRate;
    const cacheParts = [];
    if (m.cacheParked != null) cacheParts.push(`${m.cacheParked} parked`);
-   if (m.cacheBytes != null) cacheParts.push(fmtBytes(m.cacheBytes));
+   if (m.cacheBytes > 0) cacheParts.push(fmtBytes(m.cacheBytes));
+   if (!cacheParts.length && m.prefixHitTokens != null && m.promptTokens > 0) {
+    cacheParts.push(`${fmtNum(m.prefixHitTokens)} / ${fmtNum(m.promptTokens)} reused`);
+   }
    metricEl('cache-sub').textContent = cacheParts.join(' · ');
 
    metricEl('tokens').textContent = `${fmtNum(m.promptTokens)} in · ${fmtNum(m.genTokens)} out`;
@@ -1075,7 +1078,7 @@ class Settings {
    telTimer = null;
    if (active && api.metrics) {
     pollMetrics();
-    telTimer = setInterval(pollMetrics, 2500);
+    telTimer = setInterval(pollMetrics, 500);
    }
   };
 
