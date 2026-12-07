@@ -111,6 +111,7 @@ class EconomyArc {
     <div class="economy-context" hidden>
      <div class="economy-meter"><span class="economy-meter-base"></span><span class="economy-meter-conv"></span></div>
      <p class="economy-breakdown"></p>
+     <div class="economy-slots" hidden></div>
      <button type="button" class="economy-compact-btn"></button>
     </div>
    </div>`;
@@ -133,6 +134,7 @@ class EconomyArc {
   this.meterBase = $('.economy-meter-base');
   this.meterConv = $('.economy-meter-conv');
   this.breakdownEl = $('.economy-breakdown');
+  this.slotsEl = $('.economy-slots');
   this.compactBtn = $('.economy-compact-btn');
   this.compactBtn.textContent = I18n.t('economy.compactNow');
   this.compactBtn.addEventListener('click', event => {
@@ -592,6 +594,20 @@ class EconomyArc {
   this.breakdownEl.textContent = baseShown > 0
    ? I18n.t('economy.breakdown', { base: short(baseShown), chat: short(chatShown), limit: short(limit), pct: totalPct })
    : I18n.t('economy.breakdown.plain', { used: short(used), limit: short(limit), pct: totalPct });
+  const slots = this.chat?.isMulti?.(this.conv) ? this.chat.slotsOf(this.conv) : [];
+  if (slots.length >= 2 && this.slotsEl && this.chat.slotContextInfo) {
+   this.slotsEl.hidden = false;
+   this.slotsEl.replaceChildren(...slots.map(slot => {
+    const info = this.chat.slotContextInfo(this.conv, slot);
+    const name = this.settings.find(slot.model)?.name || slot.model;
+    const row = document.createElement('div');
+    row.className = 'economy-slot-row';
+    row.textContent = `${name}: ${short(info.used)} / ${short(info.limit)} (${Math.round(info.fill * 100)}%)`;
+    return row;
+   }));
+  } else if (this.slotsEl) {
+   this.slotsEl.hidden = true;
+  }
   const canCompact = !!this.chat?.hasHistory?.(this.conv) && !this.chat.busy;
   this.compactBtn.hidden = !canCompact;
  }

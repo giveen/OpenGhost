@@ -3548,6 +3548,32 @@
   transition: width 0.25s ease;
 }
 
+.basalt-logs-box {
+  margin-top: 8px;
+}
+
+.basalt-logs-box summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-secondary);
+  user-select: none;
+}
+
+.basalt-logs-pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(var(--ink-rgb), 0.045);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--fg-secondary);
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .theme-option {
   display: flex;
   flex-direction: column;

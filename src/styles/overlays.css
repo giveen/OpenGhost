@@ -7169,6 +7169,21 @@ html:not([data-theme="light"]) .tour :is([data-mark="x"], [data-mark="steam"], [
   color: rgba(var(--composer-fg-rgb), 0.68);
 }
 
+.economy-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 500 11px/1.35 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--composer-fg-rgb), 0.56);
+}
+
+.economy-slot-row {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .economy-compact-btn {
   pointer-events: auto;
   align-self: flex-start;

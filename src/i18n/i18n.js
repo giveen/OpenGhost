@@ -725,6 +725,7 @@ const STRINGS = {
   'settings.basalt.server.hint': 'Launch basalt serve --config directly from Scoria.',
   'settings.basalt.launch': 'Launch',
   'settings.basalt.stop': 'Stop',
+  'settings.basalt.logs': 'Server logs',
   'settings.basalt.state.stopped': 'Stopped',
   'settings.basalt.state.starting': 'Starting…',
   'settings.basalt.state.running': 'Running',

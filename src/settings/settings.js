@@ -157,6 +157,10 @@ function basaltRows() {
      <span class="basalt-state-badge"></span>
     </div>
     <p class="settings-status basalt-launch-status" role="status"></p>
+    <details class="basalt-logs-box" hidden>
+     <summary>${t('logs')}</summary>
+     <pre class="basalt-logs-pre"></pre>
+    </details>
    </div>
   </div>
   <div class="settings-row">
@@ -858,6 +862,8 @@ class Settings {
   const stopBtn = sec.querySelector('.basalt-stop');
   const badge = sec.querySelector('.basalt-state-badge');
   const launchStatus = sec.querySelector('.basalt-launch-status');
+  const logsBox = sec.querySelector('.basalt-logs-box');
+  const logsPre = sec.querySelector('.basalt-logs-pre');
   let prevState = '';
 
   const paintBasalt = st => {
@@ -890,6 +896,9 @@ class Settings {
    badge.dataset.state = st.state || 'stopped';
    launchStatus.textContent = st.error || (running && st.address ? I18n.t('settings.basalt.runningAt', { address: st.address }) : '');
    launchStatus.dataset.tone = st.error ? 'error' : '';
+   const logs = Array.isArray(st.logs) ? st.logs : [];
+   logsBox.hidden = !logs.length;
+   if (logs.length) logsPre.textContent = logs.join('\n');
    if (st.address && (!this.inputs.basalt.value.trim() || st.state !== prevState)) {
     if (this.inputs.basalt.value !== st.address) {
      this.inputs.basalt.value = st.address;

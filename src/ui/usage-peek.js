@@ -94,7 +94,7 @@ function kept() {
  let saved = {};
  try { saved = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
  const part = data => ({ data: data || null, asking: false, failed: false });
- return { limits: part(saved.limits), balance: part(Array.isArray(saved.balance) ? saved.balance : null), credits: part(saved.credits) };
+ return { limits: part(saved.limits), balance: part(Array.isArray(saved.balance) ? saved.balance : null), credits: part(saved.credits), basalt: part(null) };
 }
 
 class UsagePeek {
@@ -224,6 +224,10 @@ class UsagePeek {
   this.ask('limits', this.settings.account.connected && window.openghost?.auth?.limits, async () => (await window.openghost.auth.limits())?.limits);
   this.ask('balance', this.settings.keys.deepseek, async () => { const list = await DeepSeek.balance(this.settings.keys.deepseek); return list?.length ? list : null; });
   this.ask('credits', this.settings.keys.openrouter, () => Providers.account('openrouter', this.settings.keys.openrouter));
+  this.ask('basalt', this.connected('basalt') && window.openghost?.basalt?.metrics, async () => {
+   const res = await window.openghost.basalt.metrics(this.settings.keys.basalt || '');
+   return res?.ok ? res.metrics : null;
+  });
  }
 
  // One question to a provider. What it said before stays on screen while it is asked, and stays if no answer comes.
@@ -267,6 +271,18 @@ class UsagePeek {
   }
   const today = window.Usage?.totals?.(1)?.[provider]?.tokens || 0;
   const all = window.Usage?.totals?.(0)?.[provider]?.tokens || 0;
+  if (provider === 'basalt' && this.basalt?.data) {
+   const m = this.basalt.data;
+   const parts = [];
+   if (m.decodeTps > 0) parts.push(`${m.decodeTps.toFixed(1)} tok/s`);
+   if (m.gpuMemTotalBytes > 0 && m.gpuMemUsedBytes != null) {
+    parts.push(`${(m.gpuMemUsedBytes / 1024 ** 3).toFixed(1)}/${(m.gpuMemTotalBytes / 1024 ** 3).toFixed(0)} GB`);
+   }
+   if (parts.length) {
+    const label = today > 0 ? `${compact(today)} · ` : '';
+    return { label, value: parts.join(' · ') };
+   }
+  }
   if (today > 0) return { label: I18n.t('usage.period.today'), value: compact(today) };
   if (all > 0) return { label: I18n.t('usage.period.all'), value: compact(all) };
   if (on) return { label: '', value: '0' };

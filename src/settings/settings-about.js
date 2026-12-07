@@ -78,10 +78,28 @@ class AboutSettings {
  }
 
  // The details go to the clipboard in English, whatever the app speaks: they are for a report.
- copyDetails() {
+ async copyDetails() {
   const info = this.info;
   if (!info) return;
-  const text = [`Scoria ${info.version} beta`, `${systemName(info)} (${info.system}, ${info.arch})`, `Electron ${info.electron}, Chromium ${info.chrome}`, `Language: ${I18n.lang}`].join('\n');
+  const lines = [
+   `Scoria ${info.version} beta`,
+   `${systemName(info)} (${info.system}, ${info.arch})`,
+   `Electron ${info.electron}, Chromium ${info.chrome}`,
+   `Language: ${I18n.lang}`,
+  ];
+  const bridge = window.openghost;
+  try {
+   const st = await bridge?.basalt?.status?.();
+   if (st?.state) lines.push(`Basalt: ${st.state}${st.address ? ` (${st.address})` : ''}`);
+  } catch {}
+  try {
+   const servers = await bridge?.mcp?.list?.();
+   if (Array.isArray(servers) && servers.length) {
+    const connected = servers.filter(s => s.status === 'connected').length;
+    lines.push(`MCP servers: ${connected}/${servers.length} connected`);
+   }
+  } catch {}
+  const text = lines.join('\n');
   navigator.clipboard.writeText(text).then(() => {
    clearTimeout(this.copiedTimer);
    this.copy.textContent = I18n.t('about.copied');
