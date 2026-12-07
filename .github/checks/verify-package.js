@@ -10,7 +10,7 @@ const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const checked = [];
 for (const name of files) {
   const expected = fs.readFileSync(path.join(root, name));
-  const actual = asar.extractFile(archive, name);
+  const actual = asar.extractFile(archive, name.replace(/\//g, path.sep));
   assert.equal(digest(actual), digest(expected), 'Packaged runtime mismatch: ' + name);
   checked.push({ name, size: actual.length, sha256: digest(actual) });
 }
