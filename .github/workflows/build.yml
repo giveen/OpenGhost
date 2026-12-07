@@ -20,8 +20,8 @@ jobs:
         run: npm ci
       - name: Check and test
         run: npm run check && npm test
-      - name: Build AppImage
-        run: npm run dist:appimage
+      - name: Build AppImage & deb
+        run: npm run dist:appimage && npm run dist:deb
       - name: Verify and smoke-test AppImage
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
@@ -34,6 +34,11 @@ jobs:
         with:
           name: Scoria-linux-appimage
           path: dist/*.AppImage
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scoria-linux-deb
+          path: dist/*.deb
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
