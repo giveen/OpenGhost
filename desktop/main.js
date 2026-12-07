@@ -157,7 +157,7 @@ function createWindow(unseen = false) {
   minWidth: 500,
   minHeight: 540,
   show: false,
-  title: 'OpenGhost',
+  title: 'Scoria',
   icon: ICON,
   backgroundColor: look().background,
   ...GLASS,

@@ -28,7 +28,7 @@ class NotifySettings {
     <p class="settings-hint">${t('settings.notifications.hint')}</p>
     <div class="notify-stage" aria-hidden="true">
      <div class="notify-toast">
-      <div class="notify-toast-from"><i>${GHOST}</i><span>OpenGhost · ${t('settings.notifications.demo.when')}</span></div>
+      <div class="notify-toast-from"><i>${GHOST}</i><span>Scoria · ${t('settings.notifications.demo.when')}</span></div>
       <b>${t('settings.notifications.demo.title')}</b>
       <span class="notify-toast-text">${t('settings.notifications.demo.text')}</span>
      </div>

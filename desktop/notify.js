@@ -65,7 +65,7 @@ function reply(key, title, text) {
  unseen.set(key, (unseen.get(key) || 0) + 1);
  paint();
  if (Notification.isSupported()) {
-  const note = new Notification({ title: clip(title, TITLE) || 'OpenGhost', body: clip(text, BODY), silent: true, icon: host.icon });
+  const note = new Notification({ title: clip(title, TITLE) || 'Scoria', body: clip(text, BODY), silent: true, icon: host.icon });
   const done = () => shown.delete(note);
   note.on('click', () => { done(); host.open(key); });
   note.on('close', done);

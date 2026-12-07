@@ -134,7 +134,7 @@ function create() {
   show: false,
   // Made ahead of its first call, the page draws nothing until it is called.
   paintWhenInitiallyHidden: false,
-  title: 'OpenGhost',
+  title: 'Scoria',
   icon: host.icon,
   frame: false,
   transparent: true,
@@ -294,7 +294,7 @@ function photoWindow() {
   height: 400,
   show: false,
   parent: win,
-  title: 'OpenGhost',
+  title: 'Scoria',
   icon: host.icon,
   frame: false,
   transparent: true,
@@ -405,7 +405,7 @@ function dress() {
   const image = nativeImage.createFromPath(host.trayIcon);
   if (process.platform === 'darwin') image.setTemplateImage(true);
   tray = new Tray(process.platform === 'linux' ? image.resize({ width: 18, height: 18 }) : image);
-  tray.setToolTip('OpenGhost');
+  tray.setToolTip('Scoria');
   tray.on('click', () => host.showMain());
  }
  tray.setContextMenu(trayMenu());
