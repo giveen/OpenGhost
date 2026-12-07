@@ -32,6 +32,21 @@ async function main() {
  fs.mkdirSync(binDir, { recursive: true });
 
  const server = http.createServer((req, res) => {
+  if (req.url === '/v1/status') {
+   res.writeHead(200, { 'Content-Type': 'application/json' });
+   res.end(JSON.stringify({ service: 'basalt', loaded: true, models: [{ id: 'Qwen4-35B-A3B', status: { value: 'loaded' } }] }));
+   return;
+  }
+  if (req.url === '/v1/load' || req.url === '/v1/unload' || req.url === '/v1/vram') {
+   res.writeHead(200, { 'Content-Type': 'application/json' });
+   res.end(JSON.stringify({ status: req.url.endsWith('unload') ? 'unloaded' : 'ok' }));
+   return;
+  }
+  if (req.url === '/tokenize') {
+   res.writeHead(200, { 'Content-Type': 'application/json' });
+   res.end(JSON.stringify({ tokens: [1, 2, 3, 4, 5] }));
+   return;
+  }
   if (req.url?.startsWith('/metrics')) {
    res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4' });
    res.end([
@@ -117,6 +132,18 @@ async function main() {
   assert.ok(Math.abs(met.metrics.ttftAvgMs - 60) < 0.01);
   assert.strictEqual(parsePrometheus('basalt_requests_running 3\n').running, 3);
   ok('metrics fetches and parses Basalt Prometheus exposition');
+
+  const stSrv = await mgr.serverStatus(`http://127.0.0.1:${port}`);
+  assert.strictEqual(stSrv.ok, true);
+  assert.strictEqual(stSrv.data.models[0].status.value, 'loaded');
+  const tok = await mgr.tokenize(`http://127.0.0.1:${port}`, 'hello world');
+  assert.strictEqual(tok.ok, true);
+  assert.strictEqual(tok.count, 5);
+  const unld = await mgr.unloadModel(`http://127.0.0.1:${port}`, 'Qwen4-35B-A3B');
+  assert.strictEqual(unld.ok, true);
+  const vram = await mgr.setVram(`http://127.0.0.1:${port}`, 1024);
+  assert.strictEqual(vram.ok, true);
+  ok('serverStatus, tokenize, unloadModel, and setVram work');
 
   const st3 = await mgr.stop();
   assert.strictEqual(st3.state, 'stopped');

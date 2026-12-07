@@ -365,6 +365,11 @@ ipcMain.handle('basalt:pick-config', (event, dir) => fromApp(event) ? Basalt.pic
 ipcMain.handle('basalt:launch', (event, opts) => fromApp(event) ? Basalt.launch(opts) : null);
 ipcMain.handle('basalt:stop', event => fromApp(event) ? Basalt.stop() : null);
 ipcMain.handle('basalt:metrics', (event, address) => fromApp(event) ? Basalt.metrics(address) : null);
+ipcMain.handle('basalt:server-status', (event, address) => fromApp(event) ? Basalt.serverStatus(address) : null);
+ipcMain.handle('basalt:load-model', (event, address, model) => fromApp(event) ? Basalt.loadModel(address, model) : null);
+ipcMain.handle('basalt:unload-model', (event, address, model) => fromApp(event) ? Basalt.unloadModel(address, model) : null);
+ipcMain.handle('basalt:set-vram', (event, address, reserveMib) => fromApp(event) ? Basalt.setVram(address, reserveMib) : null);
+ipcMain.handle('basalt:tokenize', (event, address, content) => fromApp(event) ? Basalt.tokenize(address, content) : null);
 LLM.register(fromApp);
 Keys.register(fromApp);
 Size.setup(fromApp);

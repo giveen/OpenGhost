@@ -217,7 +217,21 @@ class Chat {
  }
 
  async baseOf(conv) {
-  conv.base = this.countBase(conv, (await this.system(conv)).map(content => ({ role: 'system', content })));
+  const system = (await this.system(conv)).map(content => ({ role: 'system', content }));
+  conv.base = this.countBase(conv, system);
+  const cfg = this.config(conv);
+  if (cfg.provider === 'basalt' && window.openghost?.basalt?.tokenize) {
+   const addr = this.settings.keys?.basalt || '';
+   if (addr) {
+    const text = [...system, ...this.notes(conv, [])].map(m => m.content).filter(Boolean).join('\n\n');
+    const tok = await window.openghost.basalt.tokenize(addr, text).catch(() => null);
+    if (tok?.ok && Number.isFinite(tok.count)) {
+     const tools = this.activeTools(conv);
+     const toolTokens = Math.ceil(JSON.stringify(tools || []).length / CONTEXT.chars);
+     conv.base = tok.count + toolTokens + UserContext.pictures().length * CONTEXT.image;
+    }
+   }
+  }
   return conv.base;
  }
 

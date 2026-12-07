@@ -246,7 +246,7 @@ function kindOf(root) {
 }
 
 // A list that keeps the shape of OpenAI's may add a model's window under one of these names.
-const windowOf = item => number(item.context_length ?? item.context_window ?? item.max_context_length ?? item.max_model_len);
+const windowOf = item => number(item.context_length ?? item.context_window ?? item.max_context_length ?? item.max_model_len ?? item.meta?.n_ctx);
 
 // `at`: the server the model lives on. What a model turned down is remembered for that server alone.
 const described = (provider, at, { id, name = id, context = 0, limit = 0, vision, tools, think }) => ({
@@ -304,10 +304,10 @@ async function models(request) {
    // llama.cpp's own list tells what a model was trained for (`meta.n_ctx_train`), which is its limit, not its window.
    context: told.context || windowOf(model),
    // A service's own number is the most its model takes.
-   limit: told.limit || number(model.meta?.n_ctx_train) || (provider === 'custom' ? windowOf(model) : 0),
-   vision: told.vision,
+   limit: told.limit || number(model.meta?.n_ctx_train) || (provider === 'custom' || provider === 'basalt' ? windowOf(model) : 0),
+   vision: told.vision ?? (Array.isArray(model.architecture?.input_modalities) ? model.architecture.input_modalities.includes('image') : undefined),
    tools: told.tools,
-   think: told.think,
+   think: told.think || (provider === 'basalt' ? { efforts: ['none', 'auto', 'low', 'medium', 'high'], defaultEffort: 'auto', thinking: 'levels' } : undefined),
   });
  });
 }
@@ -506,7 +506,12 @@ async function stream(request, { signal, onEvent = () => {} } = {}) {
  const level = request.thinking !== 'levels' || !request.effort || request.effort === 'auto' ? '' : kind === 'lmstudio' && request.effort === 'none' ? 'off' : request.effort;
  const { response, stale } = await asking(request, where.id, async asked => {
   try {
-   return await reach(where, '/chat/completions', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(build({ ...request, vision: asked.pictures }, { tools: asked.tools, effort: asked.thinking ? level : '' })) }, patient);
+   const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+   if (request.provider === 'basalt' && request.session) {
+    headers['x-session-id'] = String(request.session);
+    headers['x-session-conversations'] = '1';
+   }
+   return await reach(where, '/chat/completions', { method: 'POST', signal, headers, body: JSON.stringify(build({ ...request, vision: asked.pictures }, { tools: asked.tools, effort: asked.thinking ? level : '' })) }, patient);
   } catch (cause) {
    if (cause.name === 'AbortError') throw cause;
    throw error('network', 0, 'network');

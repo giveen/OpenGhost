@@ -255,6 +255,11 @@ contextBridge.exposeInMainWorld('openghost', {
   launch: opts => ipcRenderer.invoke('basalt:launch', opts),
   stop: () => ipcRenderer.invoke('basalt:stop'),
   metrics: address => ipcRenderer.invoke('basalt:metrics', address),
+  serverStatus: address => ipcRenderer.invoke('basalt:server-status', address),
+  loadModel: (address, model) => ipcRenderer.invoke('basalt:load-model', address, model),
+  unloadModel: (address, model) => ipcRenderer.invoke('basalt:unload-model', address, model),
+  setVram: (address, reserveMib) => ipcRenderer.invoke('basalt:set-vram', address, reserveMib),
+  tokenize: (address, content) => ipcRenderer.invoke('basalt:tokenize', address, content),
   onChange: callback => ipcRenderer.on('basalt:changed', (event, status) => callback(status)),
  },
 });

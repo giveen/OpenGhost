@@ -267,6 +267,55 @@ class BasaltManager {
   }
  }
 
+ async requestJson(address, route, { method = 'GET', body, timeoutMs = 5000 } = {}) {
+  const target = String(address || this.address || '').trim().replace(/\/+$/, '');
+  if (!target) return { ok: false, error: 'no-address' };
+  const fetcher = typeof net?.fetch === 'function' ? net.fetch.bind(net) : fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+   const init = { method, headers: { Accept: 'application/json' }, signal: controller.signal };
+   if (body !== undefined) {
+    init.headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+   }
+   const res = await fetcher(`${target}${route}`, init);
+   const data = await res.json().catch(() => null);
+   if (!res.ok) return { ok: false, status: res.status, error: data?.error?.message || `HTTP ${res.status}`, data };
+   return { ok: true, address: target, data };
+  } catch (err) {
+   return { ok: false, address: target, error: err?.message || 'unreachable' };
+  } finally {
+   clearTimeout(timer);
+  }
+ }
+
+ async serverStatus(address) {
+  return this.requestJson(address, '/v1/status', { timeoutMs: 3000 });
+ }
+
+ async loadModel(address, model) {
+  const body = model ? { model } : {};
+  return this.requestJson(address, '/v1/load', { method: 'POST', body, timeoutMs: 120000 });
+ }
+
+ async unloadModel(address, model) {
+  const body = model ? { model } : {};
+  return this.requestJson(address, '/v1/unload', { method: 'POST', body, timeoutMs: 15000 });
+ }
+
+ async setVram(address, reserveMib) {
+  const value = reserveMib === null || reserveMib === '' ? null : Math.max(0, Math.round(Number(reserveMib)));
+  if (value !== null && !Number.isFinite(value)) return { ok: false, error: 'invalid-vram' };
+  return this.requestJson(address, '/v1/vram', { method: 'POST', body: { reserve_mib: value }, timeoutMs: 10000 });
+ }
+
+ async tokenize(address, content) {
+  const res = await this.requestJson(address, '/tokenize', { method: 'POST', body: { content: String(content || '') }, timeoutMs: 3000 });
+  if (!res.ok || !Array.isArray(res.data?.tokens)) return { ok: false, error: res.error || 'tokenize-failed' };
+  return { ok: true, count: res.data.tokens.length };
+ }
+
  async launch({ dir, config } = {}) {
   if (dir !== undefined) this.dir = String(dir || '').trim();
   if (config !== undefined) this.config = String(config || '').trim();

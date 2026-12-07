@@ -221,6 +221,21 @@ function basaltRows() {
      </div>
     </div>
    </div>
+  </div>
+  <div class="settings-row basalt-control-row" hidden>
+   <div class="settings-text">
+    <span class="settings-label">${t('modelsCtrl')}</span>
+    <p class="settings-hint">${t('modelsCtrl.hint')}</p>
+   </div>
+   <div class="settings-control">
+    <div class="basalt-models-list"></div>
+    <div class="basalt-inline basalt-vram-row">
+     <label class="settings-hint" for="settings-basalt-vram">${t('vram')}</label>
+     <input id="settings-basalt-vram" class="settings-key settings-field basalt-vram-input" type="number" min="0" step="256" placeholder="auto">
+     <button type="button" class="settings-button basalt-vram-apply">${t('vram.apply')}</button>
+    </div>
+    <p class="settings-hint basalt-vram-status"></p>
+   </div>
   </div>`;
 }
 
@@ -925,6 +940,11 @@ class Settings {
   const telStatus = sec.querySelector('.basalt-telemetry-status');
   const telGrid = sec.querySelector('.basalt-telemetry-grid');
   const telRefresh = sec.querySelector('.basalt-telemetry-refresh');
+  const ctrlRow = sec.querySelector('.basalt-control-row');
+  const modelsList = sec.querySelector('.basalt-models-list');
+  const vramInput = sec.querySelector('.basalt-vram-input');
+  const vramApply = sec.querySelector('.basalt-vram-apply');
+  const vramStatus = sec.querySelector('.basalt-vram-status');
   const metricEl = key => sec.querySelector(`[data-metric="${key}"]`);
   const fmtNum = (n, digits = 0) => (n == null || !Number.isFinite(n)) ? '—'
    : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M`
@@ -989,19 +1009,66 @@ class Settings {
    metricEl('ram-sub').textContent = m.ramTotalBytes > 0 ? `${ramPct.toFixed(0)}% used` : '';
   };
 
+  const paintServerModels = (addr, statusRes) => {
+   if (!ctrlRow || !modelsList) return;
+   const list = statusRes?.ok && Array.isArray(statusRes.data?.models) ? statusRes.data.models : [];
+   ctrlRow.hidden = !list.length;
+   if (!list.length) return;
+   modelsList.replaceChildren(...list.map(item => {
+    const state = item.status?.value || 'unloaded';
+    const row = document.createElement('div');
+    row.className = 'basalt-model-row';
+    const name = document.createElement('span');
+    name.className = 'basalt-model-name';
+    name.textContent = item.id;
+    const tag = document.createElement('span');
+    tag.className = 'basalt-model-state';
+    tag.dataset.state = state;
+    tag.textContent = state;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'settings-button basalt-model-btn';
+    const loaded = state === 'loaded' || state === 'loading';
+    btn.textContent = I18n.t(loaded ? 'settings.basalt.unload' : 'settings.basalt.load');
+    btn.disabled = state === 'loading';
+    btn.addEventListener('click', async () => {
+     btn.disabled = true;
+     const res = loaded ? await api.unloadModel?.(addr, item.id) : await api.loadModel?.(addr, item.id);
+     if (!res?.ok && vramStatus) vramStatus.textContent = res?.error || '';
+     else if (vramStatus) vramStatus.textContent = '';
+     pollMetrics();
+    });
+    row.append(name, tag, btn);
+    return row;
+   }));
+  };
+
   const pollMetrics = async () => {
    if (telInFlight || !api.metrics) return;
    const addr = this.inputs.basalt?.value?.trim();
-   if (!addr) { paintMetrics(null); return; }
+   if (!addr) { paintMetrics(null); if (ctrlRow) ctrlRow.hidden = true; return; }
    telInFlight = true;
    try {
-    paintMetrics(await api.metrics(addr));
+    const [met, st] = await Promise.all([api.metrics(addr), api.serverStatus?.(addr).catch(() => null)]);
+    paintMetrics(met);
+    paintServerModels(addr, st);
    } catch {
     paintMetrics(null);
    } finally {
     telInFlight = false;
    }
   };
+
+  vramApply?.addEventListener('click', async () => {
+   const addr = this.inputs.basalt?.value?.trim();
+   if (!addr || !api.setVram) return;
+   vramApply.disabled = true;
+   const raw = vramInput?.value?.trim();
+   const res = await api.setVram(addr, raw === '' ? null : Number(raw)).catch(() => null);
+   vramApply.disabled = false;
+   if (vramStatus) vramStatus.textContent = res?.ok ? `${res.data?.status || 'ok'}` : (res?.error || '');
+   pollMetrics();
+  });
 
   const syncTelemetryPolling = active => {
    clearInterval(telTimer);
