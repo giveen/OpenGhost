@@ -63,6 +63,7 @@ function exePath(dir) {
   path.join(dir, 'build', 'bin', BINARY),
   path.join(dir, BINARY),
  ];
+ if (WINDOWS) candidates.push(path.join(dir, 'bin', 'basalt.cmd'), path.join(dir, 'basalt.cmd'));
  return candidates.find(p => fs.existsSync(p)) || '';
 }
 
@@ -347,6 +348,7 @@ class BasaltManager {
     cwd: this.dir,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
+    shell: WINDOWS && /\.cmd$/i.test(info.binary),
     detached: !WINDOWS,
    });
   } catch (err) {

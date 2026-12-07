@@ -60,6 +60,7 @@
       "brands/**/*",
       "sounds/**/*",
       "whats-new/**/*",
+      "LICENSE",
       "package.json"
     ],
     "asar": true,
