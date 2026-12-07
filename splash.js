@@ -256,6 +256,38 @@ async function play() {
  const fly = splash.querySelector('.splash-fly'), box = splash.querySelector('.splash-ghost');
  const word = splash.querySelector('.splash-word'), ghost = splash.querySelector('.splash-scoria') || splash.querySelector('ghost-thinking');
  if (ghost?.tagName === 'GHOST-THINKING') await customElements.whenDefined('ghost-thinking');
+ // Procedural volcanic formation: basalt columns erupt from the crust, then magma and scoria sparks surge.
+ if (ghost?.classList?.contains('splash-scoria') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const EASE_ERUPT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const cols = [
+   ['.scoria-col-5', 140, 640],
+   ['.scoria-col-3', 220, 680],
+   ['.scoria-col-4', 260, 680],
+   ['.scoria-col-1', 330, 660],
+   ['.scoria-col-2', 360, 660],
+  ];
+  for (const [sel, delay, duration] of cols) {
+   ghost.querySelector(sel)?.animate(
+    [{ transform: 'translateY(190px) scaleY(0.25)', opacity: 0 }, { transform: 'translateY(-8px) scaleY(1.03)', opacity: 1, offset: 0.78 }, { transform: 'none', opacity: 1 }],
+    { duration, delay, easing: EASE_ERUPT, fill: 'both' }
+   );
+  }
+  ghost.querySelector('.scoria-flame')?.animate(
+   [{ transform: 'scaleY(0.05) scaleX(0.4)', opacity: 0 }, { transform: 'scaleY(1.16) scaleX(1.06)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
+   { duration: 640, delay: 620, easing: EASE_ERUPT, fill: 'both' }
+  );
+  const sparks = [
+   ['.scoria-spark-1', 740, 0, -24],
+   ['.scoria-spark-2', 820, -28, -16],
+   ['.scoria-spark-3', 880, 26, -14],
+  ];
+  for (const [sel, delay, dx, dy] of sparks) {
+   ghost.querySelector(sel)?.animate(
+    [{ transform: `translate(${-dx * 0.6}px, 160px) scale(0.2)`, opacity: 0 }, { transform: `translate(${dx * 0.3}px, ${dy}px) scale(1.12)`, opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }],
+    { duration: 760, delay, easing: EASE_ERUPT, fill: 'both' }
+   );
+  }
+ }
  // The name, and under it the same name out of focus: soft letters painted once, which the sharp ones fade in over.
  // A blur that changes as it plays would be painted anew on every frame.
  const haze = word.cloneNode(false), text = word.textContent;

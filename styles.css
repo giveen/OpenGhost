@@ -641,13 +641,20 @@ textarea,
   display: block;
 }
 
+.splash-scoria .scoria-col {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
 .splash-scoria .scoria-flame {
-  transform-origin: 512px 460px;
-  animation: scoria-breathe 2.2s ease-in-out infinite;
+  transform-origin: 512px 516px;
+  animation: scoria-breathe 2.2s ease-in-out infinite 1.2s;
 }
 
 .splash-scoria .scoria-spark {
-  animation: scoria-float 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scoria-float 2.6s ease-in-out infinite 1.4s;
 }
 
 @keyframes scoria-breathe {
