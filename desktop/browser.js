@@ -21,10 +21,9 @@ const UPLOAD = { files: 10, each: 100 * 1024 * 1024, total: 200 * 1024 * 1024 };
 const READ_MAX = 4 * 1024 * 1024;
 const WAIT_MAX = 60;
 const ALLOWED = new Set(['clipboard-sanitized-write', 'fullscreen', 'pointerLock']);
-// The browser names itself a plain Chrome on the computer it really runs on. Not on a Mac: there Google refuses a new
-// sign-in to a browser that calls itself Chrome and is not ("This browser or app may not be secure"), and lets in the
-// one that says what it is, so on a Mac the name is left as Electron gives it.
-const PLAIN = process.platform !== 'darwin';
+// Leave the browser's own Electron User-Agent on all platforms: Google refuses a new sign-in to a browser that
+// calls itself Chrome without Chrome's attestation ("This browser or app may not be secure").
+const PLAIN = false;
 const SYSTEM = { win32: 'Windows NT 10.0; Win64; x64', darwin: 'Macintosh; Intel Mac OS X 10_15_7' }[process.platform] || 'X11; Linux x86_64';
 const UA = `Mozilla/5.0 (${SYSTEM}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
 const KEYS = {
@@ -613,7 +612,7 @@ function normalize(value) {
  if (/^[a-zA-Z]:[\\/]/.test(text)) return `file:///${text.replace(/\\/g, '/')}`;
  if (/^(localhost|127\.0\.0\.1|\[::1\]|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/|$)/i.test(text)) return `http://${text}`;
  if (!/\s/.test(text) && /^[^\s/]+\.[a-z]{2,}(:\d+)?(\/|$|\?|#)/i.test(text)) return `https://${text}`;
- return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+ return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
 }
 
 function uniqueFile(dir, name) {

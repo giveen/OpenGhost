@@ -590,7 +590,7 @@ async function main() {
 
  // 19. Prompt instructions untouched (agent-prompt.js unchanged)
  const ap = read('src/agent/agent-prompt.js');
- check('AgentPrompt.chat instructions untouched', ap.includes('You are running inside the OpenGhost desktop app in Chat mode.'));
+ check('AgentPrompt.chat instructions untouched', ap.includes('You are Scoria, running inside the Scoria desktop app in Chat mode.'));
 
  console.log(`\n${passed} checks passed`);
 }
