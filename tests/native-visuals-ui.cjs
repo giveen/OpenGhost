@@ -22,7 +22,7 @@ process.on('uncaughtException', finish); process.on('unhandledRejection', finish
 setTimeout(() => finish(Error('Native visuals UI timeout')), 110000);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const check = (name, pass) => { assert.ok(pass, name); report.checks.push(name); };
-const scripts = ['src/i18n/i18n-ru.js', 'src/i18n/i18n.js', 'src/core/glyphs.js', 'src/core/file-kinds.js', 'src/core/tex.js', 'src/blocks/highlight.js', 'src/blocks/markdown.js', 'src/core/scrollbar.js', 'src/blocks/diagram.js', 'src/blocks/diagram-figures.js', 'src/blocks/diagram-stage.js', 'src/chat/stream-view.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js'];
+const scripts = ['src/i18n/i18n-ru.js', 'src/i18n/i18n.js', 'src/core/glyphs.js', 'src/core/file-kinds.js', 'src/core/tex.js', 'src/blocks/highlight.js', 'src/blocks/markdown.js', 'src/core/scrollbar.js', 'src/blocks/diagram.js', 'src/blocks/diagram-figures.js', 'src/blocks/diagram-editors.js', 'src/blocks/diagram-stage.js', 'src/chat/stream-view.js', 'src/agent/agent-plan.js', 'src/agent/plan-proof.js', 'src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js'];
 const chart = '```mermaid\nxychart-beta\n title Значения из тестовой фикстуры\n x-axis [A, B, C]\n y-axis Значение 0 --> 10\n bar "Измерение" [3, 6, 9]\n```';
 const progress = '## Первые результаты\n\n**Проверены три значения**. График показан до завершения работы.\n\n### Сравнение значений\n\n' + chart;
 const rich = '\n\n> [!NOTE]\n> Данные этого примера заданы тестом, а не получены от модели.\n\n| Этап | Число |\n| --- | --- |\n| A | 3 |\n| B | 6 |\n| C | 9 |\n\n- **Выделение** сохранено\n- *Курсив* и `код` тоже\n';
