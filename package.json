@@ -102,7 +102,7 @@
       "category": "Utility",
       "maintainer": "OpenGhost <support@openghost.app>",
       "syncDesktopName": true,
-      "artifactName": "OpenGhost-${version}-linux.${ext}"
+      "artifactName": "Scoria-${version}-linux.${ext}"
     },
     "deb": {
       "priority": "optional",

@@ -838,7 +838,7 @@ class Settings {
      this.inputs.basalt.value = st.address;
      this.onKeyInput('basalt');
     } else if (running && prevState !== 'running') {
-     this.check('basalt');
+     this.checkKey('basalt');
     }
    }
    prevState = st.state;
