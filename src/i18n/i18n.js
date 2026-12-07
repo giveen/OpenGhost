@@ -314,6 +314,7 @@ const STRINGS = {
   'usage.name.opencode-go': 'OpenCode Go',
   'usage.name.opencode': 'OpenCode',
   'usage.name.copilot': 'GitHub Copilot',
+  'usage.name.basalt': 'Basalt',
   'usage.name.local': 'Local models',
   'usage.name.custom': 'OpenAI-compatible API',
   'usage.window.hours': '{n} hours',

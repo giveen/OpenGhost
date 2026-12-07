@@ -81,6 +81,19 @@ async function main() {
   assert.strictEqual(st3.state, 'stopped');
   assert.strictEqual(st3.running, false);
   ok('stop cleanly terminates the Basalt process');
+
+  const vm = require('node:vm');
+  const uCtx = { window: { ChatStore: { read: async () => null, write: async () => {} } }, console, setTimeout, clearTimeout };
+  uCtx.window.window = uCtx.window;
+  vm.createContext(uCtx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src/ui/usage.js'), 'utf8'), uCtx);
+  const Usage = uCtx.window.Usage;
+  await Usage.ready;
+  Usage.record({ provider: 'basalt', model: 'qwen', name: 'Qwen' }, { prompt_tokens: 120, completion_tokens: 45 });
+  await new Promise(r => setTimeout(r, 10));
+  const day = Usage.daily(1)[0];
+  assert.strictEqual(day.providers.basalt, 165);
+  ok('Usage tracks basalt provider tokens');
  } finally {
   await mgr.shutdown();
   await new Promise(resolve => server.close(resolve));

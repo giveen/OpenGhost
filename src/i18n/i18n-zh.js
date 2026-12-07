@@ -264,6 +264,7 @@
  'usage.name.opencode-go': 'OpenCode Go',
  'usage.name.opencode': 'OpenCode',
  'usage.name.copilot': 'GitHub Copilot',
+ 'usage.name.basalt': 'Basalt',
  'usage.name.local': '本地模型',
  'usage.name.custom': 'OpenAI 兼容 API',
  'usage.window.hours': '{n} 小时',

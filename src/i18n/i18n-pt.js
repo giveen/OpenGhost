@@ -265,6 +265,7 @@ window.I18nMore.pt = {
  'usage.name.opencode-go': 'OpenCode Go',
  'usage.name.opencode': 'OpenCode',
  'usage.name.copilot': 'GitHub Copilot',
+ 'usage.name.basalt': 'Basalt',
  'usage.name.local': 'Modelos locais',
  'usage.name.custom': 'API compatível com OpenAI',
  'usage.window.hours': '{n} horas',
