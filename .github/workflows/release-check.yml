@@ -73,7 +73,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
           mkdir -p "$OUT"
-          xvfb-run -a -s '-screen 0 1440x900x24' bash -c "./app/openghost --no-sandbox --remote-debugging-port=9222 --user-data-dir='$RUNNER_TEMP/profile' > app.log 2>&1 & node .github/checks/app-real.js"
+          xvfb-run -a -s '-screen 0 1440x900x24' bash -c "./app/scoria --no-sandbox --remote-debugging-port=9222 --user-data-dir='$RUNNER_TEMP/profile' > app.log 2>&1 & node .github/checks/app-real.js"
       - name: The servers' own logs
         if: always()
         run: |
@@ -138,7 +138,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
           mkdir -p "$OUT"
-          xvfb-run -a -s '-screen 0 1440x900x24' bash -c "./app/openghost --no-sandbox --remote-debugging-port=9222 --user-data-dir='$RUNNER_TEMP/profile' > app.log 2>&1 & node .github/checks/app-real.js"
+          xvfb-run -a -s '-screen 0 1440x900x24' bash -c "./app/scoria --no-sandbox --remote-debugging-port=9222 --user-data-dir='$RUNNER_TEMP/profile' > app.log 2>&1 & node .github/checks/app-real.js"
           echo "what Ollama runs the model with after the app's chat:"
           curl -s http://127.0.0.1:11434/api/ps
       - name: The servers' own logs

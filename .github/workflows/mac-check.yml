@@ -29,7 +29,7 @@ jobs:
           out="$RUNNER_TEMP/mac-check"
           mkdir -p "$out"
           report="$out/report.txt"
-          built=$(find dist -name 'OpenGhost.app' -type d | head -1)
+          built=$(find dist -name 'Scoria.app' -type d | head -1)
           sw_vers | tee -a "$report"
           uname -m | tee -a "$report"
 
@@ -68,7 +68,7 @@ jobs:
                 press
               done
               cat "$out/probe-$label-$turn.txt" >> "$report" 2>&1 || echo "no answer: the app was still waiting" >> "$report"
-              pkill -f "OpenGhost.app/Contents/MacOS/OpenGhost" 2>/dev/null
+              pkill -f "Scoria.app/Contents/MacOS/Scoria" 2>/dev/null
               sleep 2
             done
             echo "---- what the privacy guard said" >> "$report"
@@ -79,27 +79,27 @@ jobs:
 
           # As it is released today: not signed by the build.
           signature "$built" "as built"
-          tccutil reset All com.openghost.app >> "$report" 2>&1
+          tccutil reset All com.scoria.app >> "$report" 2>&1
           probe "$built" "built"
 
           # The same app, sealed whole with a signature of its own making (ad hoc).
-          signed="$RUNNER_TEMP/signed/OpenGhost.app"
+          signed="$RUNNER_TEMP/signed/Scoria.app"
           mkdir -p "$RUNNER_TEMP/signed"
           ditto "$built" "$signed"
           codesign --force --deep --sign - "$signed" >> "$report" 2>&1
           signature "$signed" "signed ad hoc"
-          tccutil reset All com.openghost.app >> "$report" 2>&1
+          tccutil reset All com.scoria.app >> "$report" 2>&1
           probe "$signed" "signed"
 
           # The app as built, opened the way a user opens it: does it come up?
           open "$built"
           sleep 15
-          osascript -e 'tell application "OpenGhost" to activate' || true
+          osascript -e 'tell application "Scoria" to activate' || true
           sleep 2
           screencapture -x "$out/opened.png"
           echo "==== running" >> "$report"
-          pgrep -fl "OpenGhost.app/Contents/MacOS/OpenGhost" | head -3 >> "$report"
-          pkill -f "OpenGhost.app/Contents/MacOS/OpenGhost" 2>/dev/null
+          pgrep -fl "Scoria.app/Contents/MacOS/Scoria" | head -3 >> "$report"
+          pkill -f "Scoria.app/Contents/MacOS/Scoria" 2>/dev/null
 
           echo "==== usage descriptions" >> "$report"
           plutil -p "$built/Contents/Info.plist" | grep -i -E 'Usage|Identifier' >> "$report"

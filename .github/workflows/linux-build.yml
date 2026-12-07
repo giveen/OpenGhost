@@ -28,7 +28,7 @@ jobs:
           deb_file=$(find dist -maxdepth 1 -name '*.deb' | head -1)
           echo "Found deb package: $deb_file"
           dpkg-deb -I "$deb_file"
-          dpkg-deb -c "$deb_file" | grep -q "opt/OpenGhost/openghost"
+          dpkg-deb -c "$deb_file" | grep -q "opt/Scoria/scoria"
       - name: Verify AppImage
         run: |
           appimage_file=$(find dist -maxdepth 1 -name '*.AppImage' | head -1)
@@ -42,7 +42,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x840x24' bash -c "'$appimage_file' --appimage-extract-and-run --no-sandbox --user-data-dir='$RUNNER_TEMP/profile' & PID=\$!; sleep 10; ps -p \$PID && kill \$PID"
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenGhost-linux-packages
+          name: Scoria-linux-packages
           path: |
             dist/*.AppImage
             dist/*.deb
