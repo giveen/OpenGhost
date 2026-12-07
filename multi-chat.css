@@ -1903,7 +1903,8 @@ html[data-workspace="chat"]:not(.is-quick) .main:not(.is-multi-chat):not(.is-cha
 
 /* ---- Kept passages: a marker over the words, nothing in the words changed ----------------------------------------- */
 
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="basalt"] {
   --multi-keep: rgba(255, 206, 84, 0.3);
   --multi-keep-solid: rgb(255, 212, 102);
 }

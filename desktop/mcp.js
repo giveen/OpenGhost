@@ -326,7 +326,7 @@ class McpManager {
 
   const createClient = () => {
    const client = new Client(
-    { name: 'OpenGhost', version: this.version },
+    { name: 'Scoria', version: this.version },
     { capabilities: { roots: { listChanged: true } } }
    );
    client.setRequestHandler(ListRootsRequestSchema, async () => {

@@ -3,7 +3,7 @@
 
 // Settings → Appearance: the themes as small windows of the app itself, painted with the real theme colors.
 // Picking one spreads the new theme from that window over the whole app.
-const CHOICES = ['light', 'dark', 'system'];
+const CHOICES = ['basalt', 'dark', 'light', 'system'];
 const CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 6.3l2.3 2.3 4.6-4.9"/></svg>';
 
 const escapeHtml = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

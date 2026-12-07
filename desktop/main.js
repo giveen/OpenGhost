@@ -22,6 +22,7 @@ const Update = require('./update');
 const Pictures = require('./pictures');
 const Rules = require('./rules');
 const Mcp = require('./mcp');
+const Basalt = require('./basalt');
 
 const APP_ID = 'com.openghost.app';
 const ROOT = path.join(__dirname, '..');
@@ -38,7 +39,8 @@ const CLEAR = '#00000000';
 // The theme picked in Settings → Appearance. The window is painted before the page loads,
 // so these colors repeat --chat-bg and --titlebar-symbols from styles.css.
 const THEMES = {
- choices: ['system', 'light', 'dark'],
+ choices: ['system', 'light', 'dark', 'basalt'],
+ basalt: { background: '#151A1F', symbols: '#A7B0B8' },
  dark: { background: '#191919', symbols: '#9a9a9a' },
  light: { background: '#ffffff', symbols: '#5c5c5c' },
 };
@@ -66,12 +68,14 @@ function readTheme() {
   const { choice } = JSON.parse(fs.readFileSync(themeFile(), 'utf8'));
   if (THEMES.choices.includes(choice)) return choice;
  } catch {}
- return 'dark';
+ return 'basalt';
 }
 
-// 'system' lets the page and the sites in the built-in browser follow the computer; light and dark hold them to one look.
-nativeTheme.themeSource = readTheme();
-const look = () => THEMES[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
+const nativeSource = choice => choice === 'basalt' ? 'dark' : choice;
+let currentTheme = readTheme();
+// 'system' lets the page and the sites in the built-in browser follow the computer; light, dark and basalt hold them to one look.
+nativeTheme.themeSource = nativeSource(currentTheme);
+const look = () => currentTheme === 'basalt' ? THEMES.basalt : THEMES[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
 // The computer's own languages, most preferred first, for a page that has no language picked yet (i18n.js).
 const languages = () => {
  try { return [`--openghost-languages=${app.getPreferredSystemLanguages().filter(code => /^[\w-]+$/.test(code)).join(',')}`]; } catch { return []; }
@@ -153,7 +157,7 @@ function createWindow(unseen = false) {
   minWidth: 500,
   minHeight: 540,
   show: false,
-  title: 'OpenGhost',
+  title: 'Scoria',
   icon: ICON,
   backgroundColor: look().background,
   ...GLASS,
@@ -312,8 +316,9 @@ ipcMain.handle('app:about', event => fromApp(event) ? {
 
 // Answers whether the app ends up dark: for 'system' only this side knows what the computer uses right now.
 ipcMain.handle('theme:set', (event, choice) => {
- if (fromApp(event) && THEMES.choices.includes(choice) && nativeTheme.themeSource !== choice) {
-  nativeTheme.themeSource = choice;
+ if (fromApp(event) && THEMES.choices.includes(choice) && currentTheme !== choice) {
+  currentTheme = choice;
+  nativeTheme.themeSource = nativeSource(choice);
   fs.promises.writeFile(themeFile(), JSON.stringify({ choice })).catch(() => {});
  }
  return nativeTheme.shouldUseDarkColors;
@@ -352,6 +357,12 @@ ipcMain.handle('mcp:read-resource', (event, serverId, uri) => fromApp(event) ? M
 ipcMain.handle('mcp:get-prompt', (event, serverId, name, args) => fromApp(event) ? Mcp.getPrompt(serverId, name, args) : null);
 ipcMain.handle('mcp:discover', event => fromApp(event) ? Mcp.discover() : []);
 ipcMain.handle('mcp:parse-json', (event, text) => fromApp(event) ? Mcp.parseImportJson(text) : []);
+ipcMain.handle('basalt:status', event => fromApp(event) ? Basalt.status() : null);
+ipcMain.handle('basalt:set', (event, paths) => fromApp(event) ? Basalt.setPaths(paths) : null);
+ipcMain.handle('basalt:pick-dir', event => fromApp(event) ? Basalt.pickDir(BrowserWindow.fromWebContents(event.sender)) : null);
+ipcMain.handle('basalt:pick-config', (event, dir) => fromApp(event) ? Basalt.pickConfig(BrowserWindow.fromWebContents(event.sender), dir) : null);
+ipcMain.handle('basalt:launch', (event, opts) => fromApp(event) ? Basalt.launch(opts) : null);
+ipcMain.handle('basalt:stop', event => fromApp(event) ? Basalt.stop() : null);
 LLM.register(fromApp);
 Keys.register(fromApp);
 Size.setup(fromApp);
@@ -480,6 +491,12 @@ if (process.argv.includes('--create-shortcut')) {
     for (const each of BrowserWindow.getAllWindows()) if (!each.isDestroyed()) each.webContents.send('mcp:changed', snapshot);
    },
   }).catch(() => {});
+  Basalt.setup({
+   store: { read: readStore, write: writeStore },
+   onChanged: status => {
+    for (const each of BrowserWindow.getAllWindows()) if (!each.isDestroyed()) each.webContents.send('basalt:changed', status);
+   },
+  }).catch(() => {});
   Quick.setup({
    fromApp, glass: GLASS, look, external, showMain, zoom: display => Size.zoom(display), icon: ICON, trayIcon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : process.platform === 'darwin' ? 'trayTemplate.png' : 'icon.png'), stay: () => Routines.alive || Calendar.alive,
    preload: path.join(__dirname, 'preload.js'), page: path.join(ROOT, 'index.html'), languages,
@@ -493,6 +510,7 @@ if (process.argv.includes('--create-shortcut')) {
   Tools.cancelAll();
   Proof.cancelAll();
   Mcp.shutdown().catch(() => {});
+  Basalt.shutdown().catch(() => {});
   if (!writes.size) return;
   event.preventDefault();
   Promise.allSettled([...writes.values()]).then(() => app.quit());

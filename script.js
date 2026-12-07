@@ -160,7 +160,7 @@ if (MAIN_WINDOW && window.CalendarStore?.available) {
     if (pill) calendarPage.open({ at: { id: pill.dataset.calendar, key: pill.dataset.key || '' } });
   });
 }
-document.querySelector('.titlebar-name').innerHTML = `${Glyphs.ghost}<span>OpenGhost</span>`;
+document.querySelector('.titlebar-name').innerHTML = `${Glyphs.ghost}<span>Scoria</span>`;
 const modeButton = document.querySelector('.composer-mode');
 const browserToggle = document.querySelector('.browser-toggle');
 let browserPanel = null;

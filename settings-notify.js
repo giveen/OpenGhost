@@ -10,7 +10,7 @@ const ROUND = 4200;
 const MOST = 3;
 const escapeHtml = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GHOST = '<svg viewBox="-1 -1 60 62" aria-hidden="true"><path fill="currentColor" d="M0 29A29 29 0 0 1 58 29L58 57A2.5 2.5 0 0 1 53 57A6 6 0 0 0 41 57A3 3 0 0 1 35 57A6 6 0 0 0 23 57A3 3 0 0 1 17 57A6 6 0 0 0 5 57A2.5 2.5 0 0 1 0 57Z"/><ellipse class="notify-eye" cx="17" cy="29.5" rx="3.8" ry="4.1"/><ellipse class="notify-eye" cx="41" cy="29.5" rx="3.8" ry="4.1"/></svg>';
+const GHOST = '<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="8,54 20,27 28,33 28,54" fill="currentColor" opacity="0.45"/><polygon points="56,54 44,27 36,33 36,54" fill="currentColor" opacity="0.45"/><polygon points="20,54 20,27 26,20 32,26 32,54" fill="currentColor" opacity="0.8"/><polygon points="44,54 44,27 38,20 32,26 32,54" fill="currentColor" opacity="0.7"/><polygon points="32,33 25,22 32,9 39,22" fill="currentColor"/><polygon points="32,2 35,3.8 35,7.2 32,9 29,7.2 29,3.8" fill="currentColor"/></svg>';
 const SPEAKER = '<svg class="notify-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="notify-speaker-a" d="M15.5 9a4 4 0 0 1 0 6"/><path class="notify-speaker-b" d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const SWITCH = '<span class="memory-switch-knob"></span>';
 
@@ -28,7 +28,7 @@ class NotifySettings {
     <p class="settings-hint">${t('settings.notifications.hint')}</p>
     <div class="notify-stage" aria-hidden="true">
      <div class="notify-toast">
-      <div class="notify-toast-from"><i>${GHOST}</i><span>OpenGhost · ${t('settings.notifications.demo.when')}</span></div>
+      <div class="notify-toast-from"><i>${GHOST}</i><span>Scoria · ${t('settings.notifications.demo.when')}</span></div>
       <b>${t('settings.notifications.demo.title')}</b>
       <span class="notify-toast-text">${t('settings.notifications.demo.text')}</span>
      </div>

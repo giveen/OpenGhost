@@ -14,7 +14,7 @@ bridge?.onEvent(data => listeners.get(data.id)?.(data));
 // work: it is not offered at all (settings.js), as the agent's work matters more than the number of models.
 const AGENT = 48000, ROOM = 48000;
 const NEED = Math.ceil((AGENT + ROOM) / 0.9 / 1000) * 1000;
-const NAMES = { deepseek: 'DeepSeek', openai: 'OpenAI', chatgpt: 'ChatGPT', anthropic: 'Anthropic', openrouter: 'OpenRouter', 'opencode-go': 'OpenCode Go', opencode: 'OpenCode', copilot: 'GitHub Copilot', local: 'Local', custom: 'Custom API' };
+const NAMES = { deepseek: 'DeepSeek', openai: 'OpenAI', chatgpt: 'ChatGPT', anthropic: 'Anthropic', openrouter: 'OpenRouter', 'opencode-go': 'OpenCode Go', opencode: 'OpenCode', copilot: 'GitHub Copilot', basalt: 'Basalt', local: 'Local', custom: 'Custom API' };
 
 class ProviderError extends Error {
  constructor(message, status = 0, code = '') {

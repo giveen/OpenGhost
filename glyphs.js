@@ -96,6 +96,6 @@ window.Glyphs = {
  skill: svg('<path class="skill-left" d="M60 45.5c-5.5-4.2-12.5-5.8-21-5.5v34c8.5-.3 15.5 1.3 21 5.5"/><path class="skill-right" d="M60 45.5c5.5-4.2 12.5-5.8 21-5.5v34c-8.5-.3-15.5 1.3-21 5.5"/><path d="M60 45.5v34"/>', 'glyph-skill'),
  // A chat started in the quick window wears a bolt in the list.
  bolt: svg('<path d="M64 36 44 64h15l-3 20 20-28H61z"/>'),
- ghost: `<svg class="glyph glyph-ghost" viewBox="-1 -1 60 62" aria-hidden="true"><path d="${GHOST}" fill="currentColor"/><ellipse cx="17" cy="29.5" rx="3.8" ry="4.1" class="glyph-ghost-eye"/><ellipse cx="41" cy="29.5" rx="3.8" ry="4.1" class="glyph-ghost-eye"/></svg>`,
+ ghost: `<svg class="glyph glyph-ghost" viewBox="0 0 64 64" aria-hidden="true"><polygon points="8,54 20,27 28,33 28,54" fill="currentColor" opacity="0.45"/><polygon points="56,54 44,27 36,33 36,54" fill="currentColor" opacity="0.45"/><polygon points="20,54 20,27 26,20 32,26 32,54" fill="currentColor" opacity="0.8"/><polygon points="44,54 44,27 38,20 32,26 32,54" fill="currentColor" opacity="0.7"/><polygon points="32,33 25,22 32,9 39,22" fill="currentColor"/><polygon points="32,2 35,3.8 35,7.2 32,9 29,7.2 29,3.8" fill="currentColor"/></svg>`,
 };
 })();

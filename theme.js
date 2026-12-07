@@ -3,8 +3,8 @@
 
 // The theme picked in Settings → Appearance: light, dark, or the one the computer uses.
 // It lands on <html> before the first paint, so the app never flashes the other theme while it loads.
-const CHOICES = ['system', 'light', 'dark'];
-const DEFAULT = 'dark';
+const CHOICES = ['system', 'light', 'dark', 'basalt'];
+const DEFAULT = 'basalt';
 const KEY = 'openghost.theme';
 const REVEAL = { duration: 760, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', feather: 0.16 };
 const FADE = 420;

@@ -109,7 +109,7 @@ function page(title, text, { sign = 'ok', button = '' } = {}) {
   a:hover{background:#262626}a:active{transform:scale(.97)}a:focus-visible{outline:2px solid #23a559;outline-offset:3px}
   @keyframes in{from{opacity:0;transform:translateY(10px) scale(.98)}}@keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes draw{to{stroke-dashoffset:0}}
   @media (prefers-reduced-motion:reduce){main,.sign,.sign svg{animation:none}.sign svg{stroke-dashoffset:0}}
- </style><main><div class="brand">${GHOST}<span>OpenGhost</span></div><div class="sign ${sign}">${SIGNS[sign]}</div><h1>${title}</h1><p>${text}</p>${button ? `<a href="/open">${button}</a>` : ''}</main>`;
+ </style><main><div class="brand">${GHOST}<span>Scoria</span></div><div class="sign ${sign}">${SIGNS[sign]}</div><h1>${title}</h1><p>${text}</p>${button ? `<a href="/open">${button}</a>` : ''}</main>`;
 }
 
 // After the answer has come the address stays open a little longer, for the page's button: it brings OpenGhost to the
@@ -129,7 +129,7 @@ function linger() {
  const handle = (request, response) => {
   if (new URL(request.url || '/', `http://localhost:${PORT}`).pathname !== '/open') { response.writeHead(404).end(); return; }
   app.emit('openghost:show');
-  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page('OpenGhost is open', 'You can close this tab.'));
+  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page('Scoria is open', 'You can close this tab.'));
   close();
  };
  // The servers of the sign-in itself are still letting the address go: it is asked for again until it is free.
@@ -173,10 +173,10 @@ async function login() {
    const value = url.searchParams.get('code');
    // The connection is not kept: the address is closed right after the answer and opened anew for the page's button.
    const html = (status, title, text, look) => response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', Connection: 'close' }).end(page(title, text, look));
-   const BACK = { sign: 'bad', button: 'Back to OpenGhost' };
+   const BACK = { sign: 'bad', button: 'Back to Scoria' };
    if (error) { html(400, 'Sign-in failed', error, BACK); current.fail(failure(error)); linger(); return; }
-   if (!value || url.searchParams.get('state') !== state) { html(400, 'Sign-in failed', 'The answer did not match this sign-in. Try again from OpenGhost.', BACK); current.fail(failure('Sign-in did not match, try again')); linger(); return; }
-   html(200, 'You’re signed in', 'Your ChatGPT account is connected. You can close this tab and go back to the app.', { button: 'Open OpenGhost' });
+   if (!value || url.searchParams.get('state') !== state) { html(400, 'Sign-in failed', 'The answer did not match this sign-in. Try again from Scoria.', BACK); current.fail(failure('Sign-in did not match, try again')); linger(); return; }
+   html(200, 'You’re signed in', 'Your ChatGPT account is connected. You can close this tab and go back to the app.', { button: 'Open Scoria' });
    current.done(value);
    linger();
   };

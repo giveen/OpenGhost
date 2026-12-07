@@ -6,7 +6,7 @@
        The page itself calls DeepSeek alone; the other providers are called from the main process. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http: ogpic:; media-src 'self' data: blob:; font-src 'self' data:; connect-src https://api.deepseek.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenGhost</title>
+  <title>Scoria</title>
   <link rel="icon" href="desktop/icon.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="blocks.css">
@@ -173,7 +173,7 @@
       <div class="settings-panel" id="settings-memory" role="tabpanel" data-page="memory" aria-labelledby="settings-page-title" hidden></div>
       <div class="settings-panel rules-panel" id="settings-rules" role="tabpanel" data-page="rules" aria-labelledby="settings-page-title" hidden></div>
       <div class="settings-panel" id="settings-providers" role="tabpanel" data-page="providers" aria-labelledby="settings-page-title" hidden>
-        <p class="settings-lead" data-i18n="settings.lead">Connect the services whose models OpenGhost can use. Keys and sign-ins stay on this computer.</p>
+        <p class="settings-lead" data-i18n="settings.lead">Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.</p>
         <div class="settings-providers"></div>
       </div>
       <div class="settings-panel" id="settings-mcp" role="tabpanel" data-page="mcp" aria-labelledby="settings-page-title" hidden></div>
@@ -186,8 +186,8 @@
 
   <div class="splash" aria-hidden="true">
     <div class="splash-bg"><div class="splash-aura"></div><canvas class="splash-mist"></canvas></div>
-    <div class="splash-fly"><div class="splash-ghost"><div class="splash-ghost-body"><ghost-thinking></ghost-thinking></div></div></div>
-    <div class="splash-word">OpenGhost</div>
+    <div class="splash-fly"><div class="splash-ghost"><div class="splash-ghost-body"><svg class="splash-scoria" viewBox="100 110 824 720" aria-hidden="true"><defs><linearGradient id="sp-magma" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0" stop-color="#B8401A"/><stop offset="0.45" stop-color="#F2662B"/><stop offset="0.82" stop-color="#FFB547"/><stop offset="1" stop-color="#FFF1D6"/></linearGradient></defs><g class="scoria-col scoria-col-1"><polygon points="154,774 274,504 348,546 348,774" fill="#1D242B"/></g><g class="scoria-col scoria-col-2"><polygon points="870,774 750,504 676,546 676,774" fill="#192027"/></g><g class="scoria-col scoria-col-3"><polygon points="274,774 274,504 374,352 444,394 444,774" fill="#2A333C"/><polygon points="374,352 444,394 444,548 348,546" fill="#3A4550"/></g><g class="scoria-col scoria-col-4"><polygon points="750,774 750,504 650,352 580,394 580,774" fill="#222A31"/><polygon points="650,352 580,394 580,548 676,546" fill="#2F3943"/></g><g class="scoria-col scoria-col-5"><polygon points="444,774 444,470 512,516 580,470 580,774" fill="#151A1F"/><polygon points="444,470 512,516 580,470 512,424" fill="#5A2A1E"/></g><g class="scoria-flame"><polygon points="512,516 444,410 512,262 580,410" fill="url(#sp-magma)"/><polygon points="512,482 478,410 512,320 546,410" fill="#FFF1D6" opacity="0.65"/></g><g class="scoria-spark scoria-spark-1"><polygon points="512,158 548,179 548,221 512,242 476,221 476,179" fill="#FFB547"/></g><g class="scoria-spark scoria-spark-2"><polygon points="416,232 436,244 436,268 416,280 396,268 396,244" fill="#FFB547" opacity="0.88"/></g><g class="scoria-spark scoria-spark-3"><polygon points="614,252 630,261 630,280 614,289 598,280 598,261" fill="#FF7A3D" opacity="0.85"/></g></svg></div></div></div>
+    <div class="splash-word">Scoria</div>
   </div>
   <script src="splash-mist.js"></script>
 

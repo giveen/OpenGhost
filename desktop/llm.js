@@ -14,7 +14,7 @@ const Local = require('./local');
 const Prices = require('./prices');
 
 const runs = new Map();
-const ENGINES = { openai: OpenAI, chatgpt: OpenAI, anthropic: Claude, openrouter: OpenRouter, 'opencode-go': OpenCode, opencode: OpenCode, copilot: Copilot, local: Local, custom: Local };
+const ENGINES = { openai: OpenAI, chatgpt: OpenAI, anthropic: Claude, openrouter: OpenRouter, 'opencode-go': OpenCode, opencode: OpenCode, copilot: Copilot, basalt: Local, local: Local, custom: Local };
 const PROVIDERS = new Set(Object.keys(ENGINES));
 
 const engine = provider => ENGINES[provider];

@@ -60,7 +60,7 @@ const G = {
  up: '<svg viewBox="30 30 60 60" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 84V37"/><path d="M41 56 60 37 79 56"/></svg>',
  cross: svg('<path d="M7 7l10 10M17 7L7 17"/>', 2.2),
  grip: svg('<path d="M9 7h.1M15 7h.1M9 12h.1M15 12h.1M9 17h.1M15 17h.1"/>', 3),
- ghost: '<svg viewBox="-1 -1 60 62" aria-hidden="true"><path fill="currentColor" d="M0 29A29 29 0 0 1 58 29L58 57A2.5 2.5 0 0 1 53 57A6 6 0 0 0 41 57A3 3 0 0 1 35 57A6 6 0 0 0 23 57A3 3 0 0 1 17 57A6 6 0 0 0 5 57A2.5 2.5 0 0 1 0 57Z"/><ellipse class="rules-ghost-eye" cx="17" cy="29.5" rx="3.8" ry="4.1"/><ellipse class="rules-ghost-eye" cx="41" cy="29.5" rx="3.8" ry="4.1"/></svg>',
+ ghost: '<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="8,54 20,27 28,33 28,54" fill="currentColor" opacity="0.45"/><polygon points="56,54 44,27 36,33 36,54" fill="currentColor" opacity="0.45"/><polygon points="20,54 20,27 26,20 32,26 32,54" fill="currentColor" opacity="0.8"/><polygon points="44,54 44,27 38,20 32,26 32,54" fill="currentColor" opacity="0.7"/><polygon points="32,33 25,22 32,9 39,22" fill="currentColor"/><polygon points="32,2 35,3.8 35,7.2 32,9 29,7.2 29,3.8" fill="currentColor"/></svg>',
 };
 // Each glyph moved so the box of its ink, stroke and caps included, stands in the middle of its 24 field: measured from
 // the rendered glyphs (harness rules-glyphs-scenario.js), not guessed. The play triangle stays where its eye-centre is.
