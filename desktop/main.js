@@ -364,6 +364,7 @@ ipcMain.handle('basalt:pick-dir', event => fromApp(event) ? Basalt.pickDir(Brows
 ipcMain.handle('basalt:pick-config', (event, dir) => fromApp(event) ? Basalt.pickConfig(BrowserWindow.fromWebContents(event.sender), dir) : null);
 ipcMain.handle('basalt:launch', (event, opts) => fromApp(event) ? Basalt.launch(opts) : null);
 ipcMain.handle('basalt:stop', event => fromApp(event) ? Basalt.stop() : null);
+ipcMain.handle('basalt:metrics', (event, address) => fromApp(event) ? Basalt.metrics(address) : null);
 LLM.register(fromApp);
 Keys.register(fromApp);
 Size.setup(fromApp);

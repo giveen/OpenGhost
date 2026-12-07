@@ -170,7 +170,54 @@ function basaltRows() {
     </div>
     <p class="settings-status" data-provider="basalt" role="status"></p>
    </div>
-  </div>${handRow('basalt', 'models', 'Qwen4-35B-A3B')}${handRow('basalt', 'context', '1048576')}`;
+  </div>${handRow('basalt', 'models', 'Qwen4-35B-A3B')}${handRow('basalt', 'context', '1048576')}
+  <div class="settings-row basalt-telemetry-row">
+   <div class="settings-text">
+    <span class="settings-label">${t('telemetry')}</span>
+    <p class="settings-hint">${t('telemetry.hint')}</p>
+   </div>
+   <div class="settings-control">
+    <div class="basalt-telemetry-bar">
+     <span class="basalt-telemetry-dot" data-state="idle"></span>
+     <span class="basalt-telemetry-status">${t('telemetry.idle')}</span>
+     <button type="button" class="settings-button basalt-telemetry-refresh">${t('telemetry.refresh')}</button>
+    </div>
+    <div class="basalt-telemetry-grid" hidden>
+     <div class="basalt-metric-card">
+      <span class="basalt-metric-label">${t('telemetry.throughput')}</span>
+      <strong class="basalt-metric-value" data-metric="tps">—</strong>
+      <span class="basalt-metric-sub" data-metric="tps-sub"></span>
+     </div>
+     <div class="basalt-metric-card">
+      <span class="basalt-metric-label">${t('telemetry.requests')}</span>
+      <strong class="basalt-metric-value" data-metric="req">—</strong>
+      <span class="basalt-metric-sub" data-metric="req-sub"></span>
+     </div>
+     <div class="basalt-metric-card">
+      <span class="basalt-metric-label">${t('telemetry.cache')}</span>
+      <strong class="basalt-metric-value" data-metric="cache">—</strong>
+      <span class="basalt-metric-sub" data-metric="cache-sub"></span>
+     </div>
+     <div class="basalt-metric-card">
+      <span class="basalt-metric-label">${t('telemetry.tokens')}</span>
+      <strong class="basalt-metric-value" data-metric="tokens">—</strong>
+      <span class="basalt-metric-sub" data-metric="tokens-sub"></span>
+     </div>
+     <div class="basalt-metric-card">
+      <span class="basalt-metric-label">${t('telemetry.gpu')}</span>
+      <strong class="basalt-metric-value" data-metric="gpu">—</strong>
+      <div class="basalt-metric-meter"><span class="basalt-metric-fill" data-metric="gpu-bar"></span></div>
+      <span class="basalt-metric-sub" data-metric="gpu-sub"></span>
+     </div>
+     <div class="basalt-metric-card">
+      <span class="basalt-metric-label">${t('telemetry.ram')}</span>
+      <strong class="basalt-metric-value" data-metric="ram">—</strong>
+      <div class="basalt-metric-meter"><span class="basalt-metric-fill" data-metric="ram-bar"></span></div>
+      <span class="basalt-metric-sub" data-metric="ram-sub"></span>
+     </div>
+    </div>
+   </div>
+  </div>`;
 }
 
 // A service that speaks the OpenAI API: where it lives, the key it asks for if it asks for one, and by hand what it
@@ -864,6 +911,100 @@ class Settings {
   stopBtn.addEventListener('click', () => api.stop().then(paintBasalt).catch(() => {}));
   api.onChange(paintBasalt);
   api.status().then(paintBasalt).catch(() => {});
+
+  const telDot = sec.querySelector('.basalt-telemetry-dot');
+  const telStatus = sec.querySelector('.basalt-telemetry-status');
+  const telGrid = sec.querySelector('.basalt-telemetry-grid');
+  const telRefresh = sec.querySelector('.basalt-telemetry-refresh');
+  const metricEl = key => sec.querySelector(`[data-metric="${key}"]`);
+  const fmtNum = (n, digits = 0) => (n == null || !Number.isFinite(n)) ? '—'
+   : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M`
+   : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K`
+   : n.toFixed(digits);
+  const fmtBytes = b => (b == null || !Number.isFinite(b) || b <= 0) ? '—'
+   : b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB`
+   : `${(b / 1024 ** 2).toFixed(0)} MB`;
+  let telTimer = null;
+  let telInFlight = false;
+
+  const paintMetrics = res => {
+   if (!res || !res.ok || !res.metrics) {
+    telDot.dataset.state = 'idle';
+    telStatus.textContent = this.inputs.basalt?.value?.trim()
+     ? I18n.t('settings.basalt.telemetry.unavailable')
+     : I18n.t('settings.basalt.telemetry.idle');
+    return;
+   }
+   const m = res.metrics;
+   telGrid.hidden = false;
+   telDot.dataset.state = 'live';
+   telStatus.textContent = I18n.t('settings.basalt.telemetry.live', {
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+   });
+
+   metricEl('tps').textContent = m.decodeTps != null ? `${m.decodeTps.toFixed(1)} tok/s` : '—';
+   metricEl('tps-sub').textContent = m.prefillTps != null ? `Prefill ${m.prefillTps.toFixed(0)} tok/s` : '';
+
+   const running = m.running ?? 0, waiting = m.waiting ?? 0;
+   metricEl('req').textContent = `${running} active · ${waiting} queued`;
+   metricEl('req-sub').textContent = m.ttftAvgMs != null ? `Avg TTFT ${m.ttftAvgMs.toFixed(0)} ms` : 'No TTFT samples yet';
+
+   const hitRate = m.promptTokens > 0 && m.prefixHitTokens != null
+    ? `${Math.min(100, (m.prefixHitTokens / m.promptTokens) * 100).toFixed(0)}% hit`
+    : '—';
+   metricEl('cache').textContent = hitRate;
+   const cacheParts = [];
+   if (m.cacheParked != null) cacheParts.push(`${m.cacheParked} parked`);
+   if (m.cacheBytes != null) cacheParts.push(fmtBytes(m.cacheBytes));
+   metricEl('cache-sub').textContent = cacheParts.join(' · ');
+
+   metricEl('tokens').textContent = `${fmtNum(m.promptTokens)} in · ${fmtNum(m.genTokens)} out`;
+   metricEl('tokens-sub').textContent = m.prefixHitTokens != null ? `${fmtNum(m.prefixHitTokens)} cached` : '';
+
+   const gpuPct = m.gpuMemTotalBytes > 0 && m.gpuMemUsedBytes != null
+    ? Math.min(100, (m.gpuMemUsedBytes / m.gpuMemTotalBytes) * 100) : 0;
+   metricEl('gpu').textContent = m.gpuMemTotalBytes > 0
+    ? `${fmtBytes(m.gpuMemUsedBytes)} / ${fmtBytes(m.gpuMemTotalBytes)}` : '—';
+   metricEl('gpu-bar').style.width = `${gpuPct.toFixed(1)}%`;
+   const gpuSub = [];
+   if (m.gpuUtilRatio != null) gpuSub.push(`${(m.gpuUtilRatio * 100).toFixed(0)}% util`);
+   if (m.gpuTempC != null) gpuSub.push(`${m.gpuTempC.toFixed(0)}°C`);
+   if (m.gpuPowerWatts != null) gpuSub.push(`${m.gpuPowerWatts.toFixed(0)} W`);
+   metricEl('gpu-sub').textContent = gpuSub.join(' · ');
+
+   const ramPct = m.ramTotalBytes > 0 && m.ramUsedBytes != null
+    ? Math.min(100, (m.ramUsedBytes / m.ramTotalBytes) * 100) : 0;
+   metricEl('ram').textContent = m.ramTotalBytes > 0
+    ? `${fmtBytes(m.ramUsedBytes)} / ${fmtBytes(m.ramTotalBytes)}` : '—';
+   metricEl('ram-bar').style.width = `${ramPct.toFixed(1)}%`;
+   metricEl('ram-sub').textContent = m.ramTotalBytes > 0 ? `${ramPct.toFixed(0)}% used` : '';
+  };
+
+  const pollMetrics = async () => {
+   if (telInFlight || !api.metrics) return;
+   const addr = this.inputs.basalt?.value?.trim();
+   if (!addr) { paintMetrics(null); return; }
+   telInFlight = true;
+   try {
+    paintMetrics(await api.metrics(addr));
+   } catch {
+    paintMetrics(null);
+   } finally {
+    telInFlight = false;
+   }
+  };
+
+  const syncTelemetryPolling = active => {
+   clearInterval(telTimer);
+   telTimer = null;
+   if (active && api.metrics) {
+    pollMetrics();
+    telTimer = setInterval(pollMetrics, 2500);
+   }
+  };
+
+  this.onBasaltViewChange = syncTelemetryPolling;
+  telRefresh?.addEventListener('click', () => pollMetrics());
  }
 
  // A service opens in the page's place, and the way back leads to the grid. The mark flies between its cell and the
@@ -878,6 +1019,7 @@ class Settings {
   const first = moving ? from.getBoundingClientRect() : null, place = moving ? left.getBoundingClientRect() : null;
   const copy = moving ? left.cloneNode(true) : null;
   this.opened = id;
+  this.onBasaltViewChange?.(id === 'basalt');
   this.grid.hidden = !!id;
   this.back.hidden = !id;
   for (const node of this.list.querySelectorAll('.provider')) node.hidden = node.dataset.provider !== id;

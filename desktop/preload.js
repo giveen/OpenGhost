@@ -254,6 +254,7 @@ contextBridge.exposeInMainWorld('openghost', {
   pickConfig: dir => ipcRenderer.invoke('basalt:pick-config', dir),
   launch: opts => ipcRenderer.invoke('basalt:launch', opts),
   stop: () => ipcRenderer.invoke('basalt:stop'),
+  metrics: address => ipcRenderer.invoke('basalt:metrics', address),
   onChange: callback => ipcRenderer.on('basalt:changed', (event, status) => callback(status)),
  },
 });

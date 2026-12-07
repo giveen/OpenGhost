@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { BasaltManager } = require('../desktop/basalt');
+const { BasaltManager, parsePrometheus } = require('../desktop/basalt');
 
 let passed = 0;
 const ok = name => { passed++; console.log(`ok  ${name}`); };
@@ -32,6 +32,32 @@ async function main() {
  fs.mkdirSync(binDir, { recursive: true });
 
  const server = http.createServer((req, res) => {
+  if (req.url?.startsWith('/metrics')) {
+   res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4' });
+   res.end([
+    '# HELP basalt_decode_tokens_per_second Decode speed',
+    '# TYPE basalt_decode_tokens_per_second gauge',
+    'basalt_decode_tokens_per_second 42.5',
+    'basalt_prefill_tokens_per_second 310.2',
+    'basalt_requests_running 1',
+    'basalt_requests_waiting 0',
+    'basalt_prompt_tokens_total 2000',
+    'basalt_generation_tokens_total 500',
+    'basalt_prefix_cache_hit_tokens_total 1500',
+    'basalt_conversation_cache_parked 2',
+    'basalt_conversation_cache_bytes 104857600',
+    'basalt_gpu_memory_used_bytes{device="0"} 17179869184',
+    'basalt_gpu_memory_total_bytes{device="0"} 25769803776',
+    'basalt_gpu_utilization_ratio{device="0"} 0.85',
+    'basalt_gpu_temperature_celsius{device="0"} 68',
+    'basalt_gpu_power_watts{device="0"} 240',
+    'basalt_ram_used_bytes 34359738368',
+    'basalt_ram_total_bytes 68719476736',
+    'basalt_time_to_first_token_seconds_sum 0.24',
+    'basalt_time_to_first_token_seconds_count 4',
+   ].join('\n'));
+   return;
+  }
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ data: [{ id: 'Qwen4-35B-A3B' }] }));
  });
@@ -76,6 +102,21 @@ async function main() {
   assert.strictEqual(st2.state, 'running');
   assert.strictEqual(st2.running, true);
   ok('launch spawns basalt serve --config and transitions to running');
+
+  mgr.fetchText = async url => {
+   const res = await fetch(url);
+   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+   return await res.text();
+  };
+  const met = await mgr.metrics(`http://127.0.0.1:${port}`);
+  assert.strictEqual(met.ok, true);
+  assert.strictEqual(met.metrics.decodeTps, 42.5);
+  assert.strictEqual(met.metrics.prefillTps, 310.2);
+  assert.strictEqual(met.metrics.prefixHitTokens, 1500);
+  assert.strictEqual(met.metrics.gpuUtilRatio, 0.85);
+  assert.ok(Math.abs(met.metrics.ttftAvgMs - 60) < 0.01);
+  assert.strictEqual(parsePrometheus('basalt_requests_running 3\n').running, 3);
+  ok('metrics fetches and parses Basalt Prometheus exposition');
 
   const st3 = await mgr.stop();
   assert.strictEqual(st3.state, 'stopped');

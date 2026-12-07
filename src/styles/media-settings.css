@@ -3461,6 +3461,93 @@
   color: rgb(var(--danger-rgb));
 }
 
+.basalt-telemetry-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.basalt-telemetry-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-tertiary);
+  flex-shrink: 0;
+}
+
+.basalt-telemetry-dot[data-state="live"] {
+  background: rgb(var(--success-rgb));
+  box-shadow: 0 0 0 3px rgba(var(--success-rgb), 0.16);
+}
+
+.basalt-telemetry-status {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--fg-secondary);
+}
+
+.basalt-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.basalt-metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(var(--ink-rgb), 0.035);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  min-width: 0;
+}
+
+.basalt-metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fg-tertiary);
+}
+
+.basalt-metric-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.basalt-metric-sub {
+  font-size: 11.5px;
+  color: var(--fg-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.basalt-metric-meter {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(var(--ink-rgb), 0.09);
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+.basalt-metric-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: #F2662B;
+  transition: width 0.25s ease;
+}
+
 .theme-option {
   display: flex;
   flex-direction: column;

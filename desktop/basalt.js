@@ -13,6 +13,49 @@ const MAX_LOGS = 40;
 const READY_TIMEOUT_MS = 90000;
 const POLL_MS = 400;
 
+function parsePrometheus(text) {
+ const raw = new Map();
+ const maxMap = new Map();
+ const lines = String(text || '').split(/\r?\n/);
+ let sampleCount = 0;
+ for (const line of lines) {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith('#')) continue;
+  const match = trimmed.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{([^}]*)\})?\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|NaN|[+-]?Inf)(?:\s+\S+)?$/);
+  if (!match) continue;
+  const [, name, , valStr] = match;
+  const val = Number(valStr);
+  if (!Number.isFinite(val)) continue;
+  sampleCount++;
+  raw.set(name, (raw.get(name) || 0) + val);
+  maxMap.set(name, Math.max(maxMap.has(name) ? maxMap.get(name) : -Infinity, val));
+ }
+ const get = (name, fallback = null) => (raw.has(name) ? raw.get(name) : fallback);
+ const getMax = (name, fallback = null) => (maxMap.has(name) ? maxMap.get(name) : fallback);
+ const ttftCount = get('basalt_time_to_first_token_seconds_count', 0);
+ const ttftSum = get('basalt_time_to_first_token_seconds_sum', 0);
+ return {
+  sampleCount,
+  decodeTps: get('basalt_decode_tokens_per_second'),
+  prefillTps: get('basalt_prefill_tokens_per_second'),
+  running: get('basalt_requests_running'),
+  waiting: get('basalt_requests_waiting'),
+  promptTokens: get('basalt_prompt_tokens_total'),
+  genTokens: get('basalt_generation_tokens_total'),
+  prefixHitTokens: get('basalt_prefix_cache_hit_tokens_total'),
+  cacheParked: get('basalt_conversation_cache_parked'),
+  cacheBytes: get('basalt_conversation_cache_bytes'),
+  gpuMemUsedBytes: get('basalt_gpu_memory_used_bytes'),
+  gpuMemTotalBytes: get('basalt_gpu_memory_total_bytes'),
+  gpuUtilRatio: getMax('basalt_gpu_utilization_ratio'),
+  gpuTempC: getMax('basalt_gpu_temperature_celsius'),
+  gpuPowerWatts: get('basalt_gpu_power_watts'),
+  ramUsedBytes: get('basalt_ram_used_bytes'),
+  ramTotalBytes: get('basalt_ram_total_bytes'),
+  ttftAvgMs: ttftCount > 0 ? (ttftSum / ttftCount) * 1000 : null,
+ };
+}
+
 function exePath(dir) {
  if (!dir) return '';
  const candidates = [
@@ -195,6 +238,35 @@ class BasaltManager {
   }
  }
 
+ async fetchText(url) {
+  const fetcher = typeof net?.fetch === 'function' ? net.fetch.bind(net) : fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+   const res = await fetcher(url, {
+    method: 'GET',
+    headers: { Accept: 'text/plain; version=0.0.4, text/plain' },
+    signal: controller.signal,
+   });
+   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+   return await res.text();
+  } finally {
+   clearTimeout(timer);
+  }
+ }
+
+ async metrics(address) {
+  const target = String(address || this.address || '').trim().replace(/\/+$/, '');
+  if (!target) return { ok: false, error: 'no-address' };
+  try {
+   const text = await this.fetchText(`${target}/metrics?format=prometheus`);
+   const metrics = parsePrometheus(text);
+   return { ok: true, address: target, metrics };
+  } catch (err) {
+   return { ok: false, address: target, error: err?.message || 'unreachable' };
+  }
+ }
+
  async launch({ dir, config } = {}) {
   if (dir !== undefined) this.dir = String(dir || '').trim();
   if (config !== undefined) this.config = String(config || '').trim();
@@ -324,3 +396,4 @@ module.exports = new BasaltManager();
 module.exports.BasaltManager = BasaltManager;
 module.exports.scanConfigs = scanConfigs;
 module.exports.readConfigMeta = readConfigMeta;
+module.exports.parsePrometheus = parsePrometheus;
