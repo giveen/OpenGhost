@@ -621,6 +621,7 @@ const STRINGS = {
   'settings.appearance': 'Appearance',
   'settings.appearance.lead': 'Pick a theme. System follows your computer and switches along with it.',
   'settings.theme': 'Theme',
+  'settings.theme.basalt': 'Basalt',
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',
   'settings.theme.system': 'System',

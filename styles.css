@@ -255,6 +255,126 @@
   --s7: 7, 120, 47;
 }
 
+/* Basalt theme: volcanic slate surfaces (#0E1114..#2A333C) paired with warm Ember accents (#FF7A3D)
+   and mineral semantics from jesdga95/basalt. */
+[data-theme="basalt"] {
+  color-scheme: dark;
+
+  --app-bg: rgb(14, 17, 20);
+  --frame:
+    radial-gradient(58% 72% at 0% 0%, rgba(184, 64, 26, 0.22), rgba(184, 64, 26, 0.1) 38%, rgba(184, 64, 26, 0.03) 68%, transparent),
+    radial-gradient(52% 64% at 0% 100%, rgba(110, 156, 201, 0.18), rgba(110, 156, 201, 0.08) 38%, rgba(110, 156, 201, 0.02) 68%, transparent),
+    radial-gradient(26% 36% at 6% 50%, rgba(42, 51, 60, 0.26), rgba(42, 51, 60, 0.09) 50%, transparent);
+  --card-lift: 0 18px 48px -18px rgba(0, 0, 0, 0.78);
+  --row-hover-bg: rgba(233, 236, 238, 0.055);
+  --row-active-bg: rgb(42, 51, 60);
+  --row-active-lift: inset 0 0.5px 0 rgba(255, 122, 61, 0.14), 0 1px 2px rgba(0, 0, 0, 0.45);
+  --seal-ink: rgba(233, 236, 238, 0.94);
+  --pass-bg: rgba(233, 236, 238, 0.06);
+  --pass-edge: rgba(233, 236, 238, 0.1);
+  --pass-lift: 0 10px 30px -14px rgba(0, 0, 0, 0.65);
+  --pass-focus-bg: rgba(233, 236, 238, 0.08);
+  --pass-focus-edge: rgba(255, 122, 61, 0.45);
+  --chat-bg: rgb(21, 26, 31);
+  --titlebar-symbols: rgb(167, 176, 184);
+  --splash-night: rgb(14, 17, 20);
+  --splash-mist-deep: rgb(29, 36, 43);
+  --splash-mist-lit: rgb(242, 102, 43);
+  --splash-glow: rgb(255, 122, 61);
+  --splash-core: rgb(255, 241, 214);
+  --splash-mist-alpha: 0.52;
+  --splash-glow-alpha: 0.48;
+  --splash-trail: 0.35;
+  --splash-motes: 1;
+  --splash-shade: 0.55;
+  --splash-aura: rgba(184, 64, 26, 0.32);
+  --splash-glow-rgb: 255, 122, 61;
+
+  --contour-outer: rgba(0, 0, 0, 0.58);
+  --contour-inner: rgb(38, 46, 54);
+
+  --fg-rgb: 233, 236, 238;
+  --fg-primary-opacity: 0.92;
+  --fg-secondary-opacity: 0.65;
+  --fg-tertiary-opacity: 0.38;
+  --fg-quaternary-opacity: 0.12;
+
+  --danger-rgb: 217, 58, 91;
+  --success-rgb: 163, 184, 75;
+  --warn-rgb: 233, 195, 65;
+  --link-rgb: 110, 156, 201;
+  --control-hover-bg: rgb(34, 42, 50);
+  --menu-bg: rgb(29, 36, 43);
+  --popover-bg: rgb(26, 32, 39);
+  --selection-rgb: 110, 156, 201;
+  --backdrop: rgba(8, 10, 12, 0.58);
+  --viewer-veil: rgba(14, 17, 20, 0.84);
+  --viewer-lift: 0 24px 70px rgba(0, 0, 0, 0.52);
+  --shadow: 1;
+  --glow-rgb: 255, 122, 61;
+  --note-pill-bg: rgb(11, 14, 17);
+  --note-pill-lift: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px -6px rgba(0, 0, 0, 0.75);
+
+  --glass-fill: linear-gradient(180deg, rgba(233, 236, 238, 0.08), rgba(233, 236, 238, 0.02) 55%, rgba(233, 236, 238, 0.04));
+  --glass-rim: linear-gradient(155deg, rgba(233, 236, 238, 0.55), rgba(233, 236, 238, 0.12) 32%, rgba(233, 236, 238, 0.04) 62%, rgba(255, 122, 61, 0.28));
+  --glass-shade: inset 0 1px 1px rgba(255, 255, 255, 0.16), inset 0 -1px 2px rgba(0, 0, 0, 0.3);
+  --glass-drop: 0 3px 10px rgba(0, 0, 0, 0.4);
+  --glass-backdrop: blur(0.4px) saturate(1.4) brightness(1.06);
+  --lens-bg: rgba(21, 26, 31, 0.62);
+
+  --veil: blur(5px) brightness(0.76) contrast(0.96);
+  --stage-veil: blur(9px) brightness(0.76) contrast(0.96);
+  --stage-veil-bg: transparent;
+  --stage-ground: rgb(14, 17, 20);
+  --drop-veil-bg: rgba(21, 26, 31, 0.88);
+
+  --composer-bg: rgb(29, 36, 43);
+  --composer-border: rgb(38, 46, 54);
+  --field-bg: var(--composer-bg);
+  --composer-fg-rgb: 167, 176, 184;
+  --composer-accent-rgb: 255, 122, 61;
+  --composer-on-accent-rgb: 14, 17, 20;
+
+  --diff-removed: rgb(244, 146, 165);
+  --diff-added: rgb(186, 212, 108);
+  --well-bg: rgba(8, 10, 12, 0.36);
+  --tip-bg: rgba(29, 36, 43, 0.9);
+  --attachment-note-bg: rgb(42, 51, 60);
+  --attachment-note-hover-bg: rgb(56, 67, 78);
+  --media-bg: rgb(16, 20, 24);
+  --drop-icon-base: rgb(29, 36, 43);
+  --on-danger: rgb(14, 17, 20);
+  --stage-ring: rgba(10, 12, 15, 0.65);
+  --paint-shade-rgb: 0, 0, 0;
+  --browser-glass-bg: rgba(21, 26, 31, 0.84);
+  --browser-toast-bg: rgba(21, 26, 31, 0.9);
+  --browser-pill-hover-bg: rgb(233, 236, 238);
+
+  --stats-rim: rgba(233, 236, 238, 0.035);
+  --stats-rim-edge: rgba(255, 122, 61, 0.14);
+  --stats-card: rgb(21, 26, 31);
+  --stats-card-lift: 0 18px 40px -20px rgba(0, 0, 0, 0.82);
+  --stats-line: rgba(233, 236, 238, 0.1);
+  --stats-wash: rgba(14, 17, 20, 0.5);
+  --stats-1: 255, 122, 61;
+  --stats-2: 255, 181, 71;
+  --stats-3: 110, 156, 201;
+  --stats-4: 163, 184, 75;
+  --stats-neutral: 154, 164, 173;
+
+  --dg-ink: 0.92;
+  --dg-ink-2: 0.66;
+  --dg-ink-3: 0.5;
+  --s0: 126, 137, 147;
+  --s1: 110, 156, 201;
+  --s2: 255, 122, 61;
+  --s3: 163, 184, 75;
+  --s4: 255, 181, 71;
+  --s5: 233, 195, 65;
+  --s6: 217, 58, 91;
+  --s7: 86, 97, 108;
+}
+
 /* Tokens made of the ones above, worked out again wherever a theme starts. */
 :root,
 [data-theme] {
@@ -13334,8 +13454,8 @@ h6.md-h {
 /* Settings → Appearance: each theme as a small window of the app, painted by that theme's own tokens. */
 .theme-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
   margin-top: 22px;
 }
 

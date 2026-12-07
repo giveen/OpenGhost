@@ -38,7 +38,8 @@ const CLEAR = '#00000000';
 // The theme picked in Settings → Appearance. The window is painted before the page loads,
 // so these colors repeat --chat-bg and --titlebar-symbols from styles.css.
 const THEMES = {
- choices: ['system', 'light', 'dark'],
+ choices: ['system', 'light', 'dark', 'basalt'],
+ basalt: { background: '#151A1F', symbols: '#A7B0B8' },
  dark: { background: '#191919', symbols: '#9a9a9a' },
  light: { background: '#ffffff', symbols: '#5c5c5c' },
 };
@@ -66,12 +67,14 @@ function readTheme() {
   const { choice } = JSON.parse(fs.readFileSync(themeFile(), 'utf8'));
   if (THEMES.choices.includes(choice)) return choice;
  } catch {}
- return 'dark';
+ return 'basalt';
 }
 
-// 'system' lets the page and the sites in the built-in browser follow the computer; light and dark hold them to one look.
-nativeTheme.themeSource = readTheme();
-const look = () => THEMES[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
+const nativeSource = choice => choice === 'basalt' ? 'dark' : choice;
+let currentTheme = readTheme();
+// 'system' lets the page and the sites in the built-in browser follow the computer; light, dark and basalt hold them to one look.
+nativeTheme.themeSource = nativeSource(currentTheme);
+const look = () => currentTheme === 'basalt' ? THEMES.basalt : THEMES[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
 // The computer's own languages, most preferred first, for a page that has no language picked yet (i18n.js).
 const languages = () => {
  try { return [`--openghost-languages=${app.getPreferredSystemLanguages().filter(code => /^[\w-]+$/.test(code)).join(',')}`]; } catch { return []; }
@@ -312,8 +315,9 @@ ipcMain.handle('app:about', event => fromApp(event) ? {
 
 // Answers whether the app ends up dark: for 'system' only this side knows what the computer uses right now.
 ipcMain.handle('theme:set', (event, choice) => {
- if (fromApp(event) && THEMES.choices.includes(choice) && nativeTheme.themeSource !== choice) {
-  nativeTheme.themeSource = choice;
+ if (fromApp(event) && THEMES.choices.includes(choice) && currentTheme !== choice) {
+  currentTheme = choice;
+  nativeTheme.themeSource = nativeSource(choice);
   fs.promises.writeFile(themeFile(), JSON.stringify({ choice })).catch(() => {});
  }
  return nativeTheme.shouldUseDarkColors;
