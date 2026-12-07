@@ -13459,6 +13459,42 @@ h6.md-h {
   margin-top: 22px;
 }
 
+.basalt-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.basalt-inline .settings-key {
+  flex: 1;
+  min-width: 0;
+}
+
+.basalt-config-path {
+  margin-top: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.basalt-state-badge {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-secondary);
+}
+
+.basalt-state-badge[data-state="running"] {
+  color: rgb(var(--success-rgb));
+}
+
+.basalt-state-badge[data-state="starting"] {
+  color: rgb(var(--composer-accent-rgb));
+}
+
+.basalt-state-badge[data-state="error"] {
+  color: rgb(var(--danger-rgb));
+}
+
 .theme-option {
   display: flex;
   flex-direction: column;

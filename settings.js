@@ -2,9 +2,9 @@
 'use strict';
 
 const STORAGE = { effort: 'deepseek.effort', mode: 'openghost.mode', model: 'openghost.model', catalog: 'openghost.catalog', copilot: 'copilot.enabled' };
-const KEYS = { openai: 'openai.apiKey', anthropic: 'anthropic.apiKey', deepseek: 'deepseek.apiKey', openrouter: 'openrouter.apiKey', 'opencode-go': 'opencode-go.apiKey', opencode: 'opencode.apiKey', copilot: 'copilot.token', local: 'local.address', custom: 'custom.apiKey' };
+const KEYS = { openai: 'openai.apiKey', anthropic: 'anthropic.apiKey', deepseek: 'deepseek.apiKey', openrouter: 'openrouter.apiKey', 'opencode-go': 'opencode-go.apiKey', opencode: 'opencode.apiKey', copilot: 'copilot.token', basalt: 'basalt.address', local: 'local.address', custom: 'custom.apiKey' };
 // The order providers appear in, in the settings and in the model picker.
-const ORDER = ['chatgpt', 'openai', 'anthropic', 'deepseek', 'openrouter', 'opencode-go', 'opencode', 'copilot', 'local', 'custom'];
+const ORDER = ['chatgpt', 'openai', 'anthropic', 'deepseek', 'openrouter', 'opencode-go', 'opencode', 'copilot', 'basalt', 'local', 'custom'];
 // The provider the app starts with: the settings ask for its key when nothing is connected, and new chats take its first
 // model until the user picks another.
 const FIRST_PROVIDER = 'deepseek';
@@ -27,6 +27,7 @@ const LINKS = {
 const HAND = {
  openai: { models: 'openai.models' },
  anthropic: { models: 'anthropic.models' },
+ basalt: { models: 'basalt.models', context: 'basalt.context' },
  local: { models: 'local.models', context: 'local.context' },
  custom: { models: 'custom.models', context: 'custom.context', address: 'custom.address' },
 };
@@ -34,7 +35,7 @@ const HAND = {
 // when neither the server nor the user says.
 const LOCAL = { window: 32768, presets: [['Ollama', 'http://localhost:11434'], ['LM Studio', 'http://localhost:1234']] };
 // The providers reached by an address the user gives.
-const SERVED = new Set(['local', 'custom']);
+const SERVED = new Set(['basalt', 'local', 'custom']);
 const PLACEHOLDERS = { anthropic: 'sk-ant-…', openrouter: 'sk-or-…', 'opencode-go': 'oc_sk_…', opencode: 'oc_sk_…', copilot: 'github_pat_…' };
 // The services of the Providers page as its grid shows them: the section each opens, its mark (provider-marks.js, or a
 // glyph of the app's own where no brand has one), the colour of a mark that has one, a tag where two share a mark, and
@@ -47,6 +48,7 @@ const SERVICES = [
  { id: 'opencode-go', name: 'OpenCode Go', mark: 'opencode', tag: 'Go' },
  { id: 'opencode', name: 'OpenCode', mark: 'opencode' },
  { id: 'copilot', name: 'GitHub Copilot', mark: 'copilot' },
+ { id: 'basalt', name: 'Basalt', mark: 'basalt', color: '#F2662B' },
  { id: 'local', label: 'settings.local.name', glyph: 'terminal' },
  { id: 'custom', label: 'settings.custom.short', glyph: 'globe' },
 ];
@@ -113,6 +115,62 @@ function localRows() {
     <p class="settings-status" data-provider="local" role="status"></p>
    </div>
   </div>${handRow('local', 'models', 'my-model')}${handRow('local', 'context', '131072')}`;
+}
+
+function basaltRows() {
+ const t = name => escapeHtml(I18n.t(`settings.basalt.${name}`));
+ return `
+  <div class="settings-row">
+   <div class="settings-text">
+    <label class="settings-label" for="settings-basalt-dir">${t('dir')}</label>
+    <p class="settings-hint">${t('dir.hint')}</p>
+   </div>
+   <div class="settings-control">
+    <div class="basalt-inline">
+     <input id="settings-basalt-dir" class="settings-key settings-field basalt-dir" type="text" placeholder="/mnt/storage/Projects/basalt" autocomplete="off" spellcheck="false">
+     <button type="button" class="settings-button basalt-pick-dir">${t('browse')}</button>
+    </div>
+   </div>
+  </div>
+  <div class="settings-row">
+   <div class="settings-text">
+    <label class="settings-label" for="settings-basalt-config">${t('config')}</label>
+    <p class="settings-hint">${t('config.hint')}</p>
+   </div>
+   <div class="settings-control">
+    <div class="basalt-inline">
+     <select id="settings-basalt-config" class="settings-key settings-field basalt-config-select"></select>
+     <button type="button" class="settings-button basalt-pick-config">${t('browse')}</button>
+    </div>
+    <p class="settings-hint basalt-config-path"></p>
+   </div>
+  </div>
+  <div class="settings-row">
+   <div class="settings-text">
+    <span class="settings-label">${t('server')}</span>
+    <p class="settings-hint">${t('server.hint')}</p>
+   </div>
+   <div class="settings-control">
+    <div class="basalt-inline">
+     <button type="button" class="settings-button is-primary basalt-launch">${t('launch')}</button>
+     <button type="button" class="settings-button basalt-stop" hidden>${t('stop')}</button>
+     <span class="basalt-state-badge"></span>
+    </div>
+    <p class="settings-status basalt-launch-status" role="status"></p>
+   </div>
+  </div>
+  <div class="settings-row">
+   <div class="settings-text">
+    <label class="settings-label" for="settings-key-basalt">${t('address')}</label>
+    <p class="settings-hint">${t('address.hint')}</p>
+   </div>
+   <div class="settings-control">
+    <div class="settings-key-box">
+     <input id="settings-key-basalt" class="settings-key settings-field" data-provider="basalt" type="text" placeholder="http://127.0.0.1:8080" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="settings-status" data-provider="basalt" role="status"></p>
+   </div>
+  </div>${handRow('basalt', 'models', 'Qwen4-35B-A3B')}${handRow('basalt', 'context', '1048576')}`;
 }
 
 // A service that speaks the OpenAI API: where it lives, the key it asks for if it asks for one, and by hand what it
@@ -677,6 +735,7 @@ class Settings {
    'opencode-go': keyRow('opencode-go'),
    opencode: keyRow('opencode'),
    copilot: copilotRows(),
+   basalt: basaltRows(),
    local: localRows(),
    custom: customRows(),
   };
@@ -736,6 +795,65 @@ class Settings {
    else if (action === 'logout') this.disconnectCopilot();
   });
   if (!window.openghost?.copilot) this.cellOf('copilot').hidden = true;
+  this.initBasalt();
+ }
+
+ initBasalt() {
+  const api = window.openghost?.basalt;
+  const cell = this.cellOf('basalt');
+  if (!api) { if (cell) cell.hidden = true; return; }
+  const sec = this.sectionOf('basalt');
+  const dirIn = sec.querySelector('.basalt-dir');
+  const cfgSel = sec.querySelector('.basalt-config-select');
+  const cfgPath = sec.querySelector('.basalt-config-path');
+  const launchBtn = sec.querySelector('.basalt-launch');
+  const stopBtn = sec.querySelector('.basalt-stop');
+  const badge = sec.querySelector('.basalt-state-badge');
+  const launchStatus = sec.querySelector('.basalt-launch-status');
+  let prevState = '';
+
+  const paintBasalt = st => {
+   if (!st) return;
+   if (document.activeElement !== dirIn) dirIn.value = st.dir || '';
+   const configs = Array.isArray(st.configs) ? st.configs : [];
+   if (configs.length) {
+    cfgSel.innerHTML = configs.map(c => `<option value="${escapeHtml(c.file)}">${escapeHtml(c.name)} (${c.port})</option>`).join('');
+    cfgSel.disabled = false;
+    if (st.config) cfgSel.value = st.config;
+   } else {
+    cfgSel.innerHTML = `<option value="">${escapeHtml(I18n.t(st.config ? 'settings.basalt.customConfig' : 'settings.basalt.noConfigs'))}</option>`;
+    cfgSel.disabled = true;
+   }
+   cfgPath.textContent = st.config || '';
+   const running = st.state === 'running', starting = st.state === 'starting';
+   launchBtn.hidden = running || starting;
+   launchBtn.disabled = !st.hasBinary || !st.config;
+   stopBtn.hidden = !running && !starting;
+   badge.textContent = I18n.t(`settings.basalt.state.${st.state || 'stopped'}`);
+   badge.dataset.state = st.state || 'stopped';
+   launchStatus.textContent = st.error || (running && st.address ? I18n.t('settings.basalt.runningAt', { address: st.address }) : '');
+   launchStatus.dataset.tone = st.error ? 'error' : '';
+   if (st.address && (!this.inputs.basalt.value.trim() || st.state !== prevState)) {
+    if (this.inputs.basalt.value !== st.address) {
+     this.inputs.basalt.value = st.address;
+     this.onKeyInput('basalt');
+    } else if (running && prevState !== 'running') {
+     this.check('basalt');
+    }
+   }
+   prevState = st.state;
+  };
+
+  dirIn.addEventListener('change', () => api.set({ dir: dirIn.value.trim() }).then(paintBasalt).catch(() => {}));
+  cfgSel.addEventListener('change', () => {
+   if (cfgSel.value) api.set({ config: cfgSel.value }).then(paintBasalt).catch(() => {});
+  });
+  sec.querySelector('.basalt-pick-dir').addEventListener('click', () => api.pickDir().then(paintBasalt).catch(() => {}));
+  sec.querySelector('.basalt-pick-config').addEventListener('click', () => api.pickConfig(dirIn.value.trim()).then(paintBasalt).catch(() => {}));
+  launchBtn.addEventListener('click', () => api.launch({ dir: dirIn.value.trim(), config: cfgSel.value || cfgPath.textContent }).then(paintBasalt).catch(() => {}));
+  stopBtn.addEventListener('click', () => api.stop().then(paintBasalt).catch(() => {}));
+  api.onChange(paintBasalt);
+  api.status().then(paintBasalt).catch(() => {});
  }
 
  // A service opens in the page's place, and the way back leads to the grid. The mark flies between its cell and the

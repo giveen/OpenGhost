@@ -247,4 +247,13 @@ contextBridge.exposeInMainWorld('openghost', {
   parseJson: text => ipcRenderer.invoke('mcp:parse-json', text),
   onChange: callback => ipcRenderer.on('mcp:changed', (event, snapshot) => callback(snapshot)),
  },
+ basalt: {
+  status: () => ipcRenderer.invoke('basalt:status'),
+  set: paths => ipcRenderer.invoke('basalt:set', paths),
+  pickDir: () => ipcRenderer.invoke('basalt:pick-dir'),
+  pickConfig: dir => ipcRenderer.invoke('basalt:pick-config', dir),
+  launch: opts => ipcRenderer.invoke('basalt:launch', opts),
+  stop: () => ipcRenderer.invoke('basalt:stop'),
+  onChange: callback => ipcRenderer.on('basalt:changed', (event, status) => callback(status)),
+ },
 });

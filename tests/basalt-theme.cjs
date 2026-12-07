@@ -50,6 +50,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('auth:status', () => ({ connected: false }));
   ipcMain.handle('copilot:status', () => ({ connected: false }));
   ipcMain.handle('mcp:list', () => ({ servers: [], tools: [], resources: [], prompts: [] }));
+  ipcMain.handle('basalt:status', () => ({ state: 'stopped', running: false, starting: false, dir: '/mnt/storage/Projects/basalt', config: '/mnt/storage/Projects/basalt/qwen4-35b-1m-vision.json', hasBinary: true, configs: [{ file: '/mnt/storage/Projects/basalt/qwen4-35b-1m-vision.json', name: 'qwen4-35b-1m-vision.json', port: 8080 }], address: 'http://127.0.0.1:8080', error: '' }));
   ipcMain.on('keys:read', e => { e.returnValue = {}; });
 
   await win.loadFile(path.join(root, 'index.html'));
@@ -65,12 +66,21 @@ app.whenReady().then(async () => {
     choice: el.dataset.choice,
     checked: el.getAttribute('aria-checked'),
    }));
-   return { defaultTheme, chatBg, accent, options };
+   document.querySelector('.settings-tab[data-page="providers"]').click();
+   await new Promise(r => setTimeout(r, 100));
+   const basaltCell = document.querySelector('.provider-cell[data-open="basalt"]');
+   basaltCell.click();
+   await new Promise(r => setTimeout(r, 100));
+   const basaltDir = document.querySelector('.basalt-dir')?.value;
+   const basaltLaunchDisabled = document.querySelector('.basalt-launch')?.disabled;
+   return { defaultTheme, chatBg, accent, options, basaltDir, basaltLaunchDisabled };
   })()`);
 
   assert.strictEqual(state.defaultTheme, 'basalt');
   assert.strictEqual(state.chatBg, 'rgb(21, 26, 31)');
   assert.strictEqual(state.accent, '255, 122, 61');
+  assert.strictEqual(state.basaltDir, '/mnt/storage/Projects/basalt');
+  assert.strictEqual(state.basaltLaunchDisabled, false);
   assert.deepStrictEqual(state.options, [
    { choice: 'basalt', checked: 'true' },
    { choice: 'dark', checked: 'false' },

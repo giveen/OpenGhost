@@ -22,6 +22,7 @@ const Update = require('./update');
 const Pictures = require('./pictures');
 const Rules = require('./rules');
 const Mcp = require('./mcp');
+const Basalt = require('./basalt');
 
 const APP_ID = 'com.openghost.app';
 const ROOT = path.join(__dirname, '..');
@@ -356,6 +357,12 @@ ipcMain.handle('mcp:read-resource', (event, serverId, uri) => fromApp(event) ? M
 ipcMain.handle('mcp:get-prompt', (event, serverId, name, args) => fromApp(event) ? Mcp.getPrompt(serverId, name, args) : null);
 ipcMain.handle('mcp:discover', event => fromApp(event) ? Mcp.discover() : []);
 ipcMain.handle('mcp:parse-json', (event, text) => fromApp(event) ? Mcp.parseImportJson(text) : []);
+ipcMain.handle('basalt:status', event => fromApp(event) ? Basalt.status() : null);
+ipcMain.handle('basalt:set', (event, paths) => fromApp(event) ? Basalt.setPaths(paths) : null);
+ipcMain.handle('basalt:pick-dir', event => fromApp(event) ? Basalt.pickDir(BrowserWindow.fromWebContents(event.sender)) : null);
+ipcMain.handle('basalt:pick-config', (event, dir) => fromApp(event) ? Basalt.pickConfig(BrowserWindow.fromWebContents(event.sender), dir) : null);
+ipcMain.handle('basalt:launch', (event, opts) => fromApp(event) ? Basalt.launch(opts) : null);
+ipcMain.handle('basalt:stop', event => fromApp(event) ? Basalt.stop() : null);
 LLM.register(fromApp);
 Keys.register(fromApp);
 Size.setup(fromApp);
@@ -484,6 +491,12 @@ if (process.argv.includes('--create-shortcut')) {
     for (const each of BrowserWindow.getAllWindows()) if (!each.isDestroyed()) each.webContents.send('mcp:changed', snapshot);
    },
   }).catch(() => {});
+  Basalt.setup({
+   store: { read: readStore, write: writeStore },
+   onChanged: status => {
+    for (const each of BrowserWindow.getAllWindows()) if (!each.isDestroyed()) each.webContents.send('basalt:changed', status);
+   },
+  }).catch(() => {});
   Quick.setup({
    fromApp, glass: GLASS, look, external, showMain, zoom: display => Size.zoom(display), icon: ICON, trayIcon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : process.platform === 'darwin' ? 'trayTemplate.png' : 'icon.png'), stay: () => Routines.alive || Calendar.alive,
    preload: path.join(__dirname, 'preload.js'), page: path.join(ROOT, 'index.html'), languages,
@@ -497,6 +510,7 @@ if (process.argv.includes('--create-shortcut')) {
   Tools.cancelAll();
   Proof.cancelAll();
   Mcp.shutdown().catch(() => {});
+  Basalt.shutdown().catch(() => {});
   if (!writes.size) return;
   event.preventDefault();
   Promise.allSettled([...writes.values()]).then(() => app.quit());

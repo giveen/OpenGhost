@@ -280,7 +280,7 @@ function offered(model, think) {
 // The models the server has. Reading the list is also the check that the address is right, the server is running and
 // the key, where there is one, is taken.
 async function models(request) {
- const where = place(request), provider = request.provider === 'custom' ? 'custom' : 'local';
+ const where = place(request), provider = request.provider === 'custom' ? 'custom' : request.provider === 'basalt' ? 'basalt' : 'local';
  // A server on this computer is asked what it is first: Ollama lists its models itself, by the names its own API takes.
  const seen = where.root ? await look(where.root) : { kind: 'plain', told: [] };
  if (where.root) kinds.set(where.root, Promise.resolve(seen.kind));
