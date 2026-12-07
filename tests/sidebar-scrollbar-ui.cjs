@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdi
 // The test client must keep rendering when the controlling app covers its window.
 for(const flag of ['disable-backgrounding-occluded-windows','disable-background-timer-throttling','disable-renderer-backgrounding'])app.commandLine.appendSwitch(flag);
 for(const name of ['profile','session','workspace'])fs.mkdirSync(path.join(output,name),{recursive:true});
-app.setName('OpenGhost sidebar check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));delete process.env.OPENGHOST_UPDATE_AS;shell.writeShortcutLink=()=>true;
+app.setName('Scoria sidebar check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));delete process.env.OPENGHOST_UPDATE_AS;shell.writeShortcutLink=()=>true;
 process.stdout?.on('error',()=>{});process.stderr?.on('error',()=>{});
 const report={output,checks:[],errors:[],warnings:[],screenshots:[]};let finished=false;
 function finish(error){if(finished)return;finished=true;if(error)report.error=String(error.stack||error);fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({output,checks:report.checks.length,error:report.error||null}));app.exit(error?1:0)}

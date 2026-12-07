@@ -5,7 +5,7 @@ const {app,shell}=require('electron'),fs=require('node:fs'),os=require('node:os'
 const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdir(),'og-effort-errors-ui-')),live=process.argv.includes('--live');
 const existingProfile=path.join(app.getPath('appData'),'OpenGhost');
 for(const d of ['profile','session','workspace'])fs.mkdirSync(path.join(output,d));
-app.setName('OpenGhost effort error check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
+app.setName('Scoria effort error check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
 const report={output,live,checks:[],errors:[],warnings:[],requests:[],liveRequests:[],screenshots:[],auth:{}};let win,finished=false;
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),check=(name,pass)=>{assert.ok(pass,name);report.checks.push(name)};
 const server=http.createServer(async(req,res)=>{

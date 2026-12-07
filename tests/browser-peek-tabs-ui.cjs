@@ -2,7 +2,7 @@
 // Full desktop/main.js, real webviews and native clicks. Pages/storage are isolated loopback fixtures.
 const {app,shell}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),out=fs.mkdtempSync(path.join(os.tmpdir(),'og-browser-peek-'));
-for(const d of ['profile','session'])fs.mkdirSync(path.join(out,d));app.setName('OpenGhost browser check');app.setPath('userData',path.join(out,'profile'));app.setPath('sessionData',path.join(out,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
+for(const d of ['profile','session'])fs.mkdirSync(path.join(out,d));app.setName('Scoria browser check');app.setPath('userData',path.join(out,'profile'));app.setPath('sessionData',path.join(out,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
 const report={output:out,checks:[],errors:[],screenshots:[]};let ended=false,win;
 const server=http.createServer((req,res)=>{const name=req.url.startsWith('/second')?'SECOND':'FIRST';res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><title>'+name+'</title><style>body{margin:0;background:'+(name==='FIRST'?'#dbeafe':'#dcfce7')+';font:32px system-ui;padding:30px}input{font:20px system-ui;width:85%}</style><h1>'+name+'</h1><input aria-label="Fixture input" value="'+name+' value">')});
 const listening=new Promise(r=>server.listen(0,'127.0.0.1',r)),pause=ms=>new Promise(r=>setTimeout(r,ms));

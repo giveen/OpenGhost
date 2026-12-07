@@ -3,7 +3,7 @@
 const {app,shell}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdir(),'og-split-isolation-')),workspace=path.join(output,'workspace');
 for(const flag of ['disable-backgrounding-occluded-windows','disable-background-timer-throttling','disable-renderer-backgrounding'])app.commandLine.appendSwitch(flag);
-for(const d of ['profile','session','workspace'])fs.mkdirSync(path.join(output,d));app.setName('OpenGhost split check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
+for(const d of ['profile','session','workspace'])fs.mkdirSync(path.join(output,d));app.setName('Scoria split check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
 fs.writeFileSync(path.join(output,'permission-fixture.txt'),'LOCAL_FIXTURE');
 const report={output,checks:[],errors:[],warnings:[],screenshots:[]};let win,ended=false;
 const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(`<!doctype html><title>Pane ${req.url.slice(1)}</title><style>body{font:18px system-ui;padding:20px}input,button{font:inherit;padding:12px;max-width:90%}</style><h1>Browser ${req.url.slice(1)}</h1><input aria-label="Own text"><button onclick="this.textContent='Saved '+document.querySelector('input').value">Save local text</button>`)});

@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdi
 const baseline=process.argv.includes('--baseline');
 for(const flag of ['disable-backgrounding-occluded-windows','disable-background-timer-throttling','disable-renderer-backgrounding'])app.commandLine.appendSwitch(flag);
 for(const d of ['profile','session','workspace','workspace/project'])fs.mkdirSync(path.join(output,d),{recursive:true});
-app.setName('OpenGhost sidebar visual check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
+app.setName('Scoria sidebar visual check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
 const report={output,baseline,checks:[],errors:[],warnings:[],screenshots:[],pixels:[]};let win,ended=false;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function finish(error){

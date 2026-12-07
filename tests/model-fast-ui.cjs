@@ -2,7 +2,7 @@
 // Full desktop + real adapters/IPC/native input. Default: loopback only; live needs authorized read-only auth.
 const {app,shell}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdir(),'og-model-fast-ui-')),live=process.argv.includes('--live'),existingProfile=path.join(app.getPath('appData'),'OpenGhost');
-for(const d of ['profile','session','workspace'])fs.mkdirSync(path.join(output,d));app.setName('OpenGhost Fast check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
+for(const d of ['profile','session','workspace'])fs.mkdirSync(path.join(output,d));app.setName('Scoria Fast check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
 const report={output,live,checks:[],errors:[],warnings:[],requests:[],lookups:[],liveRequests:[],screenshots:[],auth:{}};let win,finished=false,pending=null,lateLookup=null;
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),check=(n,p)=>{assert.ok(p,n);report.checks.push(n)};
 const lastText=b=>{const m=(b.input||b.messages||[]).filter(m=>m.role==='user').at(-1);return typeof m?.content==='string'?m.content:(m?.content||[]).map(p=>p.text||'').join(' ')};

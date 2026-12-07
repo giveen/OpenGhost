@@ -2,7 +2,7 @@
 // Boots the real desktop/main.js + index.html, not a component fixture. Only the provider reply is held locally.
 const {app,BrowserWindow,shell}=require('electron');const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdir(),'og-real-controls-')),baseline=process.argv.includes('--baseline'),checkEnd=process.argv.includes('--all');
-for(const dir of ['profile','session','workspace'])fs.mkdirSync(path.join(output,dir),{recursive:true});app.setName('OpenGhost UI check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));delete process.env.OPENGHOST_UPDATE_AS;
+for(const dir of ['profile','session','workspace'])fs.mkdirSync(path.join(output,dir),{recursive:true});app.setName('Scoria UI check');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));delete process.env.OPENGHOST_UPDATE_AS;
 // Do not rewrite the user's source-launch shortcut during a disposable test.
 shell.writeShortcutLink=()=>true;
 process.stdout?.on('error',()=>{});process.stderr?.on('error',()=>{});
@@ -15,7 +15,7 @@ const Update=require(path.join(root,'desktop','update.js')),setupUpdate=Update.s
 Update.setup=host=>{mainWindow=host.window;return setupUpdate(host)};
 require(path.join(root,'desktop','main.js'));
 app.whenReady().then(async()=>{
- let win;for(let n=0;n<300;n++){win=mainWindow();if(win&&!win.webContents.isLoading())break;await pause(50)}assert.ok(win,'Real main window exists');win.webContents.setBackgroundThrottling(false);win.setTitle('OpenGhost · UI check');win.setContentSize(1280,860);win.show();win.focus();
+ let win;for(let n=0;n<300;n++){win=mainWindow();if(win&&!win.webContents.isLoading())break;await pause(50)}assert.ok(win,'Real main window exists');win.webContents.setBackgroundThrottling(false);win.setTitle('Scoria · UI check');win.setContentSize(1280,860);win.show();win.focus();
  const js=code=>{report.lastScript=code.slice(0,500);return win.webContents.executeJavaScript(code)};
  const wait=async condition=>{let last='';for(let n=0;n<400;n++){try{if(await js(condition))return}catch(error){last=String(error)}await pause(30)}throw Error('Not ready: '+condition+' '+last)};
  const settle=async()=>{await pause(80);await js(`Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.playState==='running').map(a=>a.finished.catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,1300))]).then(()=>null)`);await pause(120)};

@@ -5,7 +5,7 @@ const {app,shell}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),output=fs.mkdtempSync(path.join(os.tmpdir(),'og-post152-background-')),workspace=path.join(output,'workspace');
 for(const d of ['profile','session','workspace'])fs.mkdirSync(path.join(output,d));
-app.setName('OpenGhost background audit');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
+app.setName('Scoria background audit');app.setPath('userData',path.join(output,'profile'));app.setPath('sessionData',path.join(output,'session'));shell.writeShortcutLink=()=>true;delete process.env.OPENGHOST_UPDATE_AS;
 const owners=['MAIN_A','MAIN_B','MINI_A','MINI_B'],pending=new Map(),counts=Object.fromEntries([...owners,'CHECK_C'].map(o=>[o,0]));
 const report={output,checks:[],errors:[],warnings:[],requests:[],tools:[],screenshots:[],phases:[],connectionsClosedEarly:[],background:{forcedOverrides:false}};let win,ended=false;
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),textOf=m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(p=>p.text||'').join('\n'):'';

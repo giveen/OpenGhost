@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..'), output = fs.mkdtempSync(path.join(os
 const workspace = path.join(output, 'workspace');
 for (const dir of ['profile', 'session', 'workspace']) fs.mkdirSync(path.join(output, dir));
 fs.writeFileSync(path.join(workspace, 'fixture.txt'), 'RECOVERY_FIXTURE: this file was read by the actual tool.\n');
-app.setName('OpenGhost recovery check');
+app.setName('Scoria recovery check');
 app.setPath('userData', path.join(output, 'profile'));
 app.setPath('sessionData', path.join(output, 'session'));
 shell.writeShortcutLink = () => true;
