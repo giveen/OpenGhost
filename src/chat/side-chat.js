@@ -36,7 +36,7 @@ function movedNotice() {
 class SideChat extends window.Chat {
  constructor({ library, origin, model, effort = '', ...options }) {
   const state = { seen: 0 };
-  const record = { id: origin.id, title: '', folder: origin.record.folder, created: 0, updated: 0, pinned: false, named: true, model, economy: origin.record.economy, ghost: origin.record.ghost, effort: effort || origin.record.effort || origin.effort || '', speed: origin.record.speed || origin.speed || 'standard', mode: origin.record.mode || origin.mode || options.settings.mode };
+  const record = { id: origin.id, title: '', folder: origin.record.folder, created: 0, updated: 0, pinned: false, named: true, model, economy: origin.record.economy, ghost: origin.record.ghost, effort: effort || origin.record.effort || origin.effort || '', speed: origin.record.speed || origin.speed || 'standard', mode: origin.record.mode || origin.mode || options.settings.mode, memoryOff: origin.record.memoryOff, temporary: origin.record.temporary, preset: origin.record.preset, instructions: origin.record.instructions, label: origin.record.label };
   if (library.isHome(origin.record)) record.space = origin.record.space;
   if (origin.record.session) record.session = origin.record.session;
   super({ ...options, library: {

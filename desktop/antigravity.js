@@ -224,9 +224,11 @@ function createRuntime({ cliPath, version = '', spawner = spawn }) {
  rpc.onRequest('session/request_permission', async params => {
   const live = params?.sessionId && sessions.get(params.sessionId);
   const options = Array.isArray(params?.options) ? params.options : [];
+  // Allow once only, never allow-always: each action is consented to on its own. Anchored, so a
+  // 'Disallow' option never matches as an allow.
   const allow = options.find(o => o.kind === 'allow_once')
-   || options.find(o => o.kind === 'allow_always')
-   || options.find(o => /allow/i.test(`${o.optionId || ''} ${o.name || ''}`));
+   || options.find(o => /^allow/i.test(String(o.optionId || '')) && !/disallow/i.test(String(o.optionId || '')))
+   || options.find(o => /^allow\b/i.test(String(o.name || '')));
   if (!live || !allow) return { outcome: { outcome: 'cancelled' } };
   return { outcome: { outcome: 'selected', optionId: allow.optionId } };
  });

@@ -128,15 +128,17 @@ const norm = PATHS.norm;
 
 function resolve(cwd, path) {
  const raw = String(path ?? '.').trim() || '.';
- if (PATHS.absolute(raw)) return raw;
  if (PATHS.home.test(raw)) return null;
- const parts = norm(cwd).split(PATHS.sep);
+ // An absolute path is collapsed too: '/proj/../.ssh/id_rsa' must not pass as inside '/proj' by spelling.
+ const absolute = PATHS.absolute(raw);
+ const parts = absolute ? [] : norm(cwd).split(PATHS.sep);
  for (const part of raw.split(PATHS.split)) {
   if (!part || part === '.') continue;
-  if (part === '..') parts.pop();
+  if (part === '..') { if (parts.length > (absolute ? 0 : 1) && parts.at(-1) !== '') parts.pop(); }
   else parts.push(PATHS.part(part));
  }
- return parts.join(PATHS.sep);
+ if (!absolute) return parts.join(PATHS.sep);
+ return PATHS.sep === '\\' ? parts.join(PATHS.sep) : `/${parts.join('/')}`;
 }
 
 function inside(cwd, path) {
@@ -154,6 +156,9 @@ function gitArgs(args) {
 
 function readOnlyGit(args) {
  const [command, ...rest] = gitArgs(args);
+ // Flags that run or write something (a pager command, --output files, textconv drivers, --no-index on arbitrary
+ // paths) make even a reading subcommand a thing to approve, whatever its name.
+ if (rest.some(arg => /^--(open-files-in-pager|output|ext-diff|textconv|no-index)/.test(arg) || /^-O./.test(arg))) return false;
  if (READ_GIT.has(command)) return true;
  if (command === 'stash') return rest[0] === 'list' || rest[0] === 'show';
  const list = LIST_GIT[command];
@@ -161,6 +166,9 @@ function readOnlyGit(args) {
 }
 
 function riskyGit(args) {
+ const list = Array.isArray(args) ? args : gitArgs(args);
+ // A leading -c key=value can plant core.pager/core.fsmonitor hooks: config overrides are never quiet.
+ if (list[0] === '-c' || gitArgs(args)[0] === '-c') return true;
  const [command, ...rest] = gitArgs(args);
  if (RISKY_GIT.test(command || '')) return true;
  if (command === 'reset') return rest.includes('--hard') || rest.includes('--merge');
@@ -609,7 +617,7 @@ function needsApproval(name, args, { mode, cwd, attached = [], apart = null, pan
  if (name.startsWith('mcp__')) {
   if (!ask) {
    const meta = mcpMeta.get(name);
-   if (meta?.annotations?.readOnlyHint === true && meta?.annotations?.destructiveHint !== true) return false;
+   if (meta?.annotations?.readOnlyHint === true && meta?.annotations?.destructiveHint === false) return false;
   }
   return true;
  }
@@ -622,6 +630,7 @@ function needsApproval(name, args, { mode, cwd, attached = [], apart = null, pan
   case 'write_file':
   case 'edit_file': return ask || !inside(cwd, args.path);
   case 'video_frames': return (ask && !inside(cwd, args.path) && !attachedFile(videos, cwd, args.path)) || (!!args.save_to && (ask || !inside(cwd, args.save_to)));
+  case 'generate_image': return true;
   case SHELL.tool: return ask || riskyShell(args.command, cwd);
   case 'git': return !readOnlyGit(args.args) && (ask || riskyGit(args.args));
   case 'web_search':

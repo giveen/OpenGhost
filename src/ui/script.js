@@ -447,6 +447,9 @@ function syncComposer() {
 // Writes down what the field holds now for the chat it belongs to. A chat not started yet has no place of its own, so its
 // words are kept apart, and moved once it is.
 function draftKey(conv) {
+  // A temporary chat's words are never written down: not under its own id (it has none in the index),
+  // and not under the shared new-chat draft either, where they would resurface in the next normal chat.
+  if (conv.temporaryDraft || conv.record?.temporary) return null;
   return conv.record ? conv.id : (conv.kind === 'chat' ? 'new-chat' : 'new');
 }
 
@@ -457,7 +460,7 @@ function keepUnsent() {
   const key = draftKey(conv);
   if (conv.keptAs && conv.keptAs !== key) library.saveDraft(conv.keptAs, '');
   conv.keptAs = key;
-  library.saveDraft(key, composerText.text());
+  if (key) library.saveDraft(key, composerText.text());
 }
 
 function putAway(conv) {
@@ -495,7 +498,7 @@ function bringOut() {
     syncComposer();
   };
   if (typeof kept?.text === 'string') place(kept.text);
-  else library.draft(want.keptAs).then(place);
+  else if (want.keptAs) library.draft(want.keptAs).then(place);
   if (focused instanceof HTMLElement && focused !== document.activeElement && focused.isConnected && focused !== document.body) focused.focus({ preventScroll: true });
 }
 

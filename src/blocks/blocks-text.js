@@ -50,6 +50,7 @@ const wordy = text => String(text || '').split(/\n{2,}/).map(p => `<p>${p.split(
 Blocks.add('text', (card, raw, x) => {
  const d = normalize(raw);
  let on = d.on, busy = false, copyTimer = 0;
+ const edits = {};
  const textOf = k => (k < 0 ? d.text : d.variants[k].text);
  card.innerHTML = `
   <div class="tx-in">
@@ -86,6 +87,7 @@ Blocks.add('text', (card, raw, x) => {
  const swap = async (k, button) => {
   if (busy) return;
   busy = true;
+  edits[on] = card.querySelector('.tx-text')?.innerText?.trim() || textOf(on);
   const next = k === on ? -1 : k;
   card.querySelectorAll('.tx-alt.is-on').forEach(b => b !== button && b.classList.remove('is-on'));
   button.classList.add('is-held');
@@ -99,6 +101,8 @@ Blocks.add('text', (card, raw, x) => {
    body.querySelectorAll('.tx-tint, .tx-words').forEach(n => n.remove());
    const left = body.querySelectorAll('.tx-text');
    left.forEach((n, i) => { if (i < left.length - 1) n.remove(); else n.style.opacity = ''; });
+   const kept = left[left.length - 1];
+   if (kept && edits[next]) kept.innerHTML = paras(edits[next]);
    button.classList.remove('is-held');
    on = next;
    card.querySelectorAll('.tx-alt').forEach((b, i) => b.classList.toggle('is-on', i === on));

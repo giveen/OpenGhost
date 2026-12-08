@@ -36,7 +36,7 @@ async function main(){
  check('Model, effort and session are not silently changed',h.requests.every(r=>r.model==='fixture'&&r.effort==='high'&&r.session==='a-session'));
  check('Recovery waits and displays the existing reconnecting status',JSON.stringify(h.waits)==='[1000]'&&h.events.includes('reconnecting')&&h.events.includes('checkpoint'));
  check('Partial progress is saved before another model request',a.saves.some(items=>items.some(e=>e.steps?.some(s=>s.content==='Part of the reply was saved.'))));
- check('Successful completion resets the shared outage budget',a.turn.retryBudget.used===0);
+ check('The shared outage budget is kept across steps, not reset by a success',a.turn.retryBudget.used===1);
  check('The interrupted native tool call is never executed',!a.executions.some(x=>x.id==='incomplete'));
  // A tool call that has only begun in the interrupted stream is discarded, and a fresh complete call executes once.
  const t=client(({n,emit})=>{if(n===1){emit({type:'activity'});emit(overload)}else if(n===2)emit(done('',[{...tool,id:'fresh-complete'}]));else emit(done('Done'))});const tchat=conversation(t);await tchat.run();
@@ -62,7 +62,7 @@ async function main(){
  check('Partial failures are bounded by seven requests and the existing six waits',forever.requests.length===7&&JSON.stringify(forever.waits)==='[1000,2000,4000,8000,16000,32000]');
  const empty=client(({emit})=>emit(overload));check('An outage before any output does not gain a second retry budget',!!await rejected(conversation(empty).run())&&empty.requests.length===7&&empty.waits.length===6);
  const mixed=client(({n,emit})=>{if(n===1||n===3)emit({type:'content',delta:'partial '+n});emit(overload)});await rejected(conversation(mixed).run());check('Mixed replay and continuation failures share the same bounded budget',mixed.requests.length===7&&JSON.stringify(mixed.waits)==='[1000,2000,4000,8000,16000,32000]');
- const progress=client(({n,emit})=>{if(n===1||n===3){emit({type:'content',delta:'progress'});emit(overload)}else emit(done(n===2?'Step':["Done"][0],n===2?[tool]:[]))});await conversation(progress).run();check('A successful model step permits recovery from a later independent outage',progress.requests.length===4&&JSON.stringify(progress.waits)==='[1000,1000]');
+ const progress=client(({n,emit})=>{if(n===1||n===3){emit({type:'content',delta:'progress'});emit(overload)}else emit(done(n===2?'Step':["Done"][0],n===2?[tool]:[]))});await conversation(progress).run();check('A successful model step permits recovery from a later independent outage',progress.requests.length===4&&JSON.stringify(progress.waits)==='[1000,2000]');
  const action=client(({emit})=>emit(done('',[tool]))),ac=conversation(action);ac.chat.useTool=async()=>{ac.executions.push(tool);throw Object.assign(Error('Tool failed after running'),{status:503,code:'network'})};check('Tool execution errors are not blindly replayed by provider recovery',!!await rejected(ac.run())&&action.requests.length===1&&action.waits.length===0&&ac.executions.length===1);
  // Completed provider-native blocks survive; only the failed response is converted to plain retained text.
  const native={provider:'openai',items:[{type:'reasoning',encrypted_content:'SIGNED_COMPLETE'},{type:'function_call',call_id:tool.id,name:'read_file',arguments:tool.function.arguments}]};

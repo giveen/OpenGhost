@@ -75,7 +75,7 @@ async function save(value) {
  }
  await fs.promises.mkdir(path.dirname(file()), { recursive: true });
  const text = JSON.stringify(value);
- await fs.promises.writeFile(file(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(text) : text);
+ await fs.promises.writeFile(file(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(text) : text, { mode: 0o600 });
 }
 
 async function token(params) {

@@ -171,7 +171,6 @@ async function stream(config, options) {
   if (config.provider !== 'deepseek') return viaMain(config, { ...options, ...live });
   return DeepSeek.streamChat({ key: config.key, model: config.model, effort: config.effort, vision: config.vision, messages, tools, signal, ...live });
  }, { signal, onRetry, retryBudget });
- if (retryBudget) retryBudget.used = 0;
  return counted(config, result);
 }
 

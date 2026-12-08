@@ -44,6 +44,7 @@ class Library {
   // Keys and titles of the protected chats that are open right now: they live in memory only.
   this.keys = new Map();
   this.titles = new Map();
+  this.styles = new Map();
   this.writes = new Map();
   // Chats made and removed here that the index on the disk does not know of yet: another window's index must not undo them.
   this.fresh = new Set();
@@ -226,6 +227,7 @@ class Library {
  adopt(chat) {
   if (!chat?.temporary || this.chats.some(item => item.id === chat.id)) return chat;
   delete chat.temporary;
+  delete chat.memoryOff;
   this.fresh.add(chat.id);
   this.chats.push(chat);
   this.changed();
@@ -274,6 +276,17 @@ class Library {
  update(id, changes) {
   const chat = this.chat(id);
   if (!chat) return null;
+  if (chat.lock && ('label' in changes || 'instructions' in changes)) {
+   // A locked chat's label and instructions are sealed with its title, never kept in the clear index.
+   const style = { label: 'label' in changes ? changes.label : chat.lock.style?.label, instructions: 'instructions' in changes ? changes.instructions : chat.lock.style?.instructions };
+   if (chat.lock.style) Object.assign(chat.lock.style, style);
+   else if (style.label || style.instructions) chat.lock.style = style;
+   else delete chat.lock.style;
+   changes = { ...changes };
+   delete changes.label;
+   delete changes.instructions;
+   this.sealStyle(chat);
+  }
   if (chat.lock && 'title' in changes) {
    const { title, ...rest } = changes;
    this.retitle(chat, title);
@@ -282,6 +295,22 @@ class Library {
   Object.assign(chat, changes);
   this.changed();
   return chat;
+ }
+
+ // The sealed label/instructions of a protected chat, open only while its key is here (see protect).
+ styleOf(chat) {
+  if (!chat) return {};
+  if (chat.lock) return this.styles?.get(chat.id) || {};
+  return { label: chat.label, instructions: chat.instructions };
+ }
+
+ async sealStyle(chat) {
+  const key = this.keys.get(chat.id);
+  if (!key || !chat.lock?.style || typeof chat.lock.style !== 'object') return;
+  try {
+   chat.lock.style = await ChatLock.seal(key, chat.lock.style);
+   this.changed();
+  } catch {}
  }
 
  // A protected chat's title is kept sealed. It can change only while the chat is open; locked, it keeps the old one.
@@ -343,6 +372,7 @@ class Library {
  forget(id) {
   this.keys.delete(id);
   this.titles.delete(id);
+  this.styles?.delete(id);
   window.openghost?.pictures?.lock(id);
  }
 
@@ -617,6 +647,12 @@ class Library {
     if (!this.chat(id)) return;
     const raw = Library.pictureKey();
     lock = { version: 1, iterations: ChatLock.ITERATIONS, salt, title: await ChatLock.seal(key, { title }), pictures: await ChatLock.seal(key, { key: raw }) };
+    if (chat.label || chat.instructions) {
+     lock.style = await ChatLock.seal(key, { label: chat.label || '', instructions: chat.instructions || '' });
+     this.styles?.set(id, { label: chat.label || '', instructions: chat.instructions || '' });
+     delete chat.label;
+     delete chat.instructions;
+    }
     chat.lock = lock;
     chat.title = '';
     // What the row showed of the chat (its last words and picture) is not kept in the clear either.
@@ -638,7 +674,7 @@ class Library {
      }
     }
     // If rollback itself failed, keep the password and key recoverable instead of orphaning sealed files.
-    if (chat.lock) { this.keys.set(id, key); this.titles.set(id, title); }
+    if (chat.lock) { this.keys.set(id, key); this.titles.set(id, title); if (lock?.style) this.styles?.set(id, this.styles?.get(id) || {}); }
    }
   });
   this.changed();
@@ -654,6 +690,10 @@ class Library {
    const { title } = await ChatLock.open(key, chat.lock.title);
    if (!this.keys.has(id)) this.keys.set(id, key);
    this.titles.set(id, title);
+   if (chat.lock.style && !this.styles?.has(id)) {
+    const style = await ChatLock.open(key, chat.lock.style).catch(() => null);
+    if (style) this.styles?.set(id, style);
+   }
    // While the chat is open its pictures can be drawn and kept, sealed.
    if (window.openghost?.pictures) await window.openghost.pictures.unlock(id, await this.pictureKey(chat, key));
    this.onChange();
@@ -682,6 +722,9 @@ class Library {
     // The pictures are opened back into the clear with the chat, before the lock and its key for them go.
     if (lock.pictures && window.openghost?.pictures) await window.openghost.pictures.reseal(id, (await ChatLock.open(this.keys.get(id), lock.pictures)).key, false);
     chat.title = this.titles.get(id) ?? '';
+    const style = this.styles?.get(id) || (lock.style ? await ChatLock.open(this.keys.get(id), lock.style).catch(() => null) : null);
+    if (style?.label) chat.label = style.label;
+    if (style?.instructions) chat.instructions = style.instructions;
     delete chat.lock;
     await this.persist();
     this.forget(id);

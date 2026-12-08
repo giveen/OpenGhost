@@ -243,11 +243,12 @@ class ChatList {
   this.bodyHits = null;
   this.render();
   const q = query.trim().toLowerCase();
-  if (q && this.library.searchBodies) this.library.searchBodies(q).then(hits => {
+  clearTimeout(this.bodyTimer);
+  if (q && this.library.searchBodies) this.bodyTimer = setTimeout(() => this.library.searchBodies(q).then(hits => {
    if (this.query.trim().toLowerCase() !== q) return;
    this.bodyHits = hits;
    this.render();
-  }).catch(() => {});
+  }).catch(() => {}), 250);
  }
 
  setWorkspace(mode) {

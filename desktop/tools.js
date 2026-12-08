@@ -414,10 +414,13 @@ function pageRequest(href, { headers = {}, signal } = {}) {
  });
 }
 
+const METADATA_HOST = host => /^(metadata\.google\.internal|169\.254\.169\.254|100\.100\.100\.200|fd00:ec2::254)$/i.test(host) || /^169\.254\./.test(host);
+
 async function fetchUrl(id, { url }) {
  let address;
  try { address = new URL(String(url || '').trim()); } catch { return { error: `Not a valid address: ${url}` }; }
  if (address.protocol !== 'http:' && address.protocol !== 'https:') return { error: 'Only http and https addresses can be opened' };
+ if (METADATA_HOST(address.hostname)) return { error: 'That address is a cloud metadata endpoint and is never fetched' };
  const controller = new AbortController();
  const timer = setTimeout(() => controller.abort(), TIMEOUT.fetch * 1000);
  if (id) jobs.set(id, () => controller.abort());
@@ -426,6 +429,7 @@ async function fetchUrl(id, { url }) {
    headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9,ru;q=0.8' },
    signal: controller.signal,
   });
+  if (METADATA_HOST(new URL(response.url || address.href).hostname)) return { error: 'That address redirected to a cloud metadata endpoint and was not read' };
   const type = response.headers.get('content-type') || '';
   const { bytes, cut } = await readBody(response, FETCH_BYTES);
   const textual = !type || /^(text\/|application\/([\w.+-]*\+)?(json|xml|javascript|x-javascript|ecmascript))/i.test(type);

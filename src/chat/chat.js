@@ -426,6 +426,7 @@ class Chat {
   const plain = this.workspaceMode === 'chat', wantKind = plain ? 'chat' : '';
   const draft = this.draft && (this.draft.kind || '') === wantKind ? this.draft : this.newDraft();
   draft.kind = wantKind;
+  draft.temporaryDraft = false;
   draft.folder = plain ? null : folder;
   draft.model = this.settings.resolve();
   draft.effort = '';
@@ -1614,7 +1615,7 @@ class Chat {
  // notes, see `notes`. (AGENTS.md is read anew every time and seldom changes; when it does, the agent has it at once.)
  async systemFor(conv, config) {
   await Promise.all([UserContext.ready, Memory.ready]);
-  const own = UserContext.prompt(), check = VISUAL_CHECK, style = AgentPrompt.styleFor?.(conv.record);
+  const own = UserContext.prompt(), check = VISUAL_CHECK, style = AgentPrompt.styleFor?.({ ...conv.record, ...(this.library.styleOf?.(conv.record) || {}) });
   const names = new Set(this.chatToolsFor(conv, config).map(tool => tool.function.name));
   const prompt = `${AgentPrompt.chat({ search: names.has('web_search'), notepad: names.has('notepad'), routines: names.has('routine'), calendar: names.has('calendar'), memory: names.has('memory') })}\n\n# Formatting\n${FORMAT_GUIDE}`;
   return [prompt, [AgentPrompt.language?.(), style, own, check].filter(Boolean).join('\n\n')].filter(Boolean);
@@ -1622,7 +1623,7 @@ class Chat {
 
  async system(conv) {
   await Promise.all([UserContext.ready, Memory.ready]);
-  const own = UserContext.prompt(), check = VISUAL_CHECK, style = AgentPrompt.styleFor?.(conv.record);
+  const own = UserContext.prompt(), check = VISUAL_CHECK, style = AgentPrompt.styleFor?.({ ...conv.record, ...(this.library.styleOf?.(conv.record) || {}) });
   if (this.isPlainChat(conv)) return this.systemFor(conv, this.config(conv));
   if (!this.agent(conv)) return [FORMAT_GUIDE, [AgentPrompt.language?.(), style, own, check].filter(Boolean).join('\n\n')].filter(Boolean);
   const env = await AgentTools.environment();
@@ -2082,8 +2083,9 @@ class Chat {
   if (!got) return '';
   const names = got.acted.map(item => item.name);
   if (got.stop) { turn.ruleStop ||= RULE_NOTES.stopped(names, got.stopReason); return ''; }
-  if (!got.block || (turn.stopKept || 0) >= Rules.STOP_CAP) return '';
+  if (!got.block || (turn.stopKept || 0) >= Rules.STOP_CAP || (turn.stopTotal || 0) >= Rules.STOP_CAP * 6) return '';
   turn.stopKept = (turn.stopKept || 0) + 1;
+  turn.stopTotal = (turn.stopTotal || 0) + 1;
   return RULE_NOTES.keep(got.acted.filter(item => item.block).map(item => item.name), got.blockReason || got.context.join('\n\n'));
  }
 
@@ -2190,7 +2192,6 @@ class Chat {
   if (name === 'ask_user') return this.useAsk(conv, turn, view, args);
   if (name === 'memory') return this.useMemory(conv, turn, args);
   if (name === 'record') return this.useRecord(conv, turn, args);
-  if (name === 'generate_image') return this.useGenerateImage(conv, args);
   if (name === 'plan') return this.usePlan(conv, turn, args);
   // A file another agent is changing in its own turn is that agent's until it is done.
   if (name === 'write_file' || name === 'edit_file') {
@@ -2236,6 +2237,7 @@ class Chat {
   }
   if (turn.controller.signal.aborted) return TOOL_NOTES.cancelled;
   if (name === 'skill') return this.useSkill(conv, turn, view, args);
+  if (name === 'generate_image') return this.useGenerateImage(conv, args);
   if (name === 'show_pictures') return this.usePictures(conv, turn, view, args, { cwd, apart });
   // What the step does, in the line beside the ghost; the next step's words take its place (agent-line.js).
   this.say(turn, view, AgentLine.deed(name, args, cwd, apart));
@@ -2373,6 +2375,8 @@ class Chat {
   const shown = [], told = [];
   for (const [k, item] of items.entries()) {
    if (turn.controller.signal.aborted) return TOOL_NOTES.cancelled;
+   // A temporary chat keeps nothing: pictures fetched or read from disk would be written under its id for good.
+   if (conv.record?.temporary && (item.path || item.url || item.photos)) { told.push(`${k + 1}) not shown: a temporary chat keeps nothing`); continue; }
    const caption = String(item.caption || '').replace(/\s+/g, ' ').trim();
    // The main photos of the page open in the browser, several at once.
    if (item.photos && !item.ref && !item.url && !item.path) {
@@ -2628,6 +2632,10 @@ class Chat {
 
  // A finished reply, for the user who may not be looking (notify.js): the chat's key and its name.
  replied(conv, text) {
+  if (this.library.isLocked?.(conv.id)) {
+   window.Notify?.replied(`chat:${conv.id}`, '', I18n.t('chat.locked'));
+   return;
+  }
   window.Notify?.replied(`chat:${conv.id}`, this.library.chat(conv.id)?.title || '', text);
  }
 
@@ -3125,7 +3133,7 @@ class Chat {
   await Routines.ready;
   const item = Routines.find(id), record = item && this.library.chat(item.chat);
   if (!item) return;
-  if (!record) { Routines.forget(item.chat); return; }
+  if (!record || record.trashed) { if (!record) Routines.forget(item.chat); return; }
   if (this.library.isLocked(item.chat)) return;
   let conv = this.conversations.get(item.chat);
   if (!conv) {
@@ -3869,7 +3877,7 @@ class Chat {
    el.__entry = entry;
    return el;
   }
-  if (entry.content?.trim()) return this.restoredMessage(entry, last, later);
+  if (entry.content?.trim()) return this.restoredMessage(entry, last, later, conv);
   return null;
  }
 
@@ -3882,7 +3890,7 @@ class Chat {
   return { text: entry.text || '', attachments, at: entry.at };
  }
 
- restoredMessage(entry, last = true, later = false) {
+ restoredMessage(entry, last = true, later = false, conv = null) {
   const el = document.createElement('div');
   el.className = `message is-assistant${entry.chosen ? ' is-chosen-reply' : ''}`;
   const badge = entry.chosen && window.MultiChat?.MultiTurnView?.modelBadge?.(entry, this.settings);
@@ -3906,18 +3914,18 @@ class Chat {
   el.__entry = entry;
   window.MessageDates?.mark(el, entry.at);
   window.Transparency?.attach(el, entry);
-   el.append(this.toolbar(true, entry.at, true, entry));
+   el.append(this.toolbar(true, entry.at, true, entry, conv));
   return el;
  }
 
  // Under a message: Copy, and in a chat of the app's window, Fork from here. `copy`: whether there are words to copy.
  // Under a reply (`reply`) in Chat mode, also Compare with… another model (styles show it under the last reply only).
- toolbar(copy = true, at = null, reply = false, entry = null) {
+ toolbar(copy = true, at = null, reply = false, entry = null, conv = null) {
   const tools = document.createElement('div');
   tools.className = 'message-tools';
   const buttons = (copy ? `<button class="md-copy message-copy" type="button" aria-label="${I18n.t('message.copy')}">${Markdown.COPY_ICON}</button>` : '')
    + (entry?.role === 'user' && this.resendable(entry) ? `<button class="message-edit" type="button" aria-label="${I18n.t('message.edit')}" title="${I18n.t('message.edit')}">${Glyphs.pencil}</button>` : '')
-   + (reply && entry?.role === 'assistant' ? `<button class="message-regenerate" type="button" aria-label="${I18n.t('message.regenerate')}" title="${I18n.t('message.regenerate')}">${Glyphs.refresh}</button>` : '')
+   + (reply && entry?.role === 'assistant' && conv ? this.regenerable(conv, entry) : false)
    + (entry ? `<button class="message-export" type="button" aria-label="${I18n.t('message.export')}" title="${I18n.t('message.export')}">${Glyphs.download}</button>` : '')
    + (this.forkable ? `<button class="md-copy message-fork" type="button" aria-label="${I18n.t('message.fork')}" title="${I18n.t('message.fork')}">${Glyphs.fork}</button>` : '')
    + (reply && copy && this.secondable ? `<button class="md-copy message-second" type="button" aria-label="${I18n.t('multi.second')}" title="${I18n.t('multi.second.hint')}">${MultiChat.compareSign()}</button>` : '');
@@ -3974,6 +3982,16 @@ class Chat {
 
  // Fork from a message: from a reply, all of its turn and what came before; from a message of the user's, all before it,
  // and that message waits in the fork's field, to be sent as it was or put another way.
+ // Whether the question before this reply can be re-asked as it stands (see resendable).
+ regenerable(conv, entry) {
+  let at = conv.messages.indexOf(entry);
+  if (at < 0) return false;
+  while (at > 0 && conv.messages[at - 1].role !== 'user') at--;
+  const user = conv.messages[at];
+  if (!user || user.role !== 'user' || !this.resendable(user)) return false;
+  return `<button class="message-regenerate" type="button" aria-label="${I18n.t('message.regenerate')}" title="${I18n.t('message.regenerate')}">${Glyphs.refresh}</button>`;
+ }
+
  // Editing and regenerating resend a prompt built from what the chat kept: words and pictures survive that
  // (their bytes are in the message), a file attachment does not, so those messages offer neither button.
  resendable(entry) {
@@ -3998,7 +4016,11 @@ class Chat {
   if (!config.ready) return false;
   const at = conv.messages.indexOf(entry);
   if (at < 0) return false;
-  for (const gone of conv.messages.splice(at + 1)) { this.nodes.get(gone)?.remove(); this.nodes.delete(gone); }
+  const cut = conv.messages.splice(at + 1);
+  for (const gone of cut) { this.nodes.get(gone)?.remove(); this.nodes.delete(gone); }
+  // Live parts are not in the nodes map (only reloaded entries are): take their elements by the entry they carry.
+  const cutSet = new Set(cut);
+  for (const el of [...conv.list.children]) if (cutSet.has(el.__entry)) el.remove();
   const turn = this.begin(conv, config);
   this.openPart(conv, turn);
   this.onChange();
@@ -4105,6 +4127,7 @@ class Chat {
  openChatStyle(id) {
   const chat = this.library.chat(id);
   if (!chat) return;
+  const styled = { ...chat, ...(this.library.styleOf?.(chat) || {}) };
   const esc = text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const t = key => esc(I18n.t(key));
   const dlg = document.createElement('dialog');
@@ -4112,9 +4135,9 @@ class Chat {
   dlg.innerHTML = `
    <form method="dialog">
     <h3>${t('chat.style')}</h3>
-    <label>${t('style.label')}<input class="style-label" type="text" maxlength="40" value="${esc(chat.label || '')}"></label>
+    <label>${t('style.label')}<input class="style-label" type="text" maxlength="40" value="${esc(styled.label || '')}"></label>
     <label>${t('style.preset')}<select class="style-preset">${['', 'research', 'study', 'concise', 'friendly', 'formal'].map(p => `<option value="${p}"${p === (chat.preset || '') ? ' selected' : ''}>${t(p ? `style.preset.${p}` : 'style.preset.none')}</option>`).join('')}</select></label>
-    <label>${t('style.instructions')}<textarea class="style-text" rows="4" maxlength="2000" placeholder="${t('style.instructions.hint')}">${esc(chat.instructions || '')}</textarea></label>
+    <label>${t('style.instructions')}<textarea class="style-text" rows="4" maxlength="2000" placeholder="${t('style.instructions.hint')}">${esc(styled.instructions || '')}</textarea></label>
     <label class="style-memory"><input type="checkbox" class="style-memory-off" ${chat.memoryOff ? 'checked' : ''}> ${t('style.memory')}</label>
     <div class="style-actions"><button type="submit" class="settings-button" value="cancel" formnovalidate>${t('settings.danger.no')}</button><button type="submit" class="settings-button is-primary" value="save">${t('style.save')}</button></div>
    </form>`;
@@ -4426,7 +4449,7 @@ class Chat {
   el.innerHTML = '<div class="message-status"><ghost-thinking></ghost-thinking></div><div class="message-content markdown"></div>';
   const content = el.querySelector('.message-content');
   return { el, status: el.querySelector('.message-status'), content, stream: new StreamView(content, { onChange: () => { conv.browserCard?.trackLayout?.(); this.viewOf(conv)?.followBottom(); } }),
-   showTools: (at, entry) => { if (!el.querySelector('.message-tools')) el.append(this.toolbar(true, at, true, entry)); },
+   showTools: (at, entry) => { if (!el.querySelector('.message-tools')) el.append(this.toolbar(true, at, true, entry, conv)); },
   };
  }
 }

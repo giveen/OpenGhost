@@ -19,10 +19,16 @@ async function generate({ key = '', prompt = '', size = '1024x1024', quality = '
  const cleanSize = ['1024x1024', '1024x1792', '1792x1024'].includes(size) ? size : '1024x1024';
  let response;
  if (refPath) {
-  const full = path.isAbsolute(refPath) ? refPath : path.join(cwd || process.cwd(), refPath);
+  // The reference must live in the working folder: a model naming an absolute path elsewhere is refused here,
+  // in the main process, whatever any renderer check said.
+  const root = path.resolve(cwd || process.cwd());
+  const full = path.resolve(root, String(refPath));
+  if (full !== root && !full.startsWith(root + path.sep)) throw error(`The reference picture ${refPath} is outside the working folder.`, 0, 'imagegen_bad_ref');
+  if (!/\.(png|jpe?g|webp)$/i.test(full)) throw error(`The reference picture ${refPath} is not a PNG, JPEG or WebP image.`, 0, 'imagegen_bad_ref');
   let bytes;
   try { bytes = await fs.promises.readFile(full); }
   catch { throw error(`The reference picture ${refPath} could not be read.`, 0, 'imagegen_no_ref'); }
+  if (bytes.length > 25 * 1024 * 1024) throw error(`The reference picture ${refPath} is larger than 25 MB.`, 0, 'imagegen_bad_ref');
   const form = new FormData();
   form.append('model', model);
   form.append('prompt', String(prompt));

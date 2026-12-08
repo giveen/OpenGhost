@@ -124,15 +124,34 @@ async function main() {
    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scoria-img-'));
    const ref = path.join(dir, 'ref.png');
    fs.writeFileSync(ref, Buffer.from([137, 80, 78, 71]));
-   await Images.generate({ key: 'sk-test', prompt: 'make it blue', refPath: ref });
+   await Images.generate({ key: 'sk-test', prompt: 'make it blue', refPath: ref, cwd: dir });
    check('An edit posts multipart with the reference', calls.at(-1).url.endsWith('/images/edits') && calls.at(-1).init.body instanceof FormData);
    global.fetch = async () => ({ ok: false, status: 429, text: async () => JSON.stringify({ error: { message: 'slow down' } }) });
    let said = '';
    try { await Images.generate({ key: 'sk-test', prompt: 'x' }); } catch (err) { said = err.message; }
    check('A provider error is said in its own words', said === 'slow down');
+   let confined = '';
+   try { await Images.generate({ key: 'sk-test', prompt: 'x', refPath: '/etc/passwd.png', cwd: '/proj' }); } catch (err) { confined = err.code; }
+   check('A reference outside the working folder is refused', confined === 'imagegen_bad_ref', confined);
   } finally {
    global.fetch = realFetch;
   }
+ }
+
+ // --- agent-tools approval path checks: ../ escapes and git flag smuggling must ask
+ {
+  const c = { window: { openghost: { calendar: {}, platform: 'linux' }, matchMedia: () => ({ matches: false }) }, console, navigator: { platform: 'Linux', userAgent: '' },
+   I18n: { t: key => key, has: () => false }, setTimeout, clearTimeout, localStorage: { getItem: () => null, setItem() {} }, document: { createElement: () => ({ style: {} }) } };
+  c.window.window = c.window;
+  vm.createContext(c);
+  for (const file of ['src/agent/agent-tool-schemas.js', 'src/agent/agent-tools.js']) vm.runInContext(read(file), c);
+  const needs = c.window.AgentTools.needsApproval;
+  check('An absolute path with .. escaping the folder still asks', needs('read_file', { path: '/proj/../.ssh/id_rsa' }, { mode: 'ask', cwd: '/proj' }) === true);
+  check('A read plainly inside the folder does not ask', needs('read_file', { path: '/proj/notes.txt' }, { mode: 'ask', cwd: '/proj' }) === false);
+  check('git -c config overrides ask even in auto', needs('git', { args: ['-c', 'core.pager=evil', 'log'] }, { mode: 'auto', cwd: '/proj' }) === true);
+  check('git grep with a pager command asks', needs('git', { args: ['grep', '--open-files-in-pager=evil', 'x'] }, { mode: 'ask', cwd: '/proj' }) === true);
+  check('A plain git log still does not ask', needs('git', { args: ['log', '--oneline'] }, { mode: 'ask', cwd: '/proj' }) === false);
+  check('Image generation asks outside full access', needs('generate_image', { prompt: 'x' }, { mode: 'ask', cwd: '/proj' }) === true && needs('generate_image', { prompt: 'x' }, { mode: 'auto', cwd: '/proj' }) === true && needs('generate_image', { prompt: 'x' }, { mode: 'full', cwd: '/proj' }) === false);
  }
 
  console.log(`\n${count} checks passed`);

@@ -757,6 +757,7 @@ function sessionHandlers(live) {
  };
  const wait = (id, name, args, call) => {
   if (!id || !name) return;
+  if (live.names.size && !live.names.has(name)) { call.answer?.({ textResultForLlm: `Error: ${name} is not a tool this session offered.`, resultType: 'failure' }); return; }
   live.waiting.set(id, { name, args, ...call });
   deliver({ type: 'tool.requested', data: { toolCallId: id, toolName: name, arguments: args } });
  };

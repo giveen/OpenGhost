@@ -242,7 +242,8 @@ class Spotlight {
   this.render(this.grouped(found.slice(0, SHOWN).map(item => item.chat)), words);
   // Then what the words hit inside the messages of the other chats, under their titles.
   const shown = new Set(found.map(item => item.chat.id));
-  lib.searchBodies?.(whole).then(hits => {
+  clearTimeout(this.bodyTimer);
+  this.bodyTimer = setTimeout(() => lib.searchBodies?.(whole).then(hits => {
    if (this.mode === 'skills' || !this.open || this.input.value.toLowerCase().split(/\s+/).filter(Boolean).join(' ') !== whole) return;
    for (const hit of hits || []) {
     if (shown.has(hit.id)) continue;
@@ -258,7 +259,7 @@ class Spotlight {
     this.found.push(chat);
    }
    if (hits?.length) { this.none.hidden = true; this.root.classList.add('has-results'); }
-  }).catch(() => {});
+  }).catch(() => {}), 250);
  }
 
  // Chats of one folder stand together under its name, where the best of them stands; chats with no folder stand alone.
