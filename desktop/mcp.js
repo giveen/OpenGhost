@@ -214,6 +214,23 @@ class McpManager {
   this.toolIndex = index;
  }
 
+ // The enabled servers in the shape an ACP agent takes at session/new (Antigravity): stdio and HTTP
+ // only, and a server with tools the user turned off stays out entirely, since ACP cannot say which
+ // of its tools to hide — passing it would hand those tools back inside the other harness.
+ acpServers() {
+  const pairs = map => Object.entries(map || {}).map(([name, value]) => ({ name, value: String(value) }));
+  const out = [];
+  for (const server of this.servers) {
+   if (!server.enabled || server.disabledTools?.length) continue;
+   if ((server.transport === 'stdio' || !server.url) && server.command) {
+    out.push({ name: server.name, command: server.command, args: server.args || [], env: pairs(server.env) });
+   } else if (server.url && server.transport !== 'sse') {
+    out.push({ name: server.name, url: server.url, headers: pairs(server.headers) });
+   }
+  }
+  return out;
+ }
+
  snapshot() {
   const resources = [];
   const prompts = [];

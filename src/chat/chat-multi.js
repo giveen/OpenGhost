@@ -822,8 +822,8 @@ class ChatMulti {
   keep(assistantStep(result));
   spend(resp, result.usage);
   const usage = result.usage;
-  state.tokens = usage ? (usage.total_tokens || usage.prompt_tokens + usage.completion_tokens) : estimate(messages) + estimate([resp.steps.at(-1)]);
-  state.real = usage ? state.tokens : 0;
+  state.tokens = result.contextUsed || (usage ? (usage.total_tokens || usage.prompt_tokens + usage.completion_tokens) : estimate(messages) + estimate([resp.steps.at(-1)]));
+  state.real = usage ? state.tokens : (result.contextUsed || 0);
   resp.context = state.tokens;
   if (usage?.prompt_tokens > 0 && counted > 0) state.ratio = Math.min(3, Math.max(0.8, usage.prompt_tokens / counted));
   const calls = resp.steps.at(-1).tool_calls || [];

@@ -1885,8 +1885,8 @@ class Chat {
   keep(assistantStep(result));
   spend(part.entry, result.usage);
   const usage = result.usage;
-  conv.tokens = usage ? usage.total_tokens || usage.prompt_tokens + usage.completion_tokens : estimate(messages) + estimate([part.entry.steps.at(-1)]);
-  conv.real = usage ? conv.tokens : 0;
+  conv.tokens = result.contextUsed || (usage ? usage.total_tokens || usage.prompt_tokens + usage.completion_tokens : estimate(messages) + estimate([part.entry.steps.at(-1)]));
+  conv.real = usage ? conv.tokens : (result.contextUsed || 0);
   // How the provider's count of this request compares with the app's own: the app's next counts are corrected by it.
   if (usage?.prompt_tokens > 0 && counted > 0) conv.ratio = Math.min(3, Math.max(0.8, usage.prompt_tokens / counted));
   const calls = part.entry.steps.at(-1).tool_calls || [];

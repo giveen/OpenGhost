@@ -54,6 +54,7 @@ function handle(msg) {
    reply({ protocolVersion: 1, agentCapabilities: {}, authMethods: [{ id: 'oauth-personal', name: 'Log in with Google' }] });
    break;
   case 'session/new':
+   if (process.env.FAKE_AGY_LOG) fs.appendFileSync(process.env.FAKE_AGY_LOG, JSON.stringify({ mcpServers: msg.params.mcpServers || null }) + '\\n');
    if (process.env.FAKE_AGY_NOAUTH) { fail(-32000, 'Authentication required'); break; }
    reply({ sessionId: 'fake-session', models: { currentModelId: 'gemini-fake', availableModels: [{ modelId: 'gemini-fake', name: 'Gemini Fake' }] }, configOptions: [{ id: 'thinking-level', name: 'Thinking level', options: [{ value: 'Low', name: 'Low' }, { value: 'High', name: 'High' }] }] });
    break;
@@ -66,6 +67,7 @@ function handle(msg) {
    const sessionId = msg.params.sessionId;
    update(sessionId, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Planning the listing…' } });
    update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hel' } });
+   update(sessionId, { sessionUpdate: 'usage_update', used: 12345, size: 1048576 });
    update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'List files', kind: 'execute', status: 'pending' });
    pendingPrompt = { sessionId, id: msg.id };
    send({ jsonrpc: '2.0', id: 9001, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 't1', title: 'List files' }, options: [{ optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' }, { optionId: 'deny', name: 'Deny', kind: 'reject_once' }] } });
@@ -112,6 +114,7 @@ const context = {
   ],
  }, { ...context, onEvent: event => events.push(event) });
  check('The reply streams back as content and thinking', result.content === 'Hello' && result.reasoning.includes('Planning') && result.finishReason === 'stop' && result.toolCalls.length === 0, JSON.stringify(result));
+ check('The harness usage report rides on the result as the context count', result.contextUsed === 12345 && result.contextWindow === 1048576, JSON.stringify(result));
  check('Tool calls inside agy surface as activity, not as Scoria tool calls', events.some(e => e.type === 'activity' && e.calling === true) && events.some(e => e.type === 'content' && e.delta === 'Hel'));
  const answers = fs.readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
  check('The permission request is answered with its allow option', answers.some(a => a?.outcome?.outcome === 'selected' && a?.outcome?.optionId === 'allow-once'), JSON.stringify(answers));
@@ -137,6 +140,12 @@ const context = {
  delete process.env.FAKE_AGY_OUTSIDE;
  check('Inline image blocks and cited generated files come back as result images', drawn.images?.length === 2 && drawn.images[0].url === 'data:image/png;base64,aGVsbG8=' && drawn.images[1].label === 'A red cube' && drawn.images[1].url.startsWith('data:image/png;base64,iVBORw'), JSON.stringify(drawn.images));
  check('An attached picture leaves its path out of the words; an outside one stays written', drawn.content.includes('A red cube') && !drawn.content.includes(madePng) && drawn.content.includes(outsidePng), drawn.content);
+ // The enabled MCP servers ride into the session Scoria opens (sanitized in the main process);
+ // the status/models probes stay serverless.
+ await Ag.stream({ provider: 'antigravity', cwd: work, mcpServers: [{ name: 'srv', command: 'srv-bin', args: ['-y'], env: [{ name: 'K', value: 'V' }] }, { junk: true }], messages: [{ role: 'user', content: 'Hi' }] }, { ...context, onEvent: () => {} });
+ const logged = fs.readFileSync(log, 'utf8').trim().split('\n').map(line => { try { return JSON.parse(line); } catch { return {}; } });
+ check('Session/new carried the sanitized MCP servers', logged.some(l => l.mcpServers?.some(s => s.name === 'srv' && s.command === 'srv-bin' && s.args?.[0] === '-y' && s.env?.[0]?.name === 'K')) && !logged.some(l => l.mcpServers?.some(s => s.junk)), JSON.stringify(logged.filter(l => l.mcpServers)));
+ check('ACP MCP shaping drops junk and credential-less entries', Ag.acpMcpServers([null, { name: 'a', url: 'https://x.test', headers: [{ name: 'H', value: 1 }] }, { name: 'b' }]).length === 1);
  fs.rmSync(work, { recursive: true, force: true });
 
  await Ag.stop();

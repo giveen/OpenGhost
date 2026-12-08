@@ -308,8 +308,18 @@ function offeredModels(reply) {
  return options.filter(o => o?.value).map(o => describe(String(o.value), o.name));
 }
 
-async function probeSession(rt, cwd) {
- return rt.rpc.sendRequest('session/new', { cwd: cwd || os.homedir(), mcpServers: [] });
+async function probeSession(rt, cwd, mcpServers = []) {
+ return rt.rpc.sendRequest('session/new', { cwd: cwd || os.homedir(), mcpServers });
+}
+
+// The MCP servers a session starts with, as ACP shapes them (stdio or HTTP). Anything else in the
+// request is dropped here, in the main process, whatever the page sent.
+function acpMcpServers(list) {
+ const pairs = items => (Array.isArray(items) ? items : []).filter(i => i && typeof i.name === 'string' && i.name).map(i => ({ name: i.name, value: String(i.value ?? '') })).slice(0, 64);
+ return (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.name.trim()).map(s => {
+  if (typeof s.command === 'string' && s.command.trim()) return { name: s.name, command: s.command, args: (Array.isArray(s.args) ? s.args.map(String) : []).slice(0, 64), env: pairs(s.env) };
+  return { name: s.name, url: typeof s.url === 'string' ? s.url : '', headers: pairs(s.headers) };
+ }).filter(s => s.command || s.url).slice(0, 16);
 }
 
 async function closeSession(rt, sessionId) {
@@ -485,7 +495,7 @@ async function stream(request, context = {}) {
  try {
   let reply;
   try {
-   reply = await probeSession(rt, cwd);
+   reply = await probeSession(rt, cwd, acpMcpServers(request.mcpServers));
   } catch (cause) {
    if (authError(cause)) throw error('Antigravity CLI is not signed in. Run agy in your terminal once to sign in.', 401, 'antigravity_not_logged_in');
    throw cause;
@@ -514,6 +524,7 @@ async function stream(request, context = {}) {
   }
 
   const result = { content: '', reasoning: '', toolCalls: [], images: [], finishReason: null, usage: null };
+  let contextUsed = 0, contextWindow = 0;
   const inlineImages = [];
   const fileImages = new Map();
   const noteFile = (update, complete) => {
@@ -570,6 +581,10 @@ async function stream(request, context = {}) {
    if (err) { live.fail(err); return; }
    const stop = reply2?.stopReason || 'end_turn';
    result.finishReason = stop === 'max_tokens' ? 'length' : stop === 'refusal' ? 'content_filter' : 'stop';
+   // What the harness itself says the context holds (usage_update), for the chat's own count: our
+   // flattened history is only part of what it keeps in there.
+   if (contextUsed > 0) result.contextUsed = contextUsed;
+   if (contextWindow > 0) result.contextWindow = contextWindow;
    try { await collectImages(); } catch {}
    if (!result.images.length) delete result.images;
    live.finish(result);
@@ -581,7 +596,10 @@ async function stream(request, context = {}) {
   live.onUpdate = update => {
    if (settled) return;
    const kind = update?.sessionUpdate || '';
-   if (kind === 'agent_message_chunk') {
+   if (kind === 'usage_update') {
+    if (Number.isFinite(update.used) && update.used > 0) contextUsed = Math.round(update.used);
+    if (Number.isFinite(update.size) && update.size > 0) contextWindow = Math.round(update.size);
+   } else if (kind === 'agent_message_chunk') {
     inlineImages.push(...imageBlocksOf(update.content));
     const text = chunkText(update);
     if (text) { result.content += text; onEvent({ type: 'content', delta: text }); }
@@ -616,5 +634,5 @@ async function stream(request, context = {}) {
 }
 
 module.exports = {
- findCli, AcpConnection, status, models, stream, stop, describe, offeredModels, formatPrompt, THINKING,
+ findCli, AcpConnection, status, models, stream, stop, describe, offeredModels, formatPrompt, THINKING, acpMcpServers,
 };

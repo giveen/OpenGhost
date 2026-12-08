@@ -12,6 +12,7 @@ const OpenCode = require('./opencode');
 const Copilot = require('./copilot');
 const Antigravity = require('./antigravity');
 const Images = require('./images');
+const Mcp = require('./mcp');
 const Local = require('./local');
 const Prices = require('./prices');
 
@@ -28,6 +29,12 @@ async function start(sender, id, request) {
  const send = data => { if (!sender.isDestroyed()) sender.send('llm:event', { id, ...data }); };
  try {
   if (!PROVIDERS.has(request?.provider)) throw new Error('Unknown provider');
+  // An ACP harness runs its own tools, Scoria's loop never sees them: the user's enabled MCP servers
+  // ride into its session instead (desktop/mcp.js acpServers), so an Antigravity chat is not the one
+  // chat without them.
+  if (request.provider === 'antigravity' && !Array.isArray(request.mcpServers)) {
+   try { request.mcpServers = Mcp.acpServers(); } catch { request.mcpServers = []; }
+  }
   const result = await engine(request.provider).stream(request, {
    signal: controller.signal,
    onEvent: send,
