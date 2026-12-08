@@ -12,7 +12,7 @@ function check(name, value) { assert.ok(value, name); count++; console.log('ok  
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 
 async function main() {
- const refs = { 1: 'link "More results"', 2: 'button "Buy now"', 3: 'button "Send"', 4: 'button "Удалить"', 5: 'combobox "Sort"', 6: 'button "Confirm"' };
+ const refs = { 1: 'link "More results"', 2: 'button "Buy now"', 3: 'button "Send"', 4: 'button "Delete"', 5: 'combobox "Sort"', 6: 'button "Confirm"' };
  const c = { window: { openghost: { platform: 'win32', tools: {} }, browserPanel: {
   run: async () => ({ text: 'Page: Fixture\nURL: https://fixture.invalid/', refs }), tabsLine: () => '',
   drive() {}, userHolds: () => false, took: () => false,

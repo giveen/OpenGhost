@@ -364,6 +364,8 @@ class QuickChat {
   queueMicrotask(() => window.Notify?.look());
   settings.reread?.();
   Theme.sync?.();
+   window.ChatWidth?.sync?.();
+   window.Transparency?.sync?.();
   this.effort.follow?.();
   if (chat.active?.record?.unread) library.update(chat.activeId, { unread: false });
   if (this.has && !chat.busy && !this.unseen && away > FRESH) chat.newChat();

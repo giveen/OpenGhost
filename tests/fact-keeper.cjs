@@ -48,13 +48,13 @@ check('With the memory off it is told to leave the memory alone', K.messages({ e
 check('The keeper can see the full 40,000-character private record', K.KEEP.record, 40000);
 for (const size of [8000, 8001, 39999, 40000]) {
  const head = 'HEAD_FACT: keep the oldest fact.\n', middle = '\nMIDDLE_FACT: keep this fact.\n', tail = '\nTAIL_FACT: keep the latest fact.';
- const record = (head.padEnd(Math.floor(size / 2), 'а') + middle).padEnd(size - tail.length, 'б') + tail;
+ const record = (head.padEnd(Math.floor(size / 2), 'a') + middle).padEnd(size - tail.length, 'b') + tail;
  const request = K.messages({ exchange: 'User: a new fact', record, memoryOn: false })[1].content;
  check(`A valid ${size}-character record is sent whole, including its oldest facts`, [record.length, request.includes(record)], [size, true]);
 }
 check('Shared-memory and output limits do not grow with the private record', [K.KEEP.memory, K.KEEP.answer], [4000, 900]);
 for (const [most, size] of [[80000, 79999], [120000, 120000]]) {
- const record = ('GHOST_HEAD: the oldest fact.\n').padEnd(size - 20, 'в') + '\nGHOST_TAIL: latest.';
+ const record = ('GHOST_HEAD: the oldest fact.\n').padEnd(size - 20, 'c') + '\nGHOST_TAIL: latest.';
  const request = K.messages({ exchange: 'User: a new fact', record, memoryOn: false, most })[1].content;
  check(`A Ghost Max chat's ${size}-character record (holds ${most}) is sent whole`, [record.length, request.includes(record)], [size, true]);
 }

@@ -37,6 +37,28 @@ check('A language picked in the settings stands', start({ languages: ['ru-RU'], 
 check('No languages passed (a harness window) is English', start({ languages: [] }), { lang: 'en', kept: 'en' });
 check('Outside the app the browser\'s languages are asked', start({ desktop: false, browser: ['it-IT', 'en'] }), { lang: 'it', kept: 'it' });
 
+// The writing instructions name the device's language (agent-prompt.js), so a message with no language of its own
+// is answered in it and not in a language picked up from a file or an example; the app's picked language is only
+// the fallback when the device gave none the app could name.
+function prompt({ languages, kept = {} }) {
+ const store = new Map(Object.entries(kept));
+ const localStorage = {
+  get length() { return store.size; },
+  getItem: key => store.has(key) ? store.get(key) : null,
+  setItem: (key, value) => store.set(key, String(value)),
+ };
+ const window = { openghost: { languages } };
+ const context = { window, localStorage, navigator: { languages: [] }, document: { querySelectorAll: () => [], documentElement: {} } };
+ vm.createContext(context);
+ for (const file of ['src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-zh.js', 'src/i18n/i18n.js', 'src/agent/agent-prompt.js']) vm.runInContext(read(file), context);
+ const built = window.AgentPrompt.build({ env: {} }), line = window.AgentPrompt.language();
+ return { device: window.I18n.device[0] || null, agent: line.includes('the language of this device\'s settings'), named: line.includes(window.I18n.device[0] || window.I18n.lang), shared: !built.includes(line) };
+}
+
+check('A German device is named in the language instructions though the app speaks English', prompt({ languages: ['de-DE', 'en-US'] }), { device: 'de-DE', agent: true, named: true, shared: true });
+check('The device language stands over a language picked in the settings', prompt({ languages: ['en-GB'], kept: { 'openghost.lang': 'ru' } }), { device: 'en-GB', agent: true, named: true, shared: true });
+check('No device language falls back to the app language', prompt({ languages: [], kept: { 'openghost.lang': 'it' } }), { device: null, agent: true, named: true, shared: true });
+
 const failed = results.filter(item => !item.pass);
 for (const item of results) console.log(`${item.pass ? 'ok  ' : 'FAIL'} ${item.name}${item.pass ? '' : `\n     got      ${JSON.stringify(item.actual)}\n     expected ${JSON.stringify(item.expected)}`}`);
 console.log(`\n${results.length - failed.length} of ${results.length} passed`);

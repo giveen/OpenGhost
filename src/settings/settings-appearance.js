@@ -60,6 +60,8 @@ class AppearanceSettings {
   if (window.Look) new LookSettings(root);
   if (window.Backdrops) new PictureSettings(root);
   if (window.openghost?.size) new SizeSettings(root, window.openghost.size);
+  if (window.ChatWidth) new WidthSettings(root);
+  if (window.Transparency) new TransparencySettings(root);
  }
 
  paint() {
@@ -346,6 +348,71 @@ class SizeSettings {
    number.animate({ transform: [`translateY(${-dir * 70}%)`, 'none'], opacity: [0, 1] }, SHIFT);
   }
   number.textContent = percent;
+ }
+}
+
+// Settings → Appearance → Chat width: how wide the column of words is. Narrow is the measure it has always had,
+// Wide is the width the drawings use, Full the whole pane; the mini and quick chats keep the narrow column.
+class WidthSettings {
+ constructor(root) {
+  root.insertAdjacentHTML('beforeend', `
+   <div class="settings-row width-row">
+    <div class="settings-text">
+     <span class="settings-label" id="width-label">${escapeHtml(I18n.t('settings.width'))}</span>
+     <p class="settings-hint">${escapeHtml(I18n.t('settings.width.hint'))}</p>
+    </div>
+    <div class="width-control" role="radiogroup" aria-labelledby="width-label">
+     ${ChatWidth.CHOICES.map(choice => `<button type="button" class="settings-button width-option" role="radio" data-choice="${choice}" aria-checked="false" tabindex="-1">${escapeHtml(I18n.t(`settings.width.${choice}`))}</button>`).join('')}
+    </div>
+   </div>`);
+  this.options = [...root.querySelectorAll('.width-option')];
+  for (const item of this.options) item.addEventListener('click', () => ChatWidth.set(item.dataset.choice));
+  root.querySelector('.width-control').addEventListener('keydown', event => this.onKey(event));
+  ChatWidth.onChange(() => this.render());
+  this.render();
+ }
+
+ render() {
+  for (const item of this.options) {
+   const on = item.dataset.choice === ChatWidth.choice;
+   item.setAttribute('aria-checked', String(on));
+   item.tabIndex = on ? 0 : -1;
+   item.classList.toggle('is-primary', on);
+  }
+ }
+
+ onKey(event) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const at = ChatWidth.CHOICES.indexOf(ChatWidth.choice);
+  const next = ChatWidth.CHOICES[(at + step + ChatWidth.CHOICES.length) % ChatWidth.CHOICES.length];
+  ChatWidth.set(next);
+  this.options.find(item => item.dataset.choice === next)?.focus();
+ }
+}
+
+// Settings → Appearance → Transparency: the Activity panel under replies (transparency.js), off until asked for.
+class TransparencySettings {
+ constructor(root) {
+  root.insertAdjacentHTML('beforeend', `
+   <div class="settings-row transparency-row">
+    <div class="settings-text">
+     <span class="settings-label" id="transparency-label">${escapeHtml(I18n.t('settings.transparency'))}</span>
+     <p class="settings-hint">${escapeHtml(I18n.t('settings.transparency.hint'))}</p>
+    </div>
+    <button type="button" class="settings-button transparency-toggle" aria-pressed="false" aria-labelledby="transparency-label"></button>
+   </div>`);
+  this.toggle = root.querySelector('.transparency-toggle');
+  this.toggle.addEventListener('click', () => Transparency.set(!Transparency.on));
+  Transparency.onChange(() => this.render());
+  this.render();
+ }
+
+ render() {
+  this.toggle.setAttribute('aria-pressed', String(Transparency.on));
+  this.toggle.classList.toggle('is-primary', Transparency.on);
+  this.toggle.textContent = I18n.t(Transparency.on ? 'settings.transparency.hide' : 'settings.transparency.show');
  }
 }
 

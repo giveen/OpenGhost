@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 let count = 0;
 function check(name, value) { assert.ok(value, name); count++; console.log('ok  ' + name); }
-const CHART = 'Промежуточные результаты\n\n```mermaid\nxychart-beta\n title Проверенные значения\n x-axis [A, B, C]\n y-axis Значение 0 --> 10\n bar "Измерение" [3, 6, 9]\n```';
+const CHART = 'Interim results\n\n```mermaid\nxychart-beta\n title Checked values\n x-axis [A, B, C]\n y-axis Value 0 --> 10\n bar "Measurement" [3, 6, 9]\n```';
 async function main() {
  const cancelled = { frames: [], timers: [] };
  const c = { window: { matchMedia: () => ({ matches: false }) }, console, performance: { now: () => 100 },
@@ -37,7 +37,7 @@ async function main() {
  check('Pending animation and background timers cannot overwrite the checkpoint', s.raf === 0 && s.wait === 0 && cancelled.frames.includes(7) && cancelled.timers.includes(9));
  check('Text effects are settled at the tool boundary', s.swept === Infinity && s.settled === Infinity);
  s.checkpoint(); check('An unchanged checkpoint is not needlessly repainted', painted.length === 1);
- const next = CHART + '\n\nРабота продолжается после инструмента.';
+ const next = CHART + '\n\nWork continues after the tool.';
  s.push(next); s.checkpoint();
  check('More content continues the same stream after a checkpoint', !s.done && s.source === next && s.shown === next.length && s.resolved === 0 && painted.length === 2);
  const done = s.finish(); s.tick(200); await done;
@@ -56,14 +56,14 @@ async function main() {
  check('The raw model text is never rewritten', ctx.source === CHART);
  const native = ctx.root.children.map(node => node.html).join('');
  check('A closed fence without a trailing newline becomes a native completed figure', native.includes('md-diagram') && !native.includes('data-live'));
- const openSource = '```mermaid\nflowchart LR\n A[Начало] --> B[Проверка]';
+ const openSource = '```mermaid\nflowchart LR\n A[Start] --> B[Check]';
  const open = c.Markdown.blocks(openSource + '\n', { live: true }).join('');
  check('An unfinished fence remains live; the renderer does not fabricate closing markup', open.includes('md-diagram') && open.includes('data-live'));
  const exportHTML = c.Markdown.blocks('```html\n<div>Export source</div>\n```\n', { live: true }).join('');
  check('Explicit HTML code remains ordinary escaped code, not executable chat content', exportHTML.includes('md-code') && !exportHTML.includes('md-diagram') && exportHTML.includes('&lt;div>'));
  c.Markdown.blocks = realBlocks;
 
- const rich = '## Проверено\n\n**Три** значения, *выделение* и `код`.\n\n| Этап | Число |\n| --- | --- |\n| A | 3 |\n\n> [!NOTE]\n> Это данные теста.\n\n- Первый пункт\n- Второй пункт\n\n### Перед инструментом\n\n' + CHART;
+ const rich = '## Checked\n\n**Three** values, *emphasis* and `code`.\n\n| Stage | Number |\n| --- | --- |\n| A | 3 |\n\n> [!NOTE]\n> This is test data.\n\n- First point\n- Second point\n\n### Before the tool\n\n' + CHART;
  const palette = ['pink', 'blue', 'green'];
  const richView = { source: rich, tones: palette, cache: new Map(), root: { children: [], querySelectorAll: () => [] },
   parse: html => ({ html }), create: node => node, patch: (el, node) => Object.assign(el, node), stagger() {}, track() {},
@@ -73,8 +73,8 @@ async function main() {
  const before = paintRich(rich);
  const headings = html => [...html.matchAll(/<h[1-6] class="([^"]+)">([^<]*)/g)].map(match => [match[1], match[2]]);
  check('Progress headings use the ordinary distinct Markdown highlight tones', headings(before)[0][0].includes('t-pink') && headings(before)[1][0].includes('t-blue'));
- check('Bold, emphasis, inline code, table, callout and list all survive a checkpoint', ['<strong>Три</strong>', '<em>выделение</em>', '<code>код</code>', 'md-table', 'md-callout', '<ul'].every(bit => before.includes(bit)));
- const continued = rich + '\n\n## После инструмента\n\n**Готово**.\n';
+ check('Bold, emphasis, inline code, table, callout and list all survive a checkpoint', ['<strong>Three</strong>', '<em>emphasis</em>', '<code>code</code>', 'md-table', 'md-callout', '<ul'].every(bit => before.includes(bit)));
+ const continued = rich + '\n\n## After the tool\n\n**Done**.\n';
  const after = paintRich(continued);
  check('Continuing preserves every prior heading color and text', JSON.stringify(headings(after).slice(0, 2)) === JSON.stringify(headings(before)));
  check('The next heading advances the same palette rather than restarting it', headings(after)[2][0].includes('t-green') && richView.tones === palette);
@@ -112,7 +112,7 @@ async function main() {
   c.AgentTools = { shell: 'run_powershell' };
   c.Providers.stream = async (_config, options) => {
    requests++;
-   const content = requests === 1 ? visual : 'Итог: проверка завершена.';
+   const content = requests === 1 ? visual : 'Outcome: the check is complete.';
    if (!aggregateOnly) options.onContent?.(content, { content });
    return { content, toolCalls: requests === 1 ? [{ id: 't1', function: { name: 'read_file', arguments: '{}' } }] : [], finishReason: requests === 1 ? 'tool_calls' : 'stop' };
   };
@@ -123,14 +123,14 @@ async function main() {
  const checkpoint = live.events.findIndex(e => e[0] === 'checkpoint'), tool = live.events.findIndex(e => e[0] === 'tool');
  check('A progress figure is checkpointed before the real tool loop starts its step', checkpoint >= 0 && checkpoint < tool && live.events[checkpoint][1] === CHART);
  check('Checkpointing never closes the answer before executing tools', !live.events.some(e => e[0] === 'finish'));
- check('The same message continues after the tool and retains its progress figure', live.requests === 2 && live.finish === 'stop' && live.entry.content.includes(CHART) && live.entry.content.endsWith('Итог: проверка завершена.'));
+ check('The same message continues after the tool and retains its progress figure', live.requests === 2 && live.finish === 'stop' && live.entry.content.includes(CHART) && live.entry.content.endsWith('Outcome: the check is complete.'));
  check('Progress figures are not duplicated in the final accumulated text', (live.entry.content.match(/```mermaid/g) || []).length === 1);
  check('Native progress does not write a file or run an HTML preview server', live.events.filter(e => e[0] === 'tool').length === 1 && live.entry.steps.some(e => e.role === 'tool' && e.content === 'fixture result'));
  const aggregated = await conversation({ aggregateOnly: true });
  check('A provider that returns text only in its final packet still shows the progress visual', aggregated.events.some(e => e[0] === 'checkpoint' && e[1] === CHART));
- check('Aggregate-only final text is also retained without losing the chart', aggregated.entry.content.startsWith(CHART) && aggregated.entry.content.endsWith('Итог: проверка завершена.'));
- const words = await conversation({ visual: 'Посмотрю следующий файл.' });
- check('Ordinary short progress text and tool dispatch still work', words.events.some(e => e[0] === 'tool') && words.entry.content.includes('Посмотрю следующий файл.'));
+ check('Aggregate-only final text is also retained without losing the chart', aggregated.entry.content.startsWith(CHART) && aggregated.entry.content.endsWith('Outcome: the check is complete.'));
+ const words = await conversation({ visual: 'I will look at the next file.' });
+ check('Ordinary short progress text and tool dispatch still work', words.events.some(e => e[0] === 'tool') && words.entry.content.includes('I will look at the next file.'));
  console.log(`\n${count} checks passed`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

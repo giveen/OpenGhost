@@ -230,6 +230,10 @@ contextBridge.exposeInMainWorld('openghost', {
   status: extra => ipcRenderer.invoke('copilot:status', extra),
   disconnect: () => ipcRenderer.invoke('copilot:disconnect'),
  },
+ antigravity: {
+  status: extra => ipcRenderer.invoke('antigravity:status', extra),
+  disconnect: () => ipcRenderer.invoke('antigravity:disconnect'),
+ },
  mcp: {
   list: () => ipcRenderer.invoke('mcp:list'),
   add: config => ipcRenderer.invoke('mcp:add', config),

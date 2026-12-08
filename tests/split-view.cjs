@@ -29,8 +29,8 @@ app.whenReady().then(async()=>{
  await win.loadFile(path.resolve(__dirname,'../index.html'));await pause(500);
  await js(`window.fixtureErrors=[];window.addEventListener('unhandledrejection',event=>fixtureErrors.push(String(event.reason?.stack||event.reason)));document.querySelector('.tour-skip')?.click();localStorage.setItem('openghost.theme','light');Theme.sync();void 0`);await pause(450);
  await js(`library.ready.then(()=>null)`);
- await js(`window.fixtureBodies={};library.chats=['left','right','third'].map((id,i)=>({id,title:['Проект приложения','Обсуждение дизайна','План выпуска'][i],folder:'',space:id,created:Date.now(),updated:Date.now()}));
- library.conversation=async id=>({messages:[{role:'user',content:'Что обсудим в чате '+id+'?',text:'Что обсудим в чате '+id+'?'},{role:'assistant',content:'## '+library.chat(id).title+'\\n\\nЭто отдельный разговор. У него свои сообщения, черновик и текущая задача.'}],tokens:120});
+ await js(`window.fixtureBodies={};library.chats=['left','right','third'].map((id,i)=>({id,title:['App project','Design discussion','Release plan'][i],folder:'',space:id,created:Date.now(),updated:Date.now()}));
+ library.conversation=async id=>({messages:[{role:'user',content:'What shall we discuss in chat '+id+'?',text:'What shall we discuss in chat '+id+'?'},{role:'assistant',content:'## '+library.chat(id).title+'\\n\\nThis is a separate conversation. It has its own messages, draft and current task.'}],tokens:120});
  settings.resolve=id=>id||'fixture';settings.find=id=>({id:id||'fixture',name:'DeepSeek-V4.1-Flash',provider:'deepseek',efforts:['low','high'],context:128000});settings.configFor=id=>({id:id||'fixture',name:'DeepSeek-V4.1-Flash',model:'fixture',provider:'deepseek',ready:true,tools:false,vision:true,effort:'high',efforts:['low','high']});
  AgentTools.available=true;settings.setMode('full');modeButton.hidden=false;window.fixtureMode=window.modePicker=new ModePicker({button:modeButton,host:main,settings,chat});
  window.turns=[];Chat.prototype.drive=async function(conv,turn){turns.push({id:conv.id,turn});};
@@ -96,10 +96,10 @@ app.whenReady().then(async()=>{
  check('Both browser buttons close their respective overlay browser windows and hide them completely behind the split gap',await js(`!browserPanel.open&&!browserToggle.hasAttribute('open')&&!splitView.pane.browser.open&&!splitView.pane.browserToggle.hasAttribute('open')&&!app.classList.contains('is-browser-peek')&&!app.classList.contains('is-split-browser-peek')&&getComputedStyle(browserPanel.root).opacity==='0'&&getComputedStyle(splitView.pane.browser.root).opacity==='0'`));
  await js(`window.leftPanel=chat.browserOf(chat.active);window.rightPanel=splitView.pane.chat.browserOf(splitView.pane.chat.active);window.leftSeat=leftPanel.seatOf(chat.active);leftPanel.drive(chat.active,true,!!leftSeat);window.leftTab=leftPanel.target(leftSeat);window.rightSeat=rightPanel.seatOf(splitView.pane.chat.active);rightPanel.drive(splitView.pane.chat.active,true,!!rightSeat);window.rightTab=rightPanel.target(rightSeat);void 0`);
  check('Each pane routes its agent to its own browser panel with isolated tabs',await js(`leftPanel===browserPanel&&rightPanel===splitView.pane.browser&&leftTab!==rightTab&&leftPanel.tabs.includes(leftTab)&&rightPanel.tabs.includes(rightTab)&&leftPanel.drivers.size===1&&rightPanel.drivers.size===1`));
- await js(`composerText.place('Черновик слева');syncComposer();splitView.pane.text.place('Черновик справа');splitView.pane.sync()`);
- check('Each composer keeps its own text',await js(`composerInput.value==='Черновик слева'&&splitView.pane.input.value==='Черновик справа'`));
+ await js(`composerText.place('Left draft');syncComposer();splitView.pane.text.place('Right draft');splitView.pane.sync()`);
+ check('Each composer keeps its own text',await js(`composerInput.value==='Left draft'&&splitView.pane.input.value==='Right draft'`));
  await js(`splitView.pane.send()`);await pause(80);
- check('Side send starts exactly its own agent',await js(`turns.length===1&&turns[0].id==='right'&&!chat.busy&&splitView.pane.chat.busy&&composerInput.value==='Черновик слева'`));
+ check('Side send starts exactly its own agent',await js(`turns.length===1&&turns[0].id==='right'&&!chat.busy&&splitView.pane.chat.busy&&composerInput.value==='Left draft'`));
  await js(`send()`);await pause(80);
  check('Both conversations can run independently',await js(`turns.length===2&&turns[1].id==='left'&&chat.busy&&splitView.pane.chat.busy&&turns[0].turn!==turns[1].turn`));
  await js(`splitView.close()`);await pause(100);
@@ -108,11 +108,11 @@ app.whenReady().then(async()=>{
  check('Closing the side view retains both browser agents across their panels',await js(`leftPanel.drivers.size===1&&rightPanel.drivers.size===1&&rightPanel.current(rightSeat)===rightTab`));
  await js(`splitView.open('right').then(()=>null)`);await pause(400);
  check('Reopening restores the same running conversation',await js(`splitView.pane.chat.active===chat.conversations.get('right')&&turns.length===2&&splitView.pane.chat.active.list.parentElement===splitView.pane.chat.thread`));
- await js(`splitView.pane.text.place('Сохранить этот черновик');splitView.pane.sync();splitView.open('third').then(()=>null)`);await pause(250);
+ await js(`splitView.pane.text.place('Save this draft');splitView.pane.sync();splitView.open('third').then(()=>null)`);await pause(250);
  check('Replacing side chat does not stop its previous agent',await js(`splitView.pane.chat.activeId==='third'&&!turns[0].turn.controller.signal.aborted`));
  await js(`splitView.open('right').then(()=>null)`);await pause(250);
  report.draft=await js(`({value:splitView.pane.input.value,text:splitView.pane.text.text(),written:splitView.pane.written?.id,unsent:chat.conversations.get('right').unsent,errors:fixtureErrors})`);
- check('Returning restores the draft to the correct pane',await js(`splitView.pane.input.value==='Сохранить этот черновик'`));
+ check('Returning restores the draft to the correct pane',await js(`splitView.pane.input.value==='Save this draft'`));
  await js(`chat.open('right').then(()=>null)`);
  check('Already visible chat is focused rather than duplicated',await js(`chat.activeId==='left'&&splitView.currentChat===splitView.pane.chat`));
  await js(`splitView.bones.veil();splitView.pane.bones.veil()`);
@@ -156,8 +156,8 @@ app.whenReady().then(async()=>{
  await js(`splitView.close();chat.open('right').then(()=>null)`);await pause(250);
  check('Side conversation can return to the main view while running',await js(`chat.activeId==='right'&&chat.active.turn===turns[0].turn&&chat.active.list.parentElement===thread&&!turns[0].turn.controller.signal.aborted`));
  await js(`splitView.open('left').then(()=>null)`);await pause(350);
- await js(`window.askRight=splitView.pane.chat.useAsk(chat.active,turns[0].turn,turns[0].turn.part.view,{questions:[{header:'Правый',question:'Правый вопрос?',options:['Вариант А','Вариант Б']}]});window.askLeft=chat.useAsk(splitView.pane.chat.active,turns[1].turn,turns[1].turn.part.view,{questions:[{header:'Левый',question:'Левый вопрос?',options:['Вариант А','Вариант Б']}]});void 0`);await pause(150);
- check('Questions follow their conversations after moving between panes',await js(`composer.classList.contains('is-asking')&&splitView.pane.composer.classList.contains('is-asking')&&main.querySelector('.ask-question').textContent==='Правый вопрос?'&&splitView.pane.main.querySelector('.ask-question').textContent==='Левый вопрос?'`));
+ await js(`window.askRight=splitView.pane.chat.useAsk(chat.active,turns[0].turn,turns[0].turn.part.view,{questions:[{header:'Right',question:'Right question?',options:['Option A','Option B']}]});window.askLeft=chat.useAsk(splitView.pane.chat.active,turns[1].turn,turns[1].turn.part.view,{questions:[{header:'Left',question:'Left question?',options:['Option A','Option B']}]});void 0`);await pause(150);
+ check('Questions follow their conversations after moving between panes',await js(`composer.classList.contains('is-asking')&&splitView.pane.composer.classList.contains('is-asking')&&main.querySelector('.ask-question').textContent==='Right question?'&&splitView.pane.main.querySelector('.ask-question').textContent==='Left question?'`));
  check('Simultaneous questions have distinct accessible labels',await js(`main.querySelector('.ask-question').id!==splitView.pane.main.querySelector('.ask-question').id`));
  await js(`chat.active.ask.settle('fixture');splitView.pane.chat.active.ask.settle('fixture');Promise.all([askRight,askLeft]).then(()=>null)`);await pause(450);
  await js(`window.approval=splitView.pane.chat.approve(chat.active,turns[0].turn,turns[0].turn.part.view,{name:'read_file',args:{path:'fixture.txt'},cwd:'C:/fixture',apart:false});void 0`);await pause(150);
@@ -167,7 +167,7 @@ app.whenReady().then(async()=>{
  check('Permission modes belong to individual conversations',await js(`chat.mode==='ask'&&splitView.pane.chat.mode==='full'`));
  await js(`splitView.pane.input.focus()`);await key('Escape');
  check('Escape in one pane stops only its own agent',await js(`turns[1].turn.controller.signal.aborted&&!turns[0].turn.controller.signal.aborted`));
- await js(`library.chats.push({id:'race',title:'Одновременное открытие',folder:'',space:'race'});window.releaseLoad=null;const oldRead=library.conversation;library.conversation=id=>id==='race'?new Promise(resolve=>releaseLoad=resolve):oldRead(id);window.openSide=splitView.open('race');window.openMain=chat.open('race');releaseLoad({messages:[],tokens:0});Promise.all([openSide,openMain]).then(()=>null)`);
+ await js(`library.chats.push({id:'race',title:'Simultaneous opening',folder:'',space:'race'});window.releaseLoad=null;const oldRead=library.conversation;library.conversation=id=>id==='race'?new Promise(resolve=>releaseLoad=resolve):oldRead(id);window.openSide=splitView.open('race');window.openMain=chat.open('race');releaseLoad({messages:[],tokens:0});Promise.all([openSide,openMain]).then(()=>null)`);
  check('Concurrent opens cannot duplicate one conversation across panes',await js(`[...splitView.views].filter(view=>view.activeId==='race').length===1&&splitView.viewOfId('race').active.list.parentElement===splitView.viewOfId('race').thread`));
  win.setSize(900,760);await pause(600);
  check('A window forced below two minimums closes only the side view',await js(`!splitView.opened&&!turns[0].turn.controller.signal.aborted&&!!library.chat('right')`));

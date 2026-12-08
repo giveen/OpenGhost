@@ -1,0 +1,54 @@
+/* Transparency (transparency.js): the Activity panel under a reply — thinking, tool calls and their results,
+   set as plain text, collapsed until asked. */
+.transparency {
+  margin-top: 10px;
+  border: 1px solid rgba(var(--fg-rgb), 0.14);
+  border-radius: var(--chat-radius);
+  background: rgba(var(--fg-rgb), 0.04);
+  font-size: var(--small-font-size);
+}
+
+.transparency-head {
+  padding: 6px 12px;
+  cursor: pointer;
+  opacity: var(--fg-secondary-opacity);
+  user-select: none;
+}
+
+.transparency-section {
+  padding: 0 12px 10px;
+}
+
+.transparency-label {
+  display: block;
+  padding: 4px 0 2px;
+  font-family: var(--mono-font);
+  font-size: 12px;
+  opacity: var(--fg-secondary-opacity);
+  overflow-wrap: anywhere;
+}
+
+.transparency pre {
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(var(--fg-rgb), 0.06);
+  font-family: var(--mono-font);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+/* Settings → Appearance: the chat-width choices and the transparency switch. */
+.width-control {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.transparency-toggle {
+  min-width: 76px;
+}

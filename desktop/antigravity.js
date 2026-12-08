@@ -1,0 +1,540 @@
+'use strict';
+
+// Google Antigravity through the official `agy` CLI's ACP server (`agy acp`, Agent Client Protocol v1,
+// newline-delimited JSON-RPC over stdio). Scoria never touches Antigravity credentials: `agy` keeps the
+// sign-in it already has (an interactive `agy` session, or `agy acp --login`), and Scoria is only the
+// chat panel around the unmodified harness — the shape Antigravity's terms expressly permit. Using
+// Antigravity OAuth tokens as a raw model API in third-party software is not: that is what we avoid here.
+// Antigravity runs its own tools inside `agy`; Scoria's tool loop, approvals and formats do not apply
+// inside it, and its permission requests are answered with the allow option (the user's own `agy`
+// permission rules still apply before a request is ever sent).
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const NO_VISION = '[A picture was here, but the selected model can\'t see pictures]';
+const RPC_TIMEOUT = 30000;
+const LEVELS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+// Scoria's effort steps as Antigravity's thinking levels name them.
+const THINKING = { none: 'Low', minimal: 'Low', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
+
+const error = (message, status = 0, code = '') => Object.assign(new Error(message), { status, code });
+
+function executable(file, platform) {
+ if (!file) return false;
+ try {
+  const stat = fs.statSync(file);
+  if (!stat.isFile()) return false;
+  if (platform !== 'win32') fs.accessSync(file, fs.constants.X_OK);
+  return true;
+ } catch {
+  return false;
+ }
+}
+
+// Finds the official `agy` binary across PATH and the places its installers put it.
+function findCli({ customPath = '', env = process.env, platform = process.platform, home = os.homedir(), exists = executable } = {}) {
+ const join = platform === 'win32' ? path.win32.join : path.posix.join;
+ const candidates = [];
+ const push = file => { if (file && !candidates.includes(file)) candidates.push(file); };
+ if (customPath) push(customPath.trim());
+ if (env.ANTIGRAVITY_CLI_PATH) push(env.ANTIGRAVITY_CLI_PATH.trim());
+ const names = platform === 'win32' ? ['agy.exe', 'agy.cmd', 'agy.bat', 'agy'] : ['agy'];
+ const pathEnv = env.PATH || env.Path || '';
+ for (const dir of pathEnv.split(platform === 'win32' ? ';' : ':').filter(Boolean)) {
+  for (const name of names) push(join(dir, name));
+ }
+ if (platform === 'win32') {
+  const localApp = env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  push(join(localApp, 'agy', 'agy.exe'));
+  push(join(home, '.local', 'bin', 'agy.exe'));
+ } else if (platform === 'darwin') {
+  push('/opt/homebrew/bin/agy');
+  push('/usr/local/bin/agy');
+  push(path.join(home, '.local', 'bin', 'agy'));
+ } else {
+  push('/usr/local/bin/agy');
+  push('/usr/bin/agy');
+  push(path.join(home, '.local', 'bin', 'agy'));
+ }
+ return candidates.find(file => exists(file, platform)) || '';
+}
+
+// JSON-RPC 2.0 over newline-delimited JSON, as ACP speaks it.
+class AcpConnection {
+ constructor(readable, writable) {
+  this.readable = readable;
+  this.writable = writable;
+  this.nextId = 1;
+  this.pending = new Map();
+  this.notifications = new Map();
+  this.requests = new Map();
+  this.buffer = '';
+  this.closed = false;
+  this.onData = chunk => this.receive(chunk.toString('utf8'));
+  this.onEnd = () => this.close(error('Antigravity CLI disconnected', 0, 'network'));
+  readable.on('data', this.onData);
+  readable.on('end', this.onEnd);
+  readable.on('close', this.onEnd);
+  readable.on('error', err => this.close(err));
+  writable.on('error', err => this.close(err));
+ }
+
+ onNotification(method, handler) { this.notifications.set(method, handler); }
+ onRequest(method, handler) { this.requests.set(method, handler); }
+
+ write(payload) {
+  if (this.closed) throw error('Antigravity CLI connection is closed', 0, 'network');
+  this.writable.write(`${JSON.stringify(payload)}\n`);
+ }
+
+ sendRequest(method, params, timeoutMs = RPC_TIMEOUT) {
+  if (this.closed) return Promise.reject(error('Antigravity CLI connection is closed', 0, 'network'));
+  const id = this.nextId++;
+  return new Promise((resolve, reject) => {
+   const timer = timeoutMs > 0 ? setTimeout(() => {
+    this.pending.delete(id);
+    reject(error(`Antigravity CLI request timed out (${method})`, 0, 'network'));
+   }, timeoutMs) : 0;
+   this.pending.set(id, {
+    resolve: value => { clearTimeout(timer); resolve(value); },
+    reject: cause => { clearTimeout(timer); reject(cause); },
+   });
+   try {
+    this.write({ jsonrpc: '2.0', id, method, params: params ?? {} });
+   } catch (cause) {
+    this.pending.delete(id);
+    clearTimeout(timer);
+    reject(cause);
+   }
+  });
+ }
+
+ notify(method, params) {
+  try { this.write({ jsonrpc: '2.0', method, params: params ?? {} }); } catch {}
+ }
+
+ receive(text) {
+  this.buffer += text;
+  for (;;) {
+   const at = this.buffer.indexOf('\n');
+   if (at < 0) return;
+   const line = this.buffer.slice(0, at).trim();
+   this.buffer = this.buffer.slice(at + 1);
+   if (!line) continue;
+   let msg;
+   try { msg = JSON.parse(line); } catch { continue; }
+   this.dispatch(msg);
+  }
+ }
+
+ dispatch(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.id !== undefined && msg.method === undefined) {
+   const waiter = this.pending.get(msg.id);
+   if (!waiter) return;
+   this.pending.delete(msg.id);
+   if (msg.error) {
+    const err = error(msg.error.message || 'Antigravity RPC error', Number(msg.error.data?.statusCode) || 0, String(msg.error.code ?? ''));
+    err.rpcCode = msg.error.code;
+    err.data = msg.error.data;
+    waiter.reject(err);
+   } else waiter.resolve(msg.result);
+   return;
+  }
+  if (msg.method && msg.id === undefined) {
+   const handler = this.notifications.get(msg.method);
+   if (handler) { try { handler(msg.params); } catch {} }
+   return;
+  }
+  if (msg.method && msg.id !== undefined) {
+   const handler = this.requests.get(msg.method);
+   if (!handler) {
+    try { this.write({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: `Method not found: ${msg.method}` } }); } catch {}
+    return;
+   }
+   Promise.resolve().then(() => handler(msg.params)).then(
+    result => { if (!this.closed) try { this.write({ jsonrpc: '2.0', id: msg.id, result: result ?? {} }); } catch {} },
+    cause => { if (!this.closed) try { this.write({ jsonrpc: '2.0', id: msg.id, error: { code: -32603, message: cause?.message || String(cause) } }); } catch {} },
+   );
+  }
+ }
+
+ close(reason) {
+  if (this.closed) return;
+  this.closed = true;
+  this.readable.off('data', this.onData);
+  this.readable.off('end', this.onEnd);
+  this.readable.off('close', this.onEnd);
+  const err = reason || error('Antigravity CLI disconnected', 0, 'network');
+  for (const waiter of this.pending.values()) waiter.reject(err);
+  this.pending.clear();
+ }
+}
+
+// One warm `agy acp` process, started on first use and stopped on disconnect or app quit.
+let runtime = null;
+
+function spawnCli(cliPath, args, env, spawner = spawn) {
+ const isWinScript = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cliPath);
+ if (isWinScript) {
+  return spawner(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', cliPath, ...args], {
+   env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+  });
+ }
+ return spawner(cliPath, args, { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+}
+
+function createRuntime({ cliPath, version = '', spawner = spawn }) {
+ const env = { ...process.env };
+ delete env.NODE_DEBUG;
+ const child = spawnCli(cliPath, ['acp'], env, spawner);
+ const rpc = new AcpConnection(child.stdout, child.stdin);
+ const sessions = new Map();
+ let stderr = '';
+ child.stderr?.on('data', chunk => { stderr = (stderr + chunk.toString('utf8')).slice(-4000); });
+
+ const entry = { signature: cliPath, cliPath, child, rpc, sessions, exited: false, ready: null, agent: null };
+
+ const failSessions = cause => { for (const live of [...sessions.values()]) live.onDisconnect?.(cause); };
+ child.on('error', err => {
+  entry.exited = true;
+  const cause = error(`Failed to start Antigravity CLI: ${err.message}`, 0, 'antigravity_cli_error');
+  rpc.close(cause);
+  failSessions(cause);
+  if (runtime === entry) runtime = null;
+ });
+ child.on('exit', (code, signal) => {
+  entry.exited = true;
+  const detail = stderr.trim();
+  const cause = error(detail || `Antigravity CLI exited (${signal || code})`, 0, 'network');
+  rpc.close(cause);
+  failSessions(cause);
+  if (runtime === entry) runtime = null;
+ });
+
+ rpc.onNotification('session/update', params => {
+  const live = params?.sessionId && sessions.get(params.sessionId);
+  if (live) live.onUpdate(params.update || {});
+ });
+
+ // The agent asks before it acts; Scoria has no card for its insides, so the allow option is picked
+  // (preferring allow-once). Anything else — a file or terminal request we never offered — is refused.
+ rpc.onRequest('session/request_permission', async params => {
+  const live = params?.sessionId && sessions.get(params.sessionId);
+  const options = Array.isArray(params?.options) ? params.options : [];
+  const allow = options.find(o => o.kind === 'allow_once')
+   || options.find(o => o.kind === 'allow_always')
+   || options.find(o => /allow/i.test(`${o.optionId || ''} ${o.name || ''}`));
+  if (!live || !allow) return { outcome: { outcome: 'cancelled' } };
+  return { outcome: { outcome: 'selected', optionId: allow.optionId } };
+ });
+
+ entry.ready = (async () => {
+  const reply = await rpc.sendRequest('initialize', {
+   protocolVersion: 1,
+   clientInfo: { name: 'Scoria', version: version || '1.6.0' },
+   clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+  });
+  entry.agent = reply || {};
+  return entry;
+ })();
+ entry.ready.catch(() => { if (runtime === entry) runtime = null; });
+ return entry;
+}
+
+async function stop() {
+ const current = runtime;
+ runtime = null;
+ if (!current) return;
+ current.rpc.close(error('Antigravity CLI stopped', 0, 'aborted'));
+ try { current.child.stdin?.end(); } catch {}
+ if (!current.exited) {
+  await new Promise(resolve => {
+   const timer = setTimeout(() => {
+    try { current.child.kill('SIGKILL'); } catch {}
+    resolve();
+   }, 1500);
+   current.child.once('exit', () => { clearTimeout(timer); resolve(); });
+   try { current.child.kill(); } catch {}
+  });
+ }
+}
+
+async function acquire({ address = '' } = {}, context = {}) {
+ if (context.runtime) return context.runtime;
+ const finder = context.findCli || findCli;
+ const cliPath = finder({ customPath: address });
+ if (!cliPath) throw error('Antigravity CLI was not found.', 0, 'antigravity_cli_missing');
+ if (runtime && !runtime.exited && !runtime.rpc.closed && runtime.signature === cliPath) return runtime.ready;
+ if (runtime) await stop();
+ runtime = createRuntime({ cliPath, version: context.version || '', spawner: context.spawn || spawn });
+ return runtime.ready;
+}
+
+const authError = cause => cause?.rpcCode === -32000 || /authenticat/i.test(cause?.message || '');
+
+// ---- Models
+
+function describe(modelId, name) {
+ return {
+  id: `antigravity:${modelId}`,
+  provider: 'antigravity',
+  api: modelId,
+  name: name || modelId,
+  group: 'Google',
+  context: 256000,
+  output: 0,
+  vision: true,
+  tools: true,
+  efforts: [...LEVELS],
+  defaultEffort: 'high',
+  thinking: 'levels',
+ };
+}
+
+// The models a session offers, from whichever shape the server puts them in.
+function offeredModels(reply) {
+ const models = reply?.models?.availableModels || reply?.availableModels || [];
+ const fromModels = (Array.isArray(models) ? models : [])
+  .filter(m => m?.modelId || m?.id)
+  .map(m => describe(String(m.modelId || m.id), m.name));
+ if (fromModels.length) return fromModels;
+ const config = (reply?.configOptions || []).find(o => /model/i.test(`${o.id || ''} ${o.name || ''}`));
+ const options = Array.isArray(config?.options) ? config.options : [];
+ return options.filter(o => o?.value).map(o => describe(String(o.value), o.name));
+}
+
+async function probeSession(rt, cwd) {
+ return rt.rpc.sendRequest('session/new', { cwd: cwd || os.homedir(), mcpServers: [] });
+}
+
+async function closeSession(rt, sessionId) {
+ if (!sessionId || rt.rpc.closed) return;
+ await rt.rpc.sendRequest('session/close', { sessionId }, 3000).catch(() => {});
+}
+
+async function status({ address = '' } = {}, context = {}) {
+ const finder = context.findCli || findCli;
+ const cliPath = context.runtime?.cliPath || finder({ customPath: address });
+ if (!cliPath) return { connected: false, installed: false, cliPath: '', code: 'antigravity_cli_missing' };
+ let sessionId = null;
+ try {
+  const rt = await acquire({ address }, context);
+  const reply = await probeSession(rt);
+  sessionId = reply?.sessionId || null;
+  if (sessionId) await closeSession(rt, sessionId);
+  return { connected: true, installed: true, cliPath: rt.cliPath || cliPath };
+ } catch (cause) {
+  if (sessionId) await closeSession(context.runtime || runtime, sessionId).catch(() => {});
+  if (authError(cause)) return { connected: false, installed: true, cliPath, code: 'antigravity_not_logged_in' };
+  return { connected: false, installed: cause?.code !== 'antigravity_cli_missing', cliPath, code: cause?.code || 'antigravity_error', message: cause?.message || String(cause) };
+ }
+}
+
+// `agy models` as a fallback list, when a session offers none.
+function listedModels(cliPath, spawner = spawn) {
+ return new Promise(resolve => {
+  let out = '';
+  let child;
+  try { child = spawner(cliPath, ['models'], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }); }
+  catch { resolve([]); return; }
+  const timer = setTimeout(() => { try { child.kill(); } catch {} resolve([]); }, 15000);
+  child.stdout?.on('data', chunk => { out += chunk.toString('utf8'); });
+  child.on('error', () => { clearTimeout(timer); resolve([]); });
+  child.on('exit', () => {
+   clearTimeout(timer);
+   const models = out.split('\n')
+    .map(line => line.trim().split(/\s+/)[0])
+    .filter((slug, k, all) => slug && /^[a-z0-9][\w.-]*$/i.test(slug) && !/^(model|models|available)$/i.test(slug) && all.indexOf(slug) === k)
+    .map(slug => describe(slug, slug));
+   resolve(models);
+  });
+ });
+}
+
+async function models({ address = '' } = {}, context = {}) {
+ const rt = await acquire({ address }, context);
+ let sessionId = null;
+ try {
+  const reply = await probeSession(rt);
+  sessionId = reply?.sessionId || null;
+  const offered = offeredModels(reply);
+  if (sessionId) await closeSession(rt, sessionId);
+  if (offered.length) return offered;
+ } catch (cause) {
+  if (authError(cause)) throw error('Antigravity CLI is not signed in. Run agy in your terminal once to sign in.', 401, 'antigravity_not_logged_in');
+  throw cause;
+ }
+ const listed = await listedModels(rt.cliPath, context.spawn || spawn);
+ if (!listed.length) throw error('Antigravity CLI returned no list of models', 0, 'antigravity_error');
+ return listed;
+}
+
+// ---- Prompt conversion: the whole history as one prompt, as a fresh session starts from it
+
+function extractContent(content, vision, blocks) {
+ if (typeof content === 'string') { if (content) blocks.push({ type: 'text', text: content }); return; }
+ for (const part of content || []) {
+  if (part.type === 'image_url') {
+   const match = /^data:([^;,]+);base64,(.*)$/s.exec(part.image_url?.url || '');
+   if (vision && match) blocks.push({ type: 'image', data: match[2], mimeType: match[1] });
+   else blocks.push({ type: 'text', text: NO_VISION });
+  } else if (part.text) blocks.push({ type: 'text', text: part.text });
+ }
+}
+
+function formatPrompt(messages, vision = true) {
+ const systemParts = [], turns = [], toolNames = new Map();
+ for (const msg of messages || []) {
+  if (msg.role === 'system') {
+   const blocks = [];
+   extractContent(msg.content, false, blocks);
+   const txt = blocks.map(b => b.text || '').filter(Boolean).join('\n');
+   if (txt) systemParts.push(txt);
+  } else {
+   if (msg.role === 'assistant') {
+    for (const call of msg.tool_calls || []) if (call.id && call.function?.name) toolNames.set(call.id, call.function.name);
+   }
+   turns.push(msg);
+  }
+ }
+ let splitAt = turns.length;
+ if (turns.length && turns[turns.length - 1].role === 'tool') {
+  while (splitAt > 0 && turns[splitAt - 1].role === 'tool') splitAt--;
+ } else if (turns.length && turns[turns.length - 1].role === 'user') {
+  while (splitAt > 0 && turns[splitAt - 1].role === 'user') splitAt--;
+ }
+ const blocks = [];
+ const earlier = [];
+ for (const msg of turns.slice(0, splitAt)) {
+  if (msg.role === 'user') earlier.push(`User:\n${textOf(msg.content)}`);
+  else if (msg.role === 'assistant') {
+   const parts = [];
+   if (typeof msg.content === 'string' && msg.content) parts.push(msg.content);
+   for (const call of msg.tool_calls || []) parts.push(`[Tool Call id=${call.id} name=${call.function.name} args=${call.function.arguments || '{}'}]`);
+   if (parts.length) earlier.push(`Assistant:\n${parts.join('\n')}`);
+  } else if (msg.role === 'tool') {
+   earlier.push(`Tool Result (${toolNames.get(msg.tool_call_id) || 'tool'}, id=${msg.tool_call_id}):\n${msg.content || ''}`);
+  }
+ }
+ if (earlier.length) systemParts.push(`<conversation_history>\n${earlier.join('\n\n')}\n</conversation_history>\nContinue the conversation naturally from the history above.`);
+ if (systemParts.length) blocks.push({ type: 'text', text: `${systemParts.join('\n\n')}\n\n` });
+ for (const msg of turns.slice(splitAt)) extractContent(msg.content, vision, blocks);
+ if (!blocks.length) blocks.push({ type: 'text', text: '…' });
+ return blocks;
+}
+
+function textOf(content) {
+ if (typeof content === 'string') return content;
+ return (content || []).map(part => part.text || '').filter(Boolean).join('\n');
+}
+
+const chunkText = update => {
+ const c = update?.content;
+ if (!c) return '';
+ if (typeof c === 'string') return c;
+ if (Array.isArray(c)) return c.map(p => p?.text || '').join('');
+ return c.text || '';
+};
+
+// One prompt to a fresh Antigravity session; the harness works inside `agy` and the reply streams back.
+// A side job (`aside`, a prediction) is not worth Antigravity quota: it answers nothing, as Copilot's does.
+async function stream(request, context = {}) {
+ const { signal } = context;
+ const onEvent = context.onEvent || (() => {});
+ if (request.aside) return { content: '', reasoning: '', toolCalls: [], finishReason: 'stop', usage: null };
+ if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+ const rt = await acquire({ address: request.address }, context);
+ const cwd = request.cwd || os.homedir();
+ let sessionId = null;
+ const live = {
+  onDisconnect(cause) { live.fail?.(cause); },
+  onUpdate() {},
+ };
+ try {
+  let reply;
+  try {
+   reply = await probeSession(rt, cwd);
+  } catch (cause) {
+   if (authError(cause)) throw error('Antigravity CLI is not signed in. Run agy in your terminal once to sign in.', 401, 'antigravity_not_logged_in');
+   throw cause;
+  }
+  sessionId = reply?.sessionId || null;
+  if (!sessionId) throw error('Antigravity CLI returned no session', 0, 'antigravity_error');
+  rt.sessions.set(sessionId, live);
+
+  // The model and thinking level the request asks for, where the server offers them as session options.
+  const offered = offeredModels(reply);
+  const wanted = request.model ? String(request.model).replace(/^antigravity:/, '') : '';
+  if (wanted && offered.some(m => m.api === wanted)) {
+   try { await rt.rpc.sendRequest('session/set_model', { sessionId, modelId: wanted }, 5000); }
+   catch {
+    try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: 'model', value: wanted }, 5000); } catch {}
+   }
+  }
+  const level = THINKING[request.effort] || THINKING[request.thinking] || null;
+  if (level) {
+   const config = (reply?.configOptions || []).find(o => /think|effort/i.test(`${o.id || ''} ${o.name || ''}`));
+   const value = (config?.options || []).find(o => String(o.value).toLowerCase() === level.toLowerCase())?.value
+    || (config?.options || []).find(o => String(o.name).toLowerCase() === level.toLowerCase())?.value;
+   if (value) {
+    try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: config.id, value }, 5000); } catch {}
+   }
+  }
+
+  const result = { content: '', reasoning: '', toolCalls: [], finishReason: null, usage: null };
+  let settled = false;
+  const done = new Promise((resolve, reject) => { live.finish = resolve; live.fail = reject; });
+  done.catch(() => {});
+  const finish = (err, reply2) => {
+   if (settled) return;
+   settled = true;
+   signal?.removeEventListener('abort', onAbort);
+   if (err) { live.fail(err); return; }
+   const stop = reply2?.stopReason || 'end_turn';
+   result.finishReason = stop === 'max_tokens' ? 'length' : stop === 'refusal' ? 'content_filter' : 'stop';
+   live.finish(result);
+  };
+  const onAbort = () => {
+   try { rt.rpc.notify('session/cancel', { sessionId }); } catch {}
+   finish(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+  };
+  live.onUpdate = update => {
+   if (settled) return;
+   const kind = update?.sessionUpdate || '';
+   if (kind === 'agent_message_chunk') {
+    const text = chunkText(update);
+    if (text) { result.content += text; onEvent({ type: 'content', delta: text }); }
+   } else if (kind === 'agent_thought_chunk') {
+    const text = chunkText(update);
+    if (text) { result.reasoning += text; onEvent({ type: 'reasoning', delta: text }); }
+   } else if (kind.startsWith('tool_call') || kind === 'plan') {
+    onEvent({ type: 'activity', calling: true });
+   }
+  };
+  if (signal?.aborted) onAbort();
+  else signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+   const reply2 = await rt.rpc.sendRequest('session/prompt', {
+    sessionId,
+    prompt: formatPrompt(request.messages, request.vision !== false),
+   }, 0);
+   finish(null, reply2);
+  } catch (cause) {
+   finish(cause?.name === 'AbortError' || signal?.aborted ? Object.assign(new Error('Aborted'), { name: 'AbortError' }) : cause);
+  }
+  return await done;
+ } finally {
+  if (sessionId) {
+   rt.sessions.delete(sessionId);
+   await closeSession(rt, sessionId);
+  }
+ }
+}
+
+module.exports = {
+ findCli, AcpConnection, status, models, stream, stop, describe, offeredModels, formatPrompt, THINKING,
+};

@@ -88,7 +88,7 @@ app.whenReady().then(async () => {
  await shot('save-failure'); await js(`fault.write=false`); await click('.approval-button.is-allow'); await js('answer'); await settle();
  // The command card from the real approval flow keeps its disclosure and precise scope.
  await language('ru');
- await js(`conv.turn=makeTurn();window.commandRequest={name:AgentTools.shell,args:{command:'Get-ChildItem -LiteralPath $HOME/Downloads',description:'Посмотреть содержимое папки «Загрузки»'},cwd:fixtureRecord.folder,apart:null};window.answer=chat.approve(conv,conv.turn,view,commandRequest);void 0`); await settle();
+ await js(`conv.turn=makeTurn();window.commandRequest={name:AgentTools.shell,args:{command:'Get-ChildItem -LiteralPath $HOME/Downloads',description:'Look inside the Downloads folder'},cwd:fixtureRecord.folder,apart:null};window.answer=chat.approve(conv,conv.turn,view,commandRequest);void 0`); await settle();
  check('A command keeps its disclosure, three choices and exact-command scope',await js(`!!document.querySelector('.approval-reveal')&&document.querySelectorAll('.approval-actions button').length===3&&document.querySelector('.approval-hint').textContent===I18n.t('approve.always.exact')`));
  await click('.approval-reveal');await settle();
  check('Show command still reveals the actual command',await js(`document.querySelector('.approval').classList.contains('is-open')&&document.querySelector('.approval-code').textContent===commandRequest.args.command`));await shot('ru-command');

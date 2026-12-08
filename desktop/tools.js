@@ -358,7 +358,7 @@ async function runGit(id, { args }, cwd) {
  if (args[0] === 'git') args = args.slice(1);
  if (!(await detectGit())) return { missing: true };
  const flags = ['-c', 'core.quotepath=off', '-c', 'color.ui=never', '-c', 'core.pager=cat'];
- if (IDENTITY.has(args[0]) && !(await hasIdentity(cwd))) flags.push('-c', 'user.name=OpenGhost', '-c', 'user.email=openghost@localhost');
+ if (IDENTITY.has(args[0]) && !(await hasIdentity(cwd))) flags.push('-c', 'user.name=Scoria', '-c', 'user.email=scoria@localhost');
  const result = await run(id, 'git', [...flags, ...args], { cwd, timeout: TIMEOUT.git });
  if (result.missing) return { missing: true };
  if (result.error && result.code === null) return { error: result.error };

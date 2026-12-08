@@ -47,7 +47,7 @@ check('An unknown action is named', P.apply(made.plan, { action: 'finish' }).tex
 
 // Closing a step.
 const ok = { work: 2, check: null };
-check('A step is not closed without proof', [P.apply(made.plan, { action: 'done', step: 1 }, ok).text, P.apply(made.plan, { action: 'done', step: 1, proof: 'Done.' }, ok).text, P.apply(made.plan, { action: 'done', step: 1, proof: 'готово' }, ok).text], [TEXT.proof, TEXT.proof, TEXT.proof]);
+check('A step is not closed without proof', [P.apply(made.plan, { action: 'done', step: 1 }, ok).text, P.apply(made.plan, { action: 'done', step: 1, proof: 'Done.' }, ok).text, P.apply(made.plan, { action: 'done', step: 1, proof: 'done' }, ok).text], [TEXT.proof, TEXT.proof, TEXT.proof]);
 check('nor when nothing was done since the plan last changed', P.apply(made.plan, { action: 'done', step: 1, proof: 'list_files shows 12 photos in photos/' }, { work: 0 }).text, TEXT.idle(1));
 check('nor while the last check fails', P.apply(made.plan, { action: 'done', step: 1, proof: 'the page opens in the browser' }, { work: 3, check: { command: 'npm test', code: 1 } }).text, TEXT.failed('npm test', 1));
 check('A check that passed, or a command of unknown end, lets it close', [!!P.apply(made.plan, { action: 'done', step: 1, proof: 'the page opens in the browser' }, { work: 1, check: { command: 'npm test', code: 0 } }).plan, !!P.apply(made.plan, { action: 'done', step: 1, proof: 'the page opens in the browser' }, { work: 1, check: { command: 'npm test', code: null } }).plan], [true, true]);
@@ -180,8 +180,8 @@ check('A finished plan of an earlier task does not stop it', nudge([reply({ plan
 // The answer the agent ends its turn with closes the steps it gives (seen on GPT Luna: a plan whose last step was «the
 // recommendation» sent the agent back after its answer, refused the close for want of work, and it browsed and then
 // wrote the whole answer again).
-const answer = 'Я бы выбрал Ярославль: исторический центр, музеи и набережная, а прямой поезд идёт около трёх часов. Тверь ближе, но программа там на один день; Суздаль самый атмосферный, но дорога длиннее и с пересадкой во Владимире. Для обычных выходных это лучший баланс дороги и впечатлений.';
-check('An answer is a long reply or one with a widget, a drawing or pictures; a line of progress is not', [P.answer(answer), P.answer('```widget\n{"kind":"poll"}\n```'), P.answer('```mermaid\nflowchart\n```'), P.answer('![Тверь](ogpic://chat/x/y.jpg)'), P.answer('Проверю расписание и вернусь.'), P.answer('')], [true, true, true, true, false, false]);
+const answer = 'I would choose Yaroslavl: the historic centre, museums and the embankment, and the direct train takes about three hours. Tver is closer, but the programme there fits one day; Suzdal is the most atmospheric, but the road is longer with a change in Vladimir. For an ordinary weekend it is the best balance of road and impressions.';
+check('An answer is a long reply or one with a widget, a drawing or pictures; a line of progress is not', [P.answer(answer), P.answer('```widget\n{"kind":"poll"}\n```'), P.answer('```mermaid\nflowchart\n```'), P.answer('![Tver](ogpic://chat/x/y.jpg)'), P.answer('I will check the timetable and come back.'), P.answer('')], [true, true, true, true, false, false]);
 const lastOpen = { ...made.plan, steps: made.plan.steps.map((step, k) => k < 3 ? { ...step, state: 'done', proof: 'shown in the chat' } : step) };
 const closedOnAnswer = P.apply(lastOpen, { action: 'done', step: 4, proof: 'The answer recommends Yaroslavl with the reasons' }, { work: 0, answered: true });
 check('A step closes on the answer with no other work, and the answer is not asked for again', [closedOnAnswer.plan?.steps[3].state, closedOnAnswer.text.includes(TEXT.lastAnswered), closedOnAnswer.text.includes(TEXT.last)], ['done', true, false]);

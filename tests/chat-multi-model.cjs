@@ -350,7 +350,7 @@ async function main() {
    usage: { prompt_tokens: 1000, completion_tokens: 100, total_tokens: 1100, cached_tokens: 200 },
   };
  });
- check('send() starts parallel 4-model turn', chat.send('привет'));
+ check('send() starts parallel 4-model turn', chat.send('hi'));
  // Wait for all async lane promises to settle
  await new Promise(r => setTimeout(r, 80));
  const conv = chat.active;
@@ -375,7 +375,7 @@ async function main() {
  let nudged = 0;
  chat.onNeedPick = () => { nudged++; };
  check('pendingMulti returns the unpicked multi turn', chat.pendingMulti(conv) === multiEntry);
- check('send() refuses Turn 2 before choosing and fires onNeedPick', !chat.send('второй вопрос') && nudged === 1);
+ check('send() refuses Turn 2 before choosing and fires onNeedPick', !chat.send('second question') && nudged === 1);
 
  // 6. Preview & FactKeeper handle unpicked multi entry safely
  const prev = ctx.window.ChatPreview.of(conv.messages, e => chat.promptOf(e));
@@ -406,7 +406,7 @@ async function main() {
  // Drop local:plain back to 3 models for clarity
  chat.removeModelSlot(chat.slotsOf()[3].id);
  streamCalls.length = 0;
- check('send() succeeds now that Turn 1 was chosen', chat.send('второй вопрос'));
+ check('send() succeeds now that Turn 1 was chosen', chat.send('second question'));
  await new Promise(r => setTimeout(r, 80));
  check('Turn 2 called all 3 active models', streamCalls.length === 3);
  const t2ById = Object.fromEntries(streamCalls.map(c => [c.config.id, c]));
@@ -416,10 +416,10 @@ async function main() {
  check('Claude (winner) receives its own signed native thinking & cache seam',
   claudeHist.includes('sig-claude-1') && t2ById['anthropic:claude'].messages.some(m => m.cache === true));
  check('GPT receives User 1 + Claude chosen reply as clean text (NO rejected BETA, NO Claude signature)',
-  gptHist.includes('привет') && gptHist.includes('Claude winning reply ALPHA') && gptHist.includes('второй вопрос') &&
+  gptHist.includes('hi') && gptHist.includes('Claude winning reply ALPHA') && gptHist.includes('second question') &&
   !gptHist.includes('BETA') && !gptHist.includes('GAMMA') && !gptHist.includes('sig-claude-1'));
  check('DeepSeek receives User 1 + Claude chosen reply as clean text (NO rejected GAMMA, NO Claude signature)',
-  dsHist.includes('привет') && dsHist.includes('Claude winning reply ALPHA') && dsHist.includes('второй вопрос') &&
+  dsHist.includes('hi') && dsHist.includes('Claude winning reply ALPHA') && dsHist.includes('second question') &&
   !dsHist.includes('BETA') && !dsHist.includes('GAMMA') && !dsHist.includes('sig-claude-1'));
 
  // Pick GPT on Turn 2
@@ -437,7 +437,7 @@ async function main() {
  }
  completeCalls.length = 0;
  streamCalls.length = 0;
- check('Turn 3 triggers auto-compaction check across mixed windows', chat.send('третий вопрос'));
+ check('Turn 3 triggers auto-compaction check across mixed windows', chat.send('third question'));
  await new Promise(r => setTimeout(r, 90));
  check('ONLY DeepSeek (128K) auto-compacted; Claude (200K) and GPT (400K) did NOT compact',
   completeCalls.length === 1 && completeCalls[0].config.id === 'deepseek:ds');
@@ -475,7 +475,7 @@ async function main() {
   opts.onContent?.(text, { content: text });
   return { content: text, toolCalls: [], finishReason: 'stop', usage: { prompt_tokens: 500, completion_tokens: 50, total_tokens: 550 } };
  });
- check('Turn 4 sends even when 1 of 3 providers is unready', chat.send('четвертый'));
+ check('Turn 4 sends even when 1 of 3 providers is unready', chat.send('fourth'));
  await new Promise(r => setTimeout(r, 80));
  const multi4 = conv.messages.find(m => m.role === 'multi');
  check('Claude succeeded, GPT errored, DeepSeek marked unready independently',

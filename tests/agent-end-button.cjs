@@ -10,7 +10,7 @@ class IconFixture{
  wake(){}
  dispatchEvent(e){this.events.push(e);this.listeners.get(e.type)?.(e);return true}addEventListener(k,fn){this.listeners.set(k,fn)}
 }
-const t=key=>({'button.send':'Отправить','composer.suggest':'Отправить рекомендацию','composer.stop':'Остановить агента','composer.stopping':'Остановка агента'}[key]||key);
+const t=key=>({'button.send':'Send','composer.suggest':'Send recommendation','composer.stop':'Stop agent','composer.stopping':'Stopping the agent'}[key]||key);
 const c={window:{matchMedia:()=>({matches:false})},IconButton:IconFixture,I18n:{t},customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)},CustomEvent:class{constructor(type,options){Object.assign(this,{type,...options})}},console,AbortController,Skills:{blocks:()=>''},Usage:{parts:()=>null},UserContext:{pictures:()=>[]}};vm.createContext(c);vm.runInContext(read('src/chat/send-button.js'),c);const S=classes.get('send-button');const button=()=>new S();
 const b=button();check('The shared send component observes its stop mode',S.observedAttributes.includes('stop'));
 check('End keeps the exact existing width and press spring constants',JSON.stringify(b.springs.wide)==='[190,24]'&&JSON.stringify(b.springs.press)==='[230,27]');
@@ -18,7 +18,7 @@ b.configure();check('Empty idle composer stays disabled without End or a caption
 b.configure({empty:false});b.activate();check('A normal draft still sends an ordinary message',b.events.at(-1).type==='composer-send'&&!b.hasAttribute('disabled')&&!b.hasAttribute('caption'));
 check('Composer actions still bubble across the shadow boundary',b.events.at(-1).bubbles&&b.events.at(-1).composed);
 b.configure({busy:true,empty:true});check('An empty working composer offers an enabled End',b.hasAttribute('stop')&&b.hasAttribute('working')&&b.getAttribute('caption')==='End'&&!b.hasAttribute('disabled'));
-check('Accessible name contains visible End and localized action',b.defaultLabel()==='End · Остановить агента');
+check('Accessible name contains visible End and localized action',b.defaultLabel()==='End · Stop agent');
 const originalT=c.I18n.t;c.I18n.t=key=>key==='composer.stop'?'Stop agent':originalT(key);b.configure({busy:true,empty:true});check('Reconfiguration refreshes language even when End and all mode attributes are unchanged',b.button.label==='End · Stop agent');c.I18n.t=originalT;b.configure({busy:true,empty:true});
 check('The stop glyph is a square and its words are positioned after it',b.html.includes('class="stop-mark"')&&b.css.includes(':host([stop]) .caption{left:'));
 const extent=b.targets(1,false).wide;check('End grows using measured caption width, not a fixed guessed width',extent===39.5&&b.long===73.5);
@@ -26,7 +26,7 @@ check('End does not lift its stop symbol like an upward send arrow',b.targets(1,
 b.render({wide:extent/2,lift:0,press:0});check('The same spring renders intermediate widths rather than jumping',parseFloat(b.button.style.width)===34+extent/2&&Number(b.words.style.opacity)>0&&Number(b.words.style.opacity)<1);
 b.render({wide:extent,lift:0,press:1});check('Expanded End shows the whole caption and keeps pressed feedback',b.words.style.opacity==='1'&&b.button.style.transform==='scale(0.94)');
 const n=b.events.length;b.activate();b.activate();check('End emits stop, never send, and blocks an immediate second press',b.events.length===n+1&&b.events.at(-1).type==='composer-stop'&&b.hasAttribute('disabled'));
-b.configure({busy:true,empty:true,stopping:true});check('A pending cancellation remains disabled and is announced',b.hasAttribute('disabled')&&b.defaultLabel()==='End · Остановка агента');
+b.configure({busy:true,empty:true,stopping:true});check('A pending cancellation remains disabled and is announced',b.hasAttribute('disabled')&&b.defaultLabel()==='End · Stopping the agent');
 b.configure({busy:true,empty:false});check('Typing during work restores recommendation sending, not stopping',!b.hasAttribute('stop')&&!b.hasAttribute('disabled')&&b.getAttribute('caption')===t('composer.suggest')&&b.hasAttribute('working'));
 const longer=b.targets(1,false).wide;check('Different caption lengths have different spring targets',longer>extent);
 b.activate();check('Recommendations dispatch the original send event',b.events.at(-1).type==='composer-send');
@@ -41,7 +41,7 @@ Object.assign(c,{chat,composerSend:button(),composerText:{text:()=>text},attachm
 const mainSource=read('src/ui/script.js'),at=mainSource.indexOf('function syncComposer()'),end=mainSource.indexOf('// Each chat keeps',at);vm.runInContext(mainSource.slice(at,end),c);
 c.syncComposer();check('Main controller reflects idle state',c.composerSend.hasAttribute('disabled')&&!c.composerSend.hasAttribute('stop'));
 const newTurn=()=>({controller:new AbortController(),approvals:new Set(),queue:[],pills:[]});active.turn=newTurn();c.syncComposer();check('Main controller shows End on the active running chat',c.composerSend.hasAttribute('stop')&&!c.composerSend.hasAttribute('disabled'));
-text='Уточни вывод';c.syncComposer();check('Main controller still sends a typed recommendation',!c.composerSend.hasAttribute('stop')&&c.composerSend.getAttribute('caption')===t('composer.suggest'));
+text='Clarify the conclusion';c.syncComposer();check('Main controller still sends a typed recommendation',!c.composerSend.hasAttribute('stop')&&c.composerSend.getAttribute('caption')===t('composer.suggest'));
 text='';files=1;c.syncComposer();check('An attachment-only recommendation is not treated as an empty Stop request',!c.composerSend.hasAttribute('stop')&&!c.composerSend.hasAttribute('disabled'));
 files=0;active.turn.controller.abort();c.syncComposer();check('Main controller disables End while its existing request is cancelling',c.composerSend.hasAttribute('stop')&&c.composerSend.hasAttribute('disabled'));
 chat.active={id:'other',turn:null};c.syncComposer();check('Switching to an idle chat does not expose another agent’s End',!c.composerSend.hasAttribute('stop'));chat.active=active;
@@ -50,7 +50,7 @@ c.MiniChat={signal(){}};const miniSource=read('src/chat/mini-chat.js'),ms=miniSo
 const mini={chat,send:button(),text:{text:()=>text},attachments:{get count(){return files}},field:{classList:classesNoop},input:{value:''},clearButton:{classList:classesNoop},disarm(){}};active.turn=newTurn();c.window.MiniSync.prototype.sync.call(mini);check('The actual mini controller exposes End for its own busy agent',mini.send.hasAttribute('stop'));
 c.settings={show(){}};c.library={update(){}};c.quick={working(){}};const quickSource=read('src/chat/quick-chat.js'),qs=quickSource.indexOf('\n sync() {'),qe=quickSource.indexOf('\n submit() {',qs);vm.runInContext(`class QuickSync{${quickSource.slice(qs,qe)}};window.QuickSync=QuickSync`,c);
 chat.conversations=new Map([['active',active]]);const widget=()=>({classList:classesNoop,toggleAttribute(){}});const quick={...mini,send:button(),has:true,was:false,away:false,newButton:widget(),expandButton:widget(),clearButton:widget(),effort:{follow(){},lock(){}},models:{sync(){}}};c.window.QuickSync.prototype.sync.call(quick);check('The actual quick controller exposes End for its own busy agent',quick.send.hasAttribute('stop'));
-text='Рекомендация';c.window.MiniSync.prototype.sync.call(mini);c.window.QuickSync.prototype.sync.call(quick);check('Both compact composers preserve recommendation sending during work',!mini.send.hasAttribute('stop')&&!quick.send.hasAttribute('stop')&&mini.send.getAttribute('caption')===t('composer.suggest')&&quick.send.getAttribute('caption')===t('composer.suggest'));text='';
+text='Recommendation';c.window.MiniSync.prototype.sync.call(mini);c.window.QuickSync.prototype.sync.call(quick);check('Both compact composers preserve recommendation sending during work',!mini.send.hasAttribute('stop')&&!quick.send.hasAttribute('stop')&&mini.send.getAttribute('caption')===t('composer.suggest')&&quick.send.getAttribute('caption')===t('composer.suggest'));text='';
 // Native stop delegates to the actual Chat cancellation path, including tools and approvals.
 for(const file of ['src/agent/agent-plan.js','src/agent/plan-proof.js','src/chat/chat-helpers.js', 'src/chat/chat.js', 'src/chat/side-chat.js']){vm.runInContext(read(file),c);for(const name of ['AgentPlan','PlanProof'])if(c.window[name])c[name]=c.window[name]}
 const cancel=[];c.AgentTools={cancel:tool=>cancel.push('tool:'+tool)};const C=c.window.Chat;chat.stop=C.prototype.stop;chat.abort=C.prototype.abort;active.turn=newTurn();active.turn.tool='fixture-tool';active.turn.release=value=>cancel.push('release:'+value);active.turn.approvals.add({card:{settle:value=>cancel.push('approval:'+value)}});active.turn.skillCard={settle:value=>cancel.push('skill:'+value)};active.ask={settle:()=>cancel.push('ask')};active.turn.queue.push({prompt:'keep'});c.syncComposer();

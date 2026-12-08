@@ -366,14 +366,14 @@ function issues(rule) {
  const out = [];
  const add = (code, text, extra = {}) => out.push({ code, text, ...extra });
  if (!rule || typeof rule !== 'object') { add('notRule', 'It is not a rule'); return out; }
- if (FOREIGN_EVENTS.includes(rule.event)) add('foreignEvent', `The moment ${rule.event} does not happen in OpenGhost`, { event: rule.event });
+ if (FOREIGN_EVENTS.includes(rule.event)) add('foreignEvent', `The moment ${rule.event} does not happen in Scoria`, { event: rule.event });
  else if (!EVENTS[rule.event]) add('unknownEvent', `The moment ${rule.event || '(none)'} is unknown`, { event: rule.event || '' });
  const then = Array.isArray(rule.then) ? rule.then : [];
  if (!then.length) add('noAction', 'It does nothing: it has no action');
  for (const action of then) {
   const type = action?.type;
-  if (type === 'mcp_tool') add('mcp', 'It calls a tool of an MCP server, and OpenGhost has no MCP servers');
-  else if (type === 'agent') add('agent', 'It starts a helper with tools to judge, which OpenGhost does not do in a rule');
+  if (type === 'mcp_tool') add('mcp', 'It calls a tool of an MCP server, and Scoria has no MCP servers');
+  else if (type === 'agent') add('agent', 'It starts a helper with tools to judge, which Scoria does not do in a rule');
   else if (!HANDLERS.has(type) && !NATIVE.has(type)) add('unknownAction', `The action ${type || '(none)'} is unknown`, { type: type || '' });
   else if (NATIVE.has(type) && EVENTS[rule.event] && !(CAN[rule.event] || []).includes(type)) add('cannot', `At ${rule.event} a rule cannot ${type}`, { event: rule.event, type });
   if (type === 'command' && !action.command) add('emptyCommand', 'Its command is empty');
@@ -583,8 +583,8 @@ const EXAMPLES = `Examples.
 "tell me when it waits for me" → {"name":"Ping when it waits","event":"Notification","matcher":"permission_prompt|agent_needs_input","then":[{"type":"notify","text":"The agent waits for you"}]}
 "remind it that we write in British English" → {"name":"British English","event":"UserPromptSubmit","then":[{"type":"context","text":"Write in British English."}]}`;
 
-const COMPOSE_SYSTEM = `You turn what the user says into one rule for OpenGhost, an app where an AI agent works on the user's computer. The app itself carries out the rule at a moment of the agent's work, whatever the agent thinks.\n\n${SHAPE}\n\n${EXAMPLES}\n\nAnswer with the JSON object only, no words around it. Use the plainest blocks that do what the user said; a script (command) only when no other action can.`;
-const ADAPT_SYSTEM = `You adapt a hook written for another agent (Claude Code, Codex, OpenCode...) into one rule for OpenGhost that does the same, or as near to it as OpenGhost can. You get the hook as it was, and what keeps it from running as it is.\n\n${SHAPE}\n\nKeep what works as it is (its script, its matcher). Answer with the JSON object only.`;
+const COMPOSE_SYSTEM = `You turn what the user says into one rule for Scoria, an app where an AI agent works on the user's computer. The app itself carries out the rule at a moment of the agent's work, whatever the agent thinks.\n\n${SHAPE}\n\n${EXAMPLES}\n\nAnswer with the JSON object only, no words around it. Use the plainest blocks that do what the user said; a script (command) only when no other action can.`;
+const ADAPT_SYSTEM = `You adapt a hook written for another agent (Claude Code, Codex, OpenCode...) into one rule for Scoria that does the same, or as near to it as Scoria can. You get the hook as it was, and what keeps it from running as it is.\n\n${SHAPE}\n\nKeep what works as it is (its script, its matcher). Answer with the JSON object only.`;
 
 function parseRule(text) {
  const m = String(text || '').match(/\{[\s\S]*\}/);
@@ -631,7 +631,7 @@ const said = lang => `The user's language: ${LANGUAGES[lang] || 'English'}; writ
 // folder on the desktop» names the folder that is there.
 const where = places => places && Object.keys(places).length ? `\n\nThe user's real folders on this computer: ${Object.entries(places).map(([name, path]) => `${name}: ${path}`).join('; ')}.` : '';
 const compose = (words, complete, lang = 'en', places = null) => writeRule(COMPOSE_SYSTEM, `${String(words || '').trim()}\n\n(${said(lang)})${where(places)}`, complete);
-const REVISE_SYSTEM = `You change one rule of OpenGhost as the user asks, keeping what they do not ask to change.\n\n${SHAPE}\n\nAnswer with the whole changed rule as one JSON object only.`;
+const REVISE_SYSTEM = `You change one rule of Scoria as the user asks, keeping what they do not ask to change.\n\n${SHAPE}\n\nAnswer with the whole changed rule as one JSON object only.`;
 async function revise(rule, words, complete, lang = 'en', places = null) {
  const { id, scope, from, on, ...as } = rule || {};
  const got = await writeRule(REVISE_SYSTEM, `The rule:\n${JSON.stringify(as, null, 1)}\n\nWhat the user wants changed: ${String(words || '').trim()}\n\n${said(lang)}${where(places)}`, complete);
@@ -640,7 +640,7 @@ async function revise(rule, words, complete, lang = 'en', places = null) {
 }
 async function adapt(rule, complete, lang = 'en', places = null) {
  const { id, scope, ...as } = rule || {};
- const got = await writeRule(ADAPT_SYSTEM, `The hook:\n${JSON.stringify(as, null, 1)}\n\nWhat keeps it from running in OpenGhost: ${problems(rule).join('; ') || 'nothing'}\n\n${said(lang)}${where(places)}`, complete);
+ const got = await writeRule(ADAPT_SYSTEM, `The hook:\n${JSON.stringify(as, null, 1)}\n\nWhat keeps it from running in Scoria: ${problems(rule).join('; ') || 'nothing'}\n\n${said(lang)}${where(places)}`, complete);
  if (got.rule) { got.rule.id = id || got.rule.id; got.rule.from = { ...(rule.from || {}), adapted: true }; }
  return got;
 }

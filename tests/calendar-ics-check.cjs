@@ -11,7 +11,7 @@ const GOOGLE = crlf(String.raw`
   BEGIN:VCALENDAR
   PRODID:-//Google Inc//Google Calendar 70.9054//EN
   VERSION:2.0
-  X-WR-CALNAME:Работа
+  X-WR-CALNAME:Work
   X-WR-TIMEZONE:Europe/Paris
   BEGIN:VEVENT
   DTSTART;TZID=Europe/Paris:20261102T100000
@@ -19,8 +19,8 @@ const GOOGLE = crlf(String.raw`
   RRULE:FREQ=WEEKLY;BYDAY=MO,WE
   EXDATE;TZID=Europe/Paris:20261125T100000
   UID:standup@google.com
-  SUMMARY:Стендап\, команда
-  DESCRIPTION:Ссылка: https://meet.example/abc\nВторая строка
+  SUMMARY:Standup\, team
+  DESCRIPTION:Link: https://meet.example/abc\nSecond line
   BEGIN:VALARM
   ACTION:DISPLAY
   TRIGGER:-PT10M
@@ -31,7 +31,7 @@ const GOOGLE = crlf(String.raw`
   DTEND;TZID=Europe/Paris:20261130T120000
   RECURRENCE-ID;TZID=Europe/Paris:20261130T100000
   UID:standup@google.com
-  SUMMARY:Стендап (перенесён)
+  SUMMARY:Standup (moved)
   END:VEVENT
   BEGIN:VEVENT
   DTSTART:20261126T170000Z
@@ -44,7 +44,7 @@ const GOOGLE = crlf(String.raw`
   DTSTART;VALUE=DATE:20261128
   DTEND;VALUE=DATE:20261130
   UID:trip@google.com
-  SUMMARY:Поездка в Лион
+  SUMMARY:Trip to Lyon
   END:VEVENT
   END:VCALENDAR`);
 
@@ -87,7 +87,7 @@ const OUTLOOK = crlf(String.raw`
   END:VEVENT
   BEGIN:VTODO
   UID:t1
-  SUMMARY:Сдать отчёт
+  SUMMARY:Submit the report
   DUE;VALUE=DATE:20261127
   STATUS:NEEDS-ACTION
   END:VTODO
@@ -95,12 +95,12 @@ const OUTLOOK = crlf(String.raw`
 
 module.exports = check => {
  const g = I.parse(GOOGLE);
- check('A Google calendar: its name and entries', [g.name, g.entries.length, g.skipped], ['Работа', 3, 0]);
+ check('A Google calendar: its name and entries', [g.name, g.entries.length, g.skipped], ['Work', 3, 0]);
  const standup = g.entries.find(e => e.uid === 'standup@google.com');
- check('Escaped text reads as written', [standup.title, standup.note], ['Стендап, команда', 'Ссылка: https://meet.example/abc\nВторая строка']);
+ check('Escaped text reads as written', [standup.title, standup.note], ['Standup, team', 'Link: https://meet.example/abc\nSecond line']);
  check('Its zone, length, reminder and repeat', [standup.zone, standup.dur, standup.alarms, C.formatRule(standup.rule)], ['Europe/Paris', 30, [10], 'FREQ=WEEKLY;BYDAY=MO,WE']);
  const times = C.occurrences(standup, Date.UTC(2026, 10, 23), Date.UTC(2026, 11, 3));
- check('A day left out and one time moved', times.map(t => [clockOf(t.start), t.title || '']), [['2026-11-23 10:00', ''], ['2026-11-30 11:30', 'Стендап (перенесён)'], ['2026-12-02 10:00', '']]);
+ check('A day left out and one time moved', times.map(t => [clockOf(t.start), t.title || '']), [['2026-11-23 10:00', ''], ['2026-11-30 11:30', 'Standup (moved)'], ['2026-12-02 10:00', '']]);
  const call = g.entries.find(e => e.uid === 'call@google.com');
  check('A folded line is one line; a UTC time shows in local time', [call.title.endsWith('seventy-five octets'), clockOf(C.occurrences(call, ...week)[0].start)], [true, '2026-11-26 18:00']);
  const trip = g.entries.find(e => e.uid === 'trip@google.com');

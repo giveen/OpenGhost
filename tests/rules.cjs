@@ -99,7 +99,7 @@ const hooks = {
 const brought = plain(R.importClaude(hooks, { file: 'C:/u/.claude/settings.json' }));
 check('Each handler is a rule of its own', brought.map(r => [r.event, r.matcher || '', r.ccIf || '', r.then[0].type]), [['PreToolUse', 'Bash', 'Bash(rm *)', 'command'], ['PostToolUse', 'Edit|Write', '', 'command'], ['PostToolUse', 'Edit|Write', '', 'mcp_tool'], ['WorktreeCreate', '', '', 'command'], ['Stop', '', '', 'prompt']]);
 check('What runs here as it is, and what needs adapting', brought.map(r => R.problems(r).length > 0), [false, false, true, true, false]);
-check('The reason an MCP tool cannot run is said plainly', R.problems(brought[2])[0], 'It calls a tool of an MCP server, and OpenGhost has no MCP servers');
+check('The reason an MCP tool cannot run is said plainly', R.problems(brought[2])[0], 'It calls a tool of an MCP server, and Scoria has no MCP servers');
 check('Pasted settings, pasted hooks alone and pasted rules are all read', [R.readPasted(JSON.stringify({ hooks })).kind, R.readPasted(JSON.stringify(hooks)).rules.length, R.readPasted(JSON.stringify({ rules: [rule] })).kind, R.readPasted('nonsense')], ['claude-code', 5, 'rules', null]);
 check('A native action a moment cannot take is a problem', R.problems({ event: 'Notification', then: [{ type: 'deny' }] }), ['At Notification a rule cannot deny']);
 
@@ -115,7 +115,8 @@ check('…and catches what it was meant to', ['C:\\x\\.env', 'C:\\x\\.env.local'
 check('A plain pattern stays a pattern', R.shaped({ name: 'x', event: 'PreToolUse', if: [{ field: 'site', op: 'matches', value: '*bank*' }], then: [{ type: 'deny' }] }).rule.if[0].op, 'matches');
 check('A broken regex is a problem with its own code', R.issues({ event: 'PreToolUse', if: [{ field: 'command', op: 'regex', value: '(' }], then: [{ type: 'deny' }] }).map(item => item.code), ['badRegex']);
 
-// A folder kept out of reach: every step that touches it, whatever its tool.
+// A folder kept out of reach: every step that touches it, whatever its tool. It sits in the Desktop folder
+// under the name Russian Windows gives it, kept in Russian here because that localized name is the point.
 const DS = 'C:\\Users\\M\\OneDrive\\Рабочий стол\\DS';
 const keepOut = { id: 'ds', name: 'No DS', on: true, event: 'PreToolUse', if: [{ field: 'path', op: 'inFolder', value: DS }], then: [{ type: 'deny' }] };
 const at = (name, args, cwd = 'C:\\Users\\M\\OneDrive\\Рабочий стол\\Other') => R.applies(keepOut, 'PreToolUse', R.stepFacts(name, args, { cwd, place: p => /^[A-Za-z]:/.test(p) ? p : `${cwd}\\${p}` }));

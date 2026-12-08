@@ -64,7 +64,7 @@ app.whenReady().then(async()=>{
  const boot=async()=>{await wait("typeof chat!=='undefined'&&!!library.home&&!!effortSlider");await js('library.ready.then(()=>null)');await wait("!document.documentElement.classList.contains('is-splash')");await js("document.querySelector('.tour-skip')?.click();void 0");await wait("!document.querySelector('.tour')")};
  await boot();if(await js("I18n.lang!=='ru'")){await js("I18n.set('ru');void 0");win.webContents.reload();await pause(100);await boot()}
  await js("openghost.notify.set({on:false,sound:false}).then(()=>null)");
- await js(`(()=>{Chat.prototype.foresee=()=>{};Chat.prototype.name=()=>{};Chat.prototype.keepFacts=async()=>{};settings.models=[{id:'openai:effort-ui',provider:'openai',api:'gpt-9-effort-ui-main',name:'GPT · проверка effort',context:128000,efforts:['low','medium','high','ultra'],defaultEffort:'medium',tools:false,vision:true}];settings.model='openai:effort-ui';settings.keys.openai='fixture-only';settings.connected=()=>true;syncAll()})()`);
+ await js(`(()=>{Chat.prototype.foresee=()=>{};Chat.prototype.name=()=>{};Chat.prototype.keepFacts=async()=>{};settings.models=[{id:'openai:effort-ui',provider:'openai',api:'gpt-9-effort-ui-main',name:'GPT · effort check',context:128000,efforts:['low','medium','high','ultra'],defaultEffort:'medium',tools:false,vision:true}];settings.model='openai:effort-ui';settings.keys.openai='fixture-only';settings.connected=()=>true;syncAll()})()`);
  win.webContents.debugger.attach('1.3');await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
  const settle=async()=>{await wait("!Theme.moving&&effortSlider.morph.settled&&(effortSlider.opened||!effortSlider.panel.matches(':popover-open'))");await pause(220)};
  const cdp=(method,args)=>win.webContents.debugger.sendCommand(method,args);
@@ -76,16 +76,16 @@ app.whenReady().then(async()=>{
  const shot=async(name)=>{await settle();const p=path.join(output,name+'.png');fs.writeFileSync(p,(await win.webContents.capturePage()).toPNG());report.screenshots.push(p)};
  check('Real desktop client and separate test profile',app.getPath('userData')===path.join(output,'profile')&&await js('chat instanceof Chat&&!!openghost.llm'));
  for(const theme of ['light','dark']){
-  await js(`Theme.set('${theme}').then(()=>null)`);await settle();await fresh('openai:effort-ui');await choose('ultra');const before=report.requests.length;await send('Проверка неподдерживаемого уровня.');
+  await js(`Theme.set('${theme}').then(()=>null)`);await settle();await fresh('openai:effort-ui');await choose('ultra');const before=report.requests.length;await send('Checking an unsupported level.');
   check(theme+': invalid effort produces one request and a visible error',report.requests.length===before+1&&await js("!!chat.active.list.querySelector('.message-error')"));
   check(theme+': API error does not overwrite the selected level',await js("chat.effort==='ultra'&&chat.active.record.effort==='ultra'&&settings.find(chat.model).efforts.includes('high')"));await shot(theme+'-invalid-effort');
-  await choose('high');await send('Проверка поддерживаемого High.');const originalId=await js('chat.activeId');
+  await choose('high');await send('Checking a supported High.');const originalId=await js('chat.activeId');
   check(theme+': High reaches the real adapter after the error',report.requests.at(-1).effort==='high'&&report.requests.at(-1).include?.[0]==='reasoning.encrypted_content'&&await js("chat.active.messages.at(-1).content.includes('EFFORT_HIGH_OK')"));
   await click('effortSlider.button');await wait('effortSlider.opened');await shot(theme+'-high-recovered');await key('Escape',27);
-  await choose('medium');await send('Повторная смена уровня Medium.');
+  await choose('medium');await send('Changing the level to Medium again.');
   check(theme+': reopening after the captured High panel sends the next Medium',report.requests.at(-1).effort==='medium'&&await js("chat.active.messages.at(-1).content.includes('EFFORT_MEDIUM_OK')"));
   await choose('high');
-  await fresh('openai:effort-ui');await choose('low');await send('Отдельный чат Low.');
+  await fresh('openai:effort-ui');await choose('low');await send('A separate Low chat.');
   check(theme+': another chat keeps and transmits Low',report.requests.at(-1).effort==='low'&&await js("chat.active.record.effort==='low'"));
   await js(`chat.open(${JSON.stringify(originalId)}).then(()=>null)`);await settle();check(theme+': returning restores the original High',await js("chat.effort==='high'&&effortSlider.efforts[effortSlider.value]==='high'"));
  }
@@ -95,14 +95,14 @@ app.whenReady().then(async()=>{
   const second=models.find(m=>m.api.includes('luna')&&m.efforts.includes('high'));assert.ok(first&&second,'Two available real models');
   for(const m of [first,second])allowedLive.add(m.api);report.liveModels=[first.api,second.api];
   await js(`settings.models.push(...${JSON.stringify([first,second].map(m=>({...m,tools:false})))});syncAll();void 0`);
-  await js("Theme.set('light').then(()=>null)");await fresh(first.id);await choose('ultra');await send('Тест параметра: ответь только EFFORT_OK.');
+  await js("Theme.set('light').then(()=>null)");await fresh(first.id);await choose('ultra');await send('Parameter test: answer only EFFORT_OK.');
   check('Real GPT rejects Ultra without a silent parameter downgrade',report.liveRequests.length===1&&report.liveRequests[0].status===400&&report.liveRequests[0].effort==='ultra'&&await js("!!chat.active.list.querySelector('.message-error')"));
-  await choose('high');await send('Проверка после ошибки. Ответь ровно: LIVE_HIGH_OK');
+  await choose('high');await send('Check after an error. Answer exactly: LIVE_HIGH_OK');
   check('Real first GPT answers after selecting High',report.liveRequests.at(-1).status===200&&report.liveRequests.at(-1).effort==='high'&&await js("chat.active.messages.at(-1).content.includes('LIVE_HIGH_OK')&&chat.active.record.effort==='high'"));
   await click('effortSlider.button');await wait('effortSlider.opened');await shot('live-first-high');await key('Escape',27);
-  await choose('medium');await send('Проверка смены уровня. Ответь ровно: LIVE_MEDIUM_OK');
+  await choose('medium');await send('Level-change check. Answer exactly: LIVE_MEDIUM_OK');
   check('Real first GPT accepts a subsequent Medium',report.liveRequests.at(-1).status===200&&report.liveRequests.at(-1).effort==='medium'&&await js("chat.active.messages.at(-1).content.includes('LIVE_MEDIUM_OK')"));
-  await fresh(second.id);await choose('high');await send('Независимая проверка High. Ответь ровно: LIVE_SECOND_HIGH_OK');
+  await fresh(second.id);await choose('high');await send('Independent High check. Answer exactly: LIVE_SECOND_HIGH_OK');
   check('Real second GPT independently receives and answers at High',report.liveRequests.at(-1).model===second.api&&report.liveRequests.at(-1).status===200&&report.liveRequests.at(-1).effort==='high'&&await js("chat.active.messages.at(-1).content.includes('LIVE_SECOND_HIGH_OK')"));
   await click('effortSlider.button');await wait('effortSlider.opened');await shot('live-second-high');await key('Escape',27);await Promise.all(wireReads);
   check('Successful real streams all complete and do not contradict the selected effort',report.liveRequests.filter(r=>r.status===200).every(r=>r.completed&&(!r.acceptedEffort||r.acceptedEffort===r.effort)));

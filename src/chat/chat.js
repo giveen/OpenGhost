@@ -150,7 +150,7 @@ class Chat {
   const preferred = conv?.record?.effort || conv?.effort || (conv?.record ? this.settings.legacyEffort : '') || '';
   const config = this.settings.configFor(this.modelOf(conv), preferred);
   const wanted = conv?.record?.speed || conv?.speed || 'standard';
-  return { ...config, speed: config.fast && wanted === 'fast' ? 'fast' : 'standard' };
+  return { ...config, speed: config.fast && wanted === 'fast' ? 'fast' : 'standard', cwd: this.library?.cwdOf ? this.cwd(conv) : '' };
  }
 
  get speed() { return this.config(this.active).speed; }
@@ -1561,20 +1561,20 @@ class Chat {
   const own = UserContext.prompt(), check = VISUAL_CHECK;
   const names = new Set(this.chatToolsFor(conv, config).map(tool => tool.function.name));
   const prompt = `${AgentPrompt.chat({ search: names.has('web_search'), notepad: names.has('notepad'), routines: names.has('routine'), calendar: names.has('calendar'), memory: names.has('memory') })}\n\n# Formatting\n${FORMAT_GUIDE}`;
-  return [prompt, [own, check].filter(Boolean).join('\n\n')].filter(Boolean);
+  return [prompt, [AgentPrompt.language?.(), own, check].filter(Boolean).join('\n\n')].filter(Boolean);
  }
 
  async system(conv) {
   await Promise.all([UserContext.ready, Memory.ready]);
   const own = UserContext.prompt(), check = VISUAL_CHECK;
   if (this.isPlainChat(conv)) return this.systemFor(conv, this.config(conv));
-  if (!this.agent(conv)) return [FORMAT_GUIDE, [own, check].filter(Boolean).join('\n\n')].filter(Boolean);
+  if (!this.agent(conv)) return [FORMAT_GUIDE, [AgentPrompt.language?.(), own, check].filter(Boolean).join('\n\n')].filter(Boolean);
   const env = await AgentTools.environment();
   const home = this.library.isHome(conv.record), place = AgentPrompt.environment({ folder: this.cwd(conv), own: home, env });
   // A chat's own folder is no project: nobody keeps instructions there.
   const guide = home ? null : await AgentTools.guide(this.cwd(conv));
   const prompt = `${AgentPrompt.build({ env })}\n\n# Formatting\n${FORMAT_GUIDE}`, most = this.recordLimit((window.SideChat && this instanceof window.SideChat) ? this.origin : conv);
-  return [most === RECORD.chars ? prompt : prompt.replace(RECORD.rule(RECORD.chars), RECORD.rule(most)), [place, guide?.text && AgentPrompt.guide(guide), own, check].filter(Boolean).join('\n\n')];
+  return [most === RECORD.chars ? prompt : prompt.replace(RECORD.rule(RECORD.chars), RECORD.rule(most)), [AgentPrompt.language?.(), place, guide?.text && AgentPrompt.guide(guide), own, check].filter(Boolean).join('\n\n')];
  }
 
  // What the model has to be told before this request: the notes whose latest word in the chat no longer holds. A note goes
@@ -1775,7 +1775,9 @@ class Chat {
     retryBudget: turn.retryBudget ||= { used: 0 },
     // The model thinks before it acts: said beside the ghost, where the last step's words would stay otherwise, with
     // what it thinks about (agent-line.js).
-    onReasoning: (delta, stream) => this.think(turn, view, stream.reasoning),
+    // The thinking as it streams (cumulative, providers.js) is kept on the entry for the transparency panel
+    // (transparency.js); it is the app's record only — history is built from content and steps, never this.
+    onReasoning: (delta, stream) => { if (stream.reasoning) part.entry.reasoning = stream.reasoning.slice(0, window.Transparency?.MOST.reasoning || 100000); this.think(turn, view, stream.reasoning); },
     onContent: (delta, stream) => {
      if (!stream.content.trim()) return;
      turn.text = true;
@@ -2088,7 +2090,7 @@ class Chat {
  // The app tells the user something they are waited for or should know (Notification): for rules that act on it.
  ruleNotice(conv, turn, type, message) {
   if (!window.Rules) return;
-  this.rules(conv, turn, 'Notification', { extra: { message: String(message || ''), notification_type: type, title: 'OpenGhost' }, notification_type: type, message: String(message || '') }).catch(() => {});
+  this.rules(conv, turn, 'Notification', { extra: { message: String(message || ''), notification_type: type, title: 'Scoria' }, notification_type: type, message: String(message || '') }).catch(() => {});
  }
 
  async useTool(conv, turn, view, call) {
@@ -2454,6 +2456,7 @@ class Chat {
   if (!entry.steps.length && !entry.content) drop(conv.messages, entry);
   view.stream.finish().then(() => {
    view.el.classList.remove('is-streaming');
+   window.Transparency?.attach(view.el, entry);
    if (entry.content.trim()) view.showTools?.(entry.at);
    else collapse(view.el);
   });
@@ -3812,7 +3815,8 @@ class Chat {
   } else StreamView.render(content, entry.content, entry.__tones);
   el.__entry = entry;
   window.MessageDates?.mark(el, entry.at);
-  el.append(this.toolbar(true, entry.at, true));
+  window.Transparency?.attach(el, entry);
+   el.append(this.toolbar(true, entry.at, true));
   return el;
  }
 

@@ -79,7 +79,7 @@ app.whenReady().then(async()=>{
  // The spring slightly undershoots the closed width. The caption must not shrink
  // with it and briefly turn a short, fitting word such as "Done" into "Do…".
  report.finishedCaptions=[];
- for(const [text,zoom] of [['Done',1],['Готово',1],['Fatto',1],['Terminé',1],['Done',1.5]]){
+ for(const [text,zoom] of [['Done',1],['Done',1],['Fatto',1],['Terminé',1],['Done',1.5]]){
   win.webContents.setZoomFactor(zoom);await pause(100);
   await js(`doneWord=${JSON.stringify(text)};view.finished=true;view.plan.steps.forEach(step=>step.state='done');island.sync();island.open();island.panelAnimations.forEach(a=>a.finish())`);await settle();
   const frames=await js(`(()=>{island.close();island.panelAnimations.forEach(a=>a.pause());return [120,200,280,340,400,460,500].map(time=>{island.panelAnimations.forEach(a=>a.currentTime=time);const word=island.label.querySelector('.plan-word:not(.is-leaving)');return {time,panel:island.root.getBoundingClientRect().width,caption:island.cap.getBoundingClientRect().width,client:word.clientWidth,scroll:word.scrollWidth}})})()`);

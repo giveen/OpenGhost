@@ -1,10 +1,10 @@
 (() => {
 'use strict';
 
-const STORAGE = { effort: 'deepseek.effort', mode: 'openghost.mode', model: 'openghost.model', catalog: 'openghost.catalog', copilot: 'copilot.enabled' };
+const STORAGE = { effort: 'deepseek.effort', mode: 'openghost.mode', model: 'openghost.model', catalog: 'openghost.catalog', copilot: 'copilot.enabled', antigravity: 'antigravity.enabled' };
 const KEYS = { openai: 'openai.apiKey', anthropic: 'anthropic.apiKey', deepseek: 'deepseek.apiKey', openrouter: 'openrouter.apiKey', 'opencode-go': 'opencode-go.apiKey', opencode: 'opencode.apiKey', copilot: 'copilot.token', basalt: 'basalt.address', local: 'local.address', custom: 'custom.apiKey' };
 // The order providers appear in, in the settings and in the model picker.
-const ORDER = ['chatgpt', 'openai', 'anthropic', 'deepseek', 'openrouter', 'opencode-go', 'opencode', 'copilot', 'basalt', 'local', 'custom'];
+const ORDER = ['chatgpt', 'openai', 'anthropic', 'deepseek', 'openrouter', 'opencode-go', 'opencode', 'copilot', 'antigravity', 'basalt', 'local', 'custom'];
 // The provider the app starts with: the settings ask for its key when nothing is connected, and new chats take its first
 // model until the user picks another.
 const FIRST_PROVIDER = 'deepseek';
@@ -30,6 +30,7 @@ const HAND = {
  basalt: { models: 'basalt.models', context: 'basalt.context' },
  local: { models: 'local.models', context: 'local.context' },
  custom: { models: 'custom.models', context: 'custom.context', address: 'custom.address' },
+  antigravity: { address: 'antigravity.address' },
 };
 // A local server stands where a key would: its address is kept as one. `window`: the window a model is taken to have
 // when neither the server nor the user says.
@@ -48,6 +49,7 @@ const SERVICES = [
  { id: 'opencode-go', name: 'OpenCode Go', mark: 'opencode', tag: 'Go' },
  { id: 'opencode', name: 'OpenCode', mark: 'opencode' },
  { id: 'copilot', name: 'GitHub Copilot', mark: 'copilot' },
+  { id: 'antigravity', name: 'Antigravity', mark: 'antigravity' },
  { id: 'basalt', name: 'Basalt', mark: 'basalt', color: '#F2662B' },
  { id: 'local', label: 'settings.local.name', glyph: 'terminal' },
  { id: 'custom', label: 'settings.custom.short', glyph: 'globe' },
@@ -310,6 +312,27 @@ function copilotRows() {
   </div>`;
 }
 
+// Antigravity connects the same way, through the official `agy` CLI (`agy acp`): Scoria holds no Antigravity
+// credential at all — the sign-in is the one `agy` itself keeps — and the harness runs unmodified inside it.
+function antigravityRows() {
+ const t = name => escapeHtml(I18n.t(`settings.antigravity.${name}`));
+ return `
+  <div class="settings-row">
+   <div class="settings-text">
+    <span class="settings-label">${t('label')}</span>
+    <p class="settings-hint"><span>${t('hint')}</span> <a href="https://antigravity.google/download" target="_blank" rel="noopener noreferrer">antigravity.google</a>.</p>
+   </div>
+   <div class="settings-control settings-account" data-account="antigravity">
+    <div class="settings-account-row">
+     <span class="settings-account-who"></span>
+     <button type="button" class="settings-button is-primary" data-action="login">${t('connect')}</button>
+     <button type="button" class="settings-button" data-action="logout">${t('disconnect')}</button>
+    </div>
+    <p class="settings-status" data-provider="antigravity" role="status"></p>
+   </div>
+  </div>`;
+}
+
 const serviceName = service => service.name || I18n.t(service.label);
 
 function mark(service, className = '') {
@@ -354,6 +377,8 @@ class Settings {
   this.account = { connected: false };
   this.copilotEnabled = localStorage.getItem(STORAGE.copilot) === '1';
   this.copilot = { connected: this.copilotEnabled && !!window.openghost?.copilot, login: '' };
+   this.antigravityEnabled = localStorage.getItem(STORAGE.antigravity) === '1';
+   this.antigravity = { connected: this.antigravityEnabled && !!window.openghost?.antigravity };
   this.catalog = this.readCatalog();
   this.models = [];
   this.efforts = EFFORTS.slice();
@@ -482,7 +507,8 @@ class Settings {
  // What goes to a provider's list of models besides its key.
  extra(provider) {
   if (provider === 'custom') return { address: this.hand.custom.address };
-  if (HAND[provider]) return { names: this.hand[provider].names };
+  if (provider === 'antigravity') return { address: this.hand.antigravity?.address || '' };
+   if (HAND[provider]) return { names: this.hand[provider].names };
   return undefined;
  }
 
@@ -554,12 +580,14 @@ class Settings {
  connected(provider) {
   if (provider === 'chatgpt') return !!this.account.connected;
   if (provider === 'copilot') return !!this.copilot.connected || this.has('copilot');
+  if (provider === 'antigravity') return !!this.antigravity.connected;
   return this.has(provider);
  }
 
  // The badge turns green only once the provider has taken the key, so a mistyped key never looks connected.
  working(provider) {
   if (provider === 'copilot') return !!this.copilot.connected || (this.has('copilot') && this.accepted.has('copilot'));
+   if (provider === 'antigravity') return !!this.antigravity.connected;
   return this.connected(provider) && (provider === 'chatgpt' || this.accepted.has(provider));
  }
 
@@ -598,7 +626,7 @@ class Settings {
    model: model?.api || id,
    name: model?.name || id,
    key: this.keys[provider] || '',
-   address: provider === 'custom' ? this.hand.custom.address : undefined,
+   address: provider === 'custom' ? this.hand.custom.address : provider === 'antigravity' ? (this.hand.antigravity?.address || undefined) : undefined,
    // The window a model on a server of the user's works in: Ollama is asked for it with every request.
    window: SERVED.has(provider) ? model?.context || LOCAL.window : undefined,
    ready: !!model && this.connected(provider),
@@ -681,20 +709,23 @@ class Settings {
   this.catalog = this.readCatalog();
   this.copilotEnabled = localStorage.getItem(STORAGE.copilot) === '1';
   if (!this.copilotEnabled) this.copilot = { connected: false, login: '' };
+   this.antigravityEnabled = localStorage.getItem(STORAGE.antigravity) === '1';
+   if (!this.antigravityEnabled) this.antigravity = { connected: false };
   this.model = localStorage.getItem(STORAGE.model) || '';
   const mode = localStorage.getItem(STORAGE.mode);
   if (MODES.includes(mode)) this.mode = mode;
   this.changed();
-  await Promise.all([this.syncAccount(), this.syncCopilot()]);
- }
+  await Promise.all([this.syncAccount(), this.syncCopilot(), this.syncAntigravity()]);
+  }
 
- async refreshAll() {
+  async refreshAll() {
   this.read = Date.now();
-  await Promise.all([this.syncAccount(), this.syncCopilot()]);
+  await Promise.all([this.syncAccount(), this.syncCopilot(), this.syncAntigravity()]);
   await Promise.all([
    ...Object.keys(KEYS).filter(provider => this.has(provider)).map(provider => this.checkKey(provider)),
    this.account.connected ? this.refresh('chatgpt').catch(() => {}) : null,
    this.copilot.connected && !this.has('copilot') ? this.refresh('copilot').catch(() => {}) : null,
+     this.antigravity.connected ? this.refresh('antigravity').catch(() => {}) : null,
   ]);
  }
 
@@ -722,7 +753,68 @@ class Settings {
   if (!this.copilot.waiting) this.setCopilot(info);
  }
 
- copilotProblem(info) {
+ // Only probes the Antigravity CLI when the user connected it here, so startup stays fast for everyone else.
+  async syncAntigravity() {
+   const api = window.openghost?.antigravity;
+   if (!api || this.antigravity.waiting || !this.antigravityEnabled) return;
+   const info = await api.status({ address: this.hand.antigravity?.address || '' }).catch(() => null);
+   if (!this.antigravity.waiting) this.setAntigravity(info);
+  }
+
+  antigravityProblem(info) {
+   if (info?.code === 'antigravity_cli_missing') return I18n.t('error.antigravity.cli');
+   if (info?.code === 'antigravity_not_logged_in') return I18n.t('error.antigravity.login');
+   return info?.message || I18n.t('error.antigravity.login');
+  }
+
+  setAntigravity(info, showError = false) {
+   const was = this.antigravity.connected;
+   this.antigravity = { connected: !!info?.connected };
+   if (this.antigravity.connected) {
+    this.setStatus('antigravity', '');
+    if (!this.catalog.antigravity.length) this.refresh('antigravity').catch(() => {});
+   } else if (showError || this.antigravityEnabled) {
+    this.setStatus('antigravity', this.antigravityProblem(info), 'error');
+   }
+   if (was !== this.antigravity.connected) this.changed();
+   else this.paint();
+  }
+
+  async connectAntigravity() {
+   const api = window.openghost?.antigravity;
+   if (!api || this.antigravity.waiting) return;
+   this.setStatus('antigravity', '');
+   this.antigravity = { ...this.antigravity, waiting: true };
+   this.paint();
+   const info = await api.status({ address: this.hand.antigravity?.address || '' }).catch(err => ({ connected: false, message: err?.message || '' }));
+   if (info?.connected) {
+    this.antigravityEnabled = true;
+    localStorage.setItem(STORAGE.antigravity, '1');
+    this.setAntigravity(info);
+    try {
+     await this.refresh('antigravity');
+     this.accepted.add('antigravity');
+    } catch (err) {
+     this.setStatus('antigravity', err.message, 'error');
+    }
+    this.paint();
+   } else {
+    this.antigravity.waiting = false;
+    this.setAntigravity(info, true);
+   }
+  }
+
+  async disconnectAntigravity() {
+   const api = window.openghost?.antigravity;
+   this.antigravityEnabled = false;
+   localStorage.removeItem(STORAGE.antigravity);
+   await api?.disconnect?.().catch(() => {});
+   this.antigravity = { connected: false };
+   this.setStatus('antigravity', '');
+   this.changed();
+  }
+
+  copilotProblem(info) {
   if (info?.code === 'copilot_cli_missing') return I18n.t('error.copilot.cli');
   if (info?.code === 'copilot_not_logged_in') return I18n.t('error.copilot.login');
   return info?.message || I18n.t('error.copilot.login');
@@ -802,6 +894,7 @@ class Settings {
    'opencode-go': keyRow('opencode-go'),
    opencode: keyRow('opencode'),
    copilot: copilotRows(),
+    antigravity: antigravityRows() + handRow('antigravity', 'address', 'agy'),
    basalt: basaltRows(),
    local: localRows(),
    custom: customRows(),
@@ -862,6 +955,13 @@ class Settings {
    else if (action === 'logout') this.disconnectCopilot();
   });
   if (!window.openghost?.copilot) this.cellOf('copilot').hidden = true;
+   this.antigravityBox = this.list.querySelector('[data-account="antigravity"]');
+   this.antigravityBox.addEventListener('click', event => {
+    const action = event.target.closest('[data-action]')?.dataset.action;
+    if (action === 'login') this.connectAntigravity();
+    else if (action === 'logout') this.disconnectAntigravity();
+   });
+   if (!window.openghost?.antigravity) this.cellOf('antigravity').hidden = true;
   this.initBasalt();
  }
 
@@ -1170,6 +1270,11 @@ class Settings {
    const who = this.copilot.login ? `@${this.copilot.login}` : I18n.t('settings.copilot.connected');
    cbox.querySelector('.settings-account-who').textContent = this.copilot.waiting ? I18n.t('settings.copilot.waiting') : who;
   }
+  const abox = this.antigravityBox;
+  if (abox) {
+   abox.dataset.state = this.antigravity.waiting ? 'waiting' : this.antigravity.connected ? 'connected' : 'idle';
+   abox.querySelector('.settings-account-who').textContent = this.antigravity.waiting ? I18n.t('settings.antigravity.waiting') : this.antigravity.connected ? I18n.t('settings.antigravity.connected') : '';
+  }
  }
 
  setAccount(account) {
@@ -1209,6 +1314,7 @@ class Settings {
    this.dialog.focus();
    this.syncAccount();
    this.syncCopilot();
+    this.syncAntigravity();
   }
   // A missing key opens straight on Providers; otherwise the settings always open on General.
   if (reason) this.page('providers', opening);
@@ -1230,6 +1336,13 @@ class Settings {
  }
 
  onKeyInput(provider) {
+  // Antigravity has no key field: its address field only re-probes the CLI it points at.
+  if (provider === 'antigravity') {
+   clearTimeout(this.timer?.antigravity);
+   this.timer = { ...this.timer };
+   this.timer.antigravity = setTimeout(() => this.syncAntigravity(), CHECK_DELAY);
+   return;
+  }
   const key = this.inputs[provider].value.trim();
   this.keys[provider] = key;
   this.saveKey(provider, key);

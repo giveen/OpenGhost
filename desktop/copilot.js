@@ -274,7 +274,7 @@ function createRuntime({ cliPath, key = '', version = '', spawner = spawn }) {
  entry.ready = (async () => {
   try {
    await rpc.sendRequest('connect', {
-    clientInfo: { applicationName: 'OpenGhost', applicationVersion: version || '1.5.8' },
+    clientInfo: { applicationName: 'Scoria', applicationVersion: version || '1.5.8' },
     supportedTaskKinds: ['agent', 'client', 'shell'],
    });
   } catch (cause) {
@@ -773,7 +773,7 @@ function sessionHandlers(live) {
   onV2ToolCall(params) {
    if (!live.keep) {
     deliver({ type: 'tool.requested', data: { toolCallId: params.toolCallId, toolName: params.toolName, arguments: params.arguments } });
-    return { textResultForLlm: 'Tool call handed off to OpenGhost.', resultType: 'success' };
+    return { textResultForLlm: 'Tool call handed off to Scoria.', resultType: 'success' };
    }
    return new Promise(resolve => {
     wait(params.toolCallId, params.toolName, params.arguments, {
@@ -790,7 +790,7 @@ function sessionHandlers(live) {
     if (!live.keep) {
      deliver({ type: 'tool.requested', data });
      if (data.requestId) {
-      rt.rpc.sendRequest('session.tools.handlePendingToolCall', { sessionId: live.sessionId, requestId: data.requestId, result: 'Tool call handed off to OpenGhost.' }).catch(() => {});
+      rt.rpc.sendRequest('session.tools.handlePendingToolCall', { sessionId: live.sessionId, requestId: data.requestId, result: 'Tool call handed off to Scoria.' }).catch(() => {});
      }
      return;
     }
@@ -892,7 +892,7 @@ async function stream(request, context = {}) {
   const createParams = {
    sessionId: live.sessionId,
    model: request.model,
-   clientName: 'OpenGhost',
+   clientName: 'Scoria',
    streaming: true,
    includeSubAgentStreamingEvents: false,
    availableTools: [...names],

@@ -64,7 +64,7 @@ async function main() {
  check('Kept turns stay within a tenth of the window', hugeKept < 1000000 * 0.1 * 3.2 + 2000, true);
  first.conv.messages.push(user('U4'), assistant('A4'));
  const second = await compactFixture(c, first.conv.messages);
- check('Second compact only reads last summary and later exchange', second.captured[0].messages[1].content, '[Summary of what came before]\nSUMMARY\n\nUser: U4\n\nOpenGhost: A4');
+ check('Second compact only reads last summary and later exchange', second.captured[0].messages[1].content, '[Summary of what came before]\nSUMMARY\n\nUser: U4\n\nScoria: A4');
  check('Second compact still retains last two exchanges', second.chat.history(second.conv).filter(m => ['U3', 'A3', 'U4', 'A4'].includes(m.content)).map(m => m.content), ['U3', 'A3', 'U4', 'A4']);
  const pending = await compactFixture(c, [user('done-user'), assistant('done-answer'), user('UNANSWERED')]);
  check('Unanswered user excluded from summary', pending.captured[0].messages[1].content.includes('UNANSWERED'), false);

@@ -14,7 +14,7 @@ bridge?.onEvent(data => listeners.get(data.id)?.(data));
 // work: it is not offered at all (settings.js), as the agent's work matters more than the number of models.
 const AGENT = 48000, ROOM = 48000;
 const NEED = Math.ceil((AGENT + ROOM) / 0.9 / 1000) * 1000;
-const NAMES = { deepseek: 'DeepSeek', openai: 'OpenAI', chatgpt: 'ChatGPT', anthropic: 'Anthropic', openrouter: 'OpenRouter', 'opencode-go': 'OpenCode Go', opencode: 'OpenCode', copilot: 'GitHub Copilot', basalt: 'Basalt', local: 'Local', custom: 'Custom API' };
+const NAMES = { deepseek: 'DeepSeek', openai: 'OpenAI', chatgpt: 'ChatGPT', anthropic: 'Anthropic', openrouter: 'OpenRouter', 'opencode-go': 'OpenCode Go', opencode: 'OpenCode', copilot: 'GitHub Copilot', antigravity: 'Antigravity', basalt: 'Basalt', local: 'Local', custom: 'Custom API' };
 
 class ProviderError extends Error {
  constructor(message, status = 0, code = '') {
@@ -35,6 +35,8 @@ function explain(provider, { status = 0, code = '', message = '' }) {
  if (provider === 'custom' && status !== 401) return code === 'network' ? I18n.t('error.custom') : message || I18n.t('error.statusOf', { provider: name, status });
  if (provider === 'copilot' && code === 'copilot_cli_missing') return I18n.t('error.copilot.cli');
  if (provider === 'copilot' && code === 'copilot_not_logged_in') return I18n.t('error.copilot.login');
+  if (provider === 'antigravity' && code === 'antigravity_cli_missing') return I18n.t('error.antigravity.cli');
+  if (provider === 'antigravity' && code === 'antigravity_not_logged_in') return I18n.t('error.antigravity.login');
  if (code === 'network') return I18n.t('error.connect', { provider: name });
  if (status === 401) return I18n.t(provider === 'chatgpt' ? 'error.signin' : 'error.key', { provider: name });
  if (status === 402 || QUOTA.has(code)) return I18n.t('error.quota', { provider: name });
@@ -111,7 +113,7 @@ function viaMain(config, { messages, tools, signal, onReasoning, onContent, onAc
  const id = `llm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
  const request = {
   provider: config.provider, key: config.key, address: config.address, window: config.window, model: config.model, effort: config.effort, vision: config.vision,
-  thinking: config.thinking, output: config.output, route: config.route, fast: config.fast === true, ultraEffort: config.ultraEffort, fastBeta: config.fastBeta || '', speed: config.speed || 'standard', messages, tools, maxTokens, session, once, aside,
+  thinking: config.thinking, output: config.output, route: config.route, fast: config.fast === true, ultraEffort: config.ultraEffort, fastBeta: config.fastBeta || '', speed: config.speed || 'standard', cwd: config.cwd, messages, tools, maxTokens, session, once, aside,
  };
  return new Promise((resolve, reject) => {
   const partial = { content: '', reasoning: '', toolCalls: [], finishReason: null, usage: null };

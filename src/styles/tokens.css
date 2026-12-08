@@ -471,3 +471,13 @@
 .is-desktop {
   --titlebar-height: 36px;
 }
+
+/* Chat width (chat-width.js): wide is the measure the drawings already use, full the whole pane. Scoped to
+   .main, so the mini and quick chats keep the narrow column whatever is picked here. */
+[data-chat-width="wide"] .main {
+  --composer-max-width: min(100% - 56px, 1320px);
+}
+
+[data-chat-width="full"] .main {
+  --composer-max-width: 100%;
+}

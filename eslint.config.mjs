@@ -179,6 +179,8 @@ export default [
         OpenCode: 'readonly',
         MCP: 'readonly',
         Theme: 'readonly',
+        ChatWidth: 'readonly',
+        Transparency: 'readonly',
         Usage: 'readonly',
         UsagePeek: 'readonly',
         Economy: 'readonly',

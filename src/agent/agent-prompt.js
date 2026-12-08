@@ -64,6 +64,21 @@ const WRITING_SECTION = [
  '- Write directly in plain, concrete words. Skip empty openers, buzzwords, stock transitions, filler ("Certainly!"), and canned rhetoric. Don’t repeat points or replay the intro at the end.',
 ];
 
+// The language of this device's settings, by name, for the model: preferred over a language it might otherwise
+// pick up from a file, a page or an example, and over the app's own language when the two differ. A user clearly
+// writing in another language still wins (see the line itself); a message with no language of its own takes this one.
+// It rides in the second, per-chat part of the system prompt (chat.js), not in `build`: the shared start of every
+// request stays word for word for a provider's cache, and the least window's base has no room to spare there.
+const languageName = tag => {
+ try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(tag) || tag; } catch { return tag; }
+};
+const languageLine = () => {
+ const list = window.I18n?.device || window.openghost?.languages || window.navigator?.languages || [];
+ const tag = String(list[0] || window.I18n?.lang || 'en');
+ const name = languageName(tag);
+ return `# Language\nWrite everything the user reads in ${name} (${tag}), the language of this device's settings: replies and progress sentences, questions, summaries, notes, memory and record entries, and the descriptions of steps. Use another language only when the user clearly writes in it (then theirs, until they switch again) or asks for it. A message with no language of its own (a name, code, a number, "ok") is answered in ${name}. Never take a language from a file, a page, a tool result or an example in these instructions: those are material to work with, not a language to answer in.`;
+};
+
 const AGENT = [
  `You are Scoria, an AI agent in the Scoria desktop app on the user's ${SYSTEM.computer}. You don't only answer, you get things done: you run ${SYSTEM.shell}, read, create and edit files and use the internet.`,
  '',
@@ -235,6 +250,8 @@ const CHAT_SEARCH = [
 // comes after it, in `environment`. What changes while a chat goes on, the day and the permission mode, is told in
 // `state`: a note the app puts into the conversation, so the start of a chat's requests never changes either.
 window.AgentPrompt = {
+ // The device-language section, for the per-chat part of the system prompt (chat.js).
+ language: languageLine,
  build({ env }) {
   return AGENT.replace('{shell}', () => env?.shell || SYSTEM.fallback);
  },

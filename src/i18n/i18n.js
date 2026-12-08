@@ -375,9 +375,9 @@ const STRINGS = {
   'about.report': 'Report a problem',
   'about.report.hint': 'Something broke or could be better',
   'about.sponsor': 'Support the project',
-  'about.sponsor.hint': 'OpenGhost is free; sponsors keep it going',
+  'about.sponsor.hint': 'Scoria is free; sponsors keep it going',
   'about.licence': 'Scoria is a fork of OpenGhost. The source code is under the original MIT License. The OpenGhost name, the ghost logo, the animations and the visual design are not part of it and stay with Andrew.',
-  'about.rights': 'Forked from OpenGhost · © 2026 Andrew',
+  'about.rights': 'Forked from Scoria · © 2026 Andrew',
   'settings.general.lead': 'What Scoria keeps in mind in every chat.',
   'settings.composer': 'Composer',
   'settings.composer.lead': 'What the message field does for you.',
@@ -417,10 +417,10 @@ const STRINGS = {
   'rules.act.mcp': 'Call the MCP tool',
   'rules.act.agent': 'Start a helper to judge',
   'rules.problem.notRule': 'It is not a rule',
-  'rules.problem.foreignEvent': 'The moment {event} doesn’t happen in OpenGhost',
+  'rules.problem.foreignEvent': 'The moment {event} doesn’t happen in Scoria',
   'rules.problem.unknownEvent': 'The moment {event} is unknown',
   'rules.problem.noAction': 'It does nothing: it has no action',
-  'rules.problem.mcp': 'It calls a tool of an MCP server, and OpenGhost has no MCP servers',
+  'rules.problem.mcp': 'It calls a tool of an MCP server, and Scoria has no MCP servers',
   'rules.problem.agent': 'It starts a helper with tools to judge, which a rule here doesn’t do',
   'rules.problem.unknownAction': 'The action {type} is unknown',
   'rules.problem.cannot': 'At {event} a rule can’t do {type}',
@@ -467,7 +467,7 @@ const STRINGS = {
   'rules.cannotRun': 'It can’t run here as it is',
   'rules.adapt': 'Adapt',
   'rules.adapting': 'Adapting…',
-  'rules.adapted': 'Adapted for OpenGhost. Look it over, then switch it on.',
+  'rules.adapted': 'Adapted for Scoria. Look it over, then switch it on.',
   'rules.notAdapted': 'It could not be adapted: {why}',
   'rules.fromWords': 'Made from your words: “{words}”',
   'rules.fromClaudeCode': 'Brought from Claude Code',
@@ -670,6 +670,17 @@ const STRINGS = {
   'settings.size.auto': 'Fit screen',
   'settings.size.smaller': 'Smaller',
   'settings.size.larger': 'Larger',
+  'settings.width': 'Chat width',
+  'settings.width.hint': 'How wide the column of words is. Wide matches the width of the drawings; the mini and quick chats keep the narrow column.',
+  'settings.width.narrow': 'Narrow',
+  'settings.width.wide': 'Wide',
+  'settings.width.full': 'Full',
+  'settings.transparency': 'Transparency',
+  'settings.transparency.hint': 'Under each reply, an Activity panel with the model\'s thinking, the commands and files it used, and what came back.',
+  'settings.transparency.show': 'Show',
+  'settings.transparency.hide': 'Hide',
+  'transparency.activity': 'Activity',
+  'transparency.thinking': 'Thinking',
   'settings.lead': 'Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.',
   'settings.connected': 'Connected',
   'settings.off': 'Not connected',
@@ -683,6 +694,7 @@ const STRINGS = {
   'settings.sub.opencode-go': 'Subscription',
   'settings.sub.opencode': 'Paid from your balance',
   'settings.sub.copilot': 'Through Copilot CLI',
+  'settings.sub.antigravity': 'Through agy CLI',
   'settings.sub.basalt': 'Local Blackwell engine',
   'settings.sub.local': 'Ollama, LM Studio',
   'settings.sub.custom': 'Any OpenAI-style address',
@@ -714,6 +726,14 @@ const STRINGS = {
   'settings.copilot.connected': 'Connected via CLI',
   'settings.copilot.key': 'GitHub token (optional)',
   'settings.copilot.keyHint': 'Fine-grained personal access token with the Copilot Requests permission, instead of copilot login. Create at',
+  'settings.antigravity.label': 'Antigravity CLI',
+  'settings.antigravity.hint': 'Uses your Google AI plan through the official Antigravity CLI (agy acp), signed in by agy itself. Antigravity works inside its own harness: Scoria\'s tools and approvals do not apply there. Install at',
+  'settings.antigravity.connect': 'Connect',
+  'settings.antigravity.disconnect': 'Disconnect',
+  'settings.antigravity.waiting': 'Checking Antigravity CLI…',
+  'settings.antigravity.connected': 'Connected via agy',
+  'settings.antigravity.address': 'agy path (optional)',
+  'settings.antigravity.address.hint': 'Leave empty to use the agy on your PATH.',
   'settings.basalt.dir': 'Basalt directory',
   'settings.basalt.dir.hint': 'Folder containing bin/basalt and your config JSON files (e.g. /mnt/storage/Projects/basalt).',
   'settings.basalt.config': 'Config file',
@@ -792,6 +812,8 @@ const STRINGS = {
   'error.custom': 'The service at this address is not answering.',
   'error.copilot.cli': 'GitHub Copilot CLI was not found. Install it (winget install GitHub.Copilot / brew install copilot-cli) and run copilot login.',
   'error.copilot.login': 'GitHub Copilot CLI is not signed in. Run copilot login in your terminal, or enter a GitHub token below.',
+  'error.antigravity.cli': 'Antigravity CLI (agy) was not found. Install it and sign in once with agy acp --login.',
+  'error.antigravity.login': 'Antigravity CLI is not signed in. Run agy in your terminal once to sign in (agy acp --login).',
   'error.window': 'This model works with a context of {window} tokens, and the agent needs at least {need}. Raise it in Settings → Providers, or where the model is loaded.',
   'error.key': '{provider} didn’t accept the API key',
   'error.signin': 'The ChatGPT sign-in has expired, sign in again in settings',
@@ -1717,10 +1739,8 @@ Object.assign(STRINGS, window.I18nMore);
 const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
 // The first of the computer's own languages the app knows, in the order the computer prefers them (desktop/main.js
 // passes them; a page outside the app asks the browser).
-const system = () => {
- const list = window.openghost ? window.openghost.languages || [] : navigator.languages || [];
- return list.map(code => String(code).toLowerCase().split(/[-_]/)[0]).find(code => Object.hasOwn(STRINGS, code));
-};
+const deviceList = () => window.openghost ? window.openghost.languages || [] : navigator.languages || [];
+const system = () => deviceList().map(code => String(code).toLowerCase().split(/[-_]/)[0]).find(code => Object.hasOwn(STRINGS, code));
 // The very first time the app opens on a computer (nothing kept yet), it speaks the computer's language and keeps it,
 // as if picked in the settings; English when it knows none of them. Someone who used the app before without picking
 // a language keeps English.
@@ -1763,5 +1783,5 @@ function apply(root = document) {
  document.documentElement.lang = lang;
 }
 
-window.I18n = { t, has, apply, set, lang, languages: Object.keys(NAMES).filter(code => Object.hasOwn(STRINGS, code)).map(code => ({ code, name: NAMES[code] })) };
+window.I18n = { t, has, apply, set, lang, device: deviceList().map(String), languages: Object.keys(NAMES).filter(code => Object.hasOwn(STRINGS, code)).map(code => ({ code, name: NAMES[code] })) };
 })();

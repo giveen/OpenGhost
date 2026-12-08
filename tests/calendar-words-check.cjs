@@ -1,5 +1,6 @@
 'use strict';
 // What typed words mean (calendar-words.js), on Tuesday 24 November 2026 at 15:40 in Paris.
+// The Russian phrases below stay Russian on purpose: understanding Russian words is exactly what is being tested.
 const path = require('node:path');
 const W = require(path.join(__dirname, '..', 'src/calendar/calendar-words.js'));
 const now = new Date(2026, 10, 24, 15, 40).getTime();

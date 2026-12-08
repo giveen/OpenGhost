@@ -15,19 +15,19 @@ vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks.js'), 'utf8')
 const B = window.Blocks;
 check('Blocks loads with its kinds', !!B && B.KINDS.length === 26, String(B?.KINDS.length));
 
-const message = 'Вот таймер:\n\n```widget\n{"kind":"timer","label":"Паста","seconds":600}\n```\n\nИ код:\n\n```widget\nnot json\n```\n\n```widget\n{"kind":"weather","place":"Бургас","days":[{"name":"Завтра","hours":[20,21]}],"now":{"day":0,"hour":1}}\n```';
+const message = 'Here is a timer:\n\n```widget\n{"kind":"timer","label":"Pasta","seconds":600}\n```\n\nAnd code:\n\n```widget\nnot json\n```\n\n```widget\n{"kind":"weather","place":"Burgas","days":[{"name":"Tomorrow","hours":[20,21]}],"now":{"day":0,"hour":1}}\n```';
 const found = B.scan(message);
 check('three fences are found, one of them not a widget', found.length === 3 && found[0].kind === 'timer' && found[1].data === null && found[2].kind === 'weather');
 check('the second widget drawn is the third fence', B.fenceOf(message, 1) === 2 && B.fenceOf(message, 0) === 0 && B.fenceOf(message, 2) === -1);
 const pinned = B.rewrite(message, 2, { ...found[2].data, pinned: true });
-check('a rewrite changes only its own fence', B.scan(pinned)[2].data.pinned === true && B.scan(pinned)[0].data.pinned === undefined && pinned.includes('not json') && pinned.startsWith('Вот таймер:'));
+check('a rewrite changes only its own fence', B.scan(pinned)[2].data.pinned === true && B.scan(pinned)[0].data.pinned === undefined && pinned.includes('not json') && pinned.startsWith('Here is a timer:'));
 
 // A reply still being written: the stream puts the message together again from its words, then the chat is saved.
 const entry = { role: 'assistant', content: message };
-B.keep(entry, 0, { kind: 'timer', label: 'Паста', seconds: 600, started: 1700000000000, id: 't1' });
-entry.content = message + '\n\nЕщё слова.';
+B.keep(entry, 0, { kind: 'timer', label: 'Pasta', seconds: 600, started: 1700000000000, id: 't1' });
+entry.content = message + '\n\nMore words.';
 B.settle([entry]);
-check('a widget change made while the reply was written survives the next save', B.scan(entry.content)[0].data.started === 1700000000000 && entry.content.endsWith('Ещё слова.'));
+check('a widget change made while the reply was written survives the next save', B.scan(entry.content)[0].data.started === 1700000000000 && entry.content.endsWith('More words.'));
 
 // The slips a model makes in a widget's JSON (seen on GPT Luna) are mended; what is no JSON stays unread.
 const slip = B.parse('{"kind":"currency","base":"USD","amount":250,"rates":{"EUR":0.912","RUB":81.929},}');
@@ -38,14 +38,15 @@ check('a string ending in a digit keeps its quote', B.parse('{"kind":"flight","n
 // A source written as Markdown links is shown as their names (seen on GPT Luna), opening in the built-in browser.
 const src = fs.readFileSync(path.join(root, 'src/blocks/blocks.js'), 'utf8');
 check('a widget source turns Markdown links into named links', /function source\(text\)/.test(src) && /bk-src-link[^\n]*data-link/.test(src) && !/<div class="bk-src">\$\{esc\(src\)\}/.test(src));
+// The Russian fuel label stays Russian: this pins the ru wording in blocks.js, not a fixture.
 check('a fuel price of nought shows the litres, not nought money', /Number\(fuel\.price\) > 0 \? say\('fuel'/.test(src) && /fuelL: 'бензин ≈ \{l\} л'/.test(src));
 
 // A widget written by mistake as a mermaid block (seen on GPT Luna) is read as the widget; a real drawing is not.
-const asFields = B.fromFields('route\n  from Москва\n  to Казань\n  depart "7:00"\n  minutes 420\n  km 810\n  roundTrip false\n  fuel\n    per100 8\n    currency RUB');
-check('a widget\'s fields in a mermaid block are read as the widget', asFields?.kind === 'route' && asFields.from === 'Москва' && asFields.minutes === 420 && asFields.depart === '7:00' && asFields.roundTrip === false && asFields.fuel?.per100 === 8 && asFields.fuel.currency === 'RUB', JSON.stringify(asFields));
-check('a route drawing stays a drawing', B.fromFields('route\n  Day 1\n  Москва | 9:00 | Кремль\n    поезд | 2 ч | 200 км\n  Тверь | 12:00 | набережная') === null);
-check('a recipe drawing stays a drawing', B.fromFields('recipe\n  30 min | 4\n  Ingredients\n    Творог | 500 г |') === null);
-check('a drawing kind that is no widget stays a drawing', B.fromFields('metrics\n  title Итог\n  total 5') === null);
+const asFields = B.fromFields('route\n  from Moscow\n  to Kazan\n  depart "7:00"\n  minutes 420\n  km 810\n  roundTrip false\n  fuel\n    per100 8\n    currency RUB');
+check('a widget\'s fields in a mermaid block are read as the widget', asFields?.kind === 'route' && asFields.from === 'Moscow' && asFields.minutes === 420 && asFields.depart === '7:00' && asFields.roundTrip === false && asFields.fuel?.per100 === 8 && asFields.fuel.currency === 'RUB', JSON.stringify(asFields));
+check('a route drawing stays a drawing', B.fromFields('route\n  Day 1\n  Moscow | 9:00 | Kremlin\n    train | 2 h | 200 km\n  Tver | 12:00 | embankment') === null);
+check('a recipe drawing stays a drawing', B.fromFields('recipe\n  30 min | 4\n  Ingredients\n    Cottage cheese | 500 g |') === null);
+check('a drawing kind that is no widget stays a drawing', B.fromFields('metrics\n  title Outcome\n  total 5') === null);
 
 // Pinning above the chat is gone: a widget has no pin of its own any more.
 check('no widget carries a pin', !/bk-pin|block-pin/.test(fs.readFileSync(path.join(root, 'src/blocks/blocks.js'), 'utf8')) && !fs.existsSync(path.join(root, 'pin-island.js')));
@@ -82,15 +83,15 @@ check('roles of other sports are read in Russian, by number and by their short n
 vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks-code.js'), 'utf8'), sandbox);
 check('the code widget joins the kinds', B.known('code') && B.KINDS.length === 29, String(B.KINDS.length));
 const CW = window.CodeWidget;
-const lesson = CW.normalize({ lang: 'python', idea: 'Повторить для каждого', code: 'total = 0\nfor x in [3, 5]:\n    total = total + x\nprint(total)\n\n', steps: [
+const lesson = CW.normalize({ lang: 'python', idea: 'Repeat for each one', code: 'total = 0\nfor x in [3, 5]:\n    total = total + x\nprint(total)\n\n', steps: [
  { line: 1, set: { total: 0 } }, { line: 2, set: { x: 3 }, at: { nums: 0 } }, { line: 3, calc: 'total + x → 0 + 3 → 3', set: { total: 3 } },
- { line: 2, set: { x: 5 } }, { line: 3, calc: ['total + x', '3 + 5', '8'], set: { total: 8 }, ask: { q: 'Что в total?', options: ['8', '3 и 5'], answer: 0 } },
- { line: 4, out: '8' }, { line: 99, error: 'нет такой строки' }] });
+ { line: 2, set: { x: 5 } }, { line: 3, calc: ['total + x', '3 + 5', '8'], set: { total: 8 }, ask: { q: 'What is in total?', options: ['8', '3 and 5'], answer: 0 } },
+ { line: 4, out: '8' }, { line: 99, error: 'no such line' }] });
 check('a lesson\'s idea comes first, lines are counted from one, the code loses its empty tail', lesson.steps[0].idea && lesson.steps.length === 8 && lesson.steps[1].line === 0 && lesson.steps[7].line === -1 && lesson.code.length === 4);
 check('a calculation written as one line with arrows is read as its stages', lesson.steps[3].calc.join('|') === 'total + x|0 + 3|3');
 check('a question with its answer given by number knows which option is right', lesson.steps[5].ask.options[0].ok === true && lesson.steps[5].ask.options[1].ok === false);
-const closing = CW.normalize({ code: ['int x = 1;', 'int *p = &x;'], steps: [{ line: 1, set: { x: 1 } }, { line: 2, set: { p: '&x' }, out: '1' }], ask: { q: 'Что в p?', options: [{ t: 'адрес', ok: true, why: 'Да: адрес x.' }, { t: '1', why: 'Это x.' }] } });
-check('a question written beside the steps closes the lesson on its last line', closing.steps.length === 3 && closing.steps[2].ask?.q === 'Что в p?' && closing.steps[2].line === 1 && closing.steps[2].say === 'Да: адрес x.' && closing.steps[2].out === null && CW.states(closing)[2].out.join() === '1');
+const closing = CW.normalize({ code: ['int x = 1;', 'int *p = &x;'], steps: [{ line: 1, set: { x: 1 } }, { line: 2, set: { p: '&x' }, out: '1' }], ask: { q: 'What is in p?', options: [{ t: 'address', ok: true, why: 'Yes: the address of x.' }, { t: '1', why: 'This is x.' }] } });
+check('a question written beside the steps closes the lesson on its last line', closing.steps.length === 3 && closing.steps[2].ask?.q === 'What is in p?' && closing.steps[2].line === 1 && closing.steps[2].say === 'Yes: the address of x.' && closing.steps[2].out === null && CW.states(closing)[2].out.join() === '1');
 check('a question with one option, or none right, is left out', CW.normalize({ code: ['a = 1'], steps: [{ line: 1, ask: { q: '?', options: ['1'] } }, { line: 1, ask: { q: '?', options: [{ t: '1' }, { t: '2' }] } }] }).steps.every(s => s.ask === null));
 const after = CW.states(lesson);
 check('a name holds one value at a time: the new one replaces the old', after[3].frames[0].vars.total === 3 && after[5].frames[0].vars.total === 8 && after[5].frames[0].order.join() === 'total,x');
@@ -107,12 +108,12 @@ const js = CW.states(CW.normalize({ code: ['const a = [1, 2];', 'for (const x of
 const given = CW.states(CW.normalize({ code: ['nums = [3, 7]', 'for n in nums:'], steps: [{ line: 1, set: { nums: [3, 7] } }, { line: 2, set: { n: 3 }, at: { nums: 1 } }] }));
 check('...in other languages too, and never over what the agent wrote', js[1].at.a === 0 && js[2].at.a === 1 && given[1].at.nums === 1);
 // The user's calculator (DeepSeek, 2026-11-27): the blank line not counted, so "return 0" lit the printf above it.
-const calc = ['#include <stdio.h>', '', 'int main(void)', '{', '    double a, b;', '    printf("Первое число: ");', '    scanf("%lf", &a);', '    printf("Второе число: ");', '    scanf("%lf", &b);', '    printf("%.2f + %.2f = %.2f\\n", a, b, a + b);', '    printf("%.2f / %.2f = %.2f\\n", a, b, a / b);', '    return 0;'];
-const skipped = CW.normalize({ code: calc, steps: [{ line: 1, read: 'препроцессор подставляет описания printf и scanf' }, { line: 4, read: 'объявлены две переменные a и b', set: { a: 0, b: 0 } }, { line: 5, read: 'printf выводит приглашение' }, { line: 6, read: 'scanf читает 7 и кладёт по адресу &a', set: { a: 7 } }, { line: 7, read: 'printf выводит второе приглашение' }, { line: 8, read: 'scanf читает 3', set: { b: 3 } }, { line: 9, read: 'printf подставляет a, b и a + b' }, { line: 10, read: 'то же самое, но с делением' }, { line: 11, read: 'return 0 завершает программу' }] });
+const calc = ['#include <stdio.h>', '', 'int main(void)', '{', '    double a, b;', '    printf("First number: ");', '    scanf("%lf", &a);', '    printf("Second number: ");', '    scanf("%lf", &b);', '    printf("%.2f + %.2f = %.2f\\n", a, b, a + b);', '    printf("%.2f / %.2f = %.2f\\n", a, b, a / b);', '    return 0;'];
+const skipped = CW.normalize({ code: calc, steps: [{ line: 1, read: 'the preprocessor substitutes the printf and scanf declarations' }, { line: 4, read: 'two variables a and b are declared', set: { a: 0, b: 0 } }, { line: 5, read: 'printf prints the prompt' }, { line: 6, read: 'scanf reads 7 and stores it at &a', set: { a: 7 } }, { line: 7, read: 'printf prints the second prompt' }, { line: 8, read: 'scanf reads 3', set: { b: 3 } }, { line: 9, read: 'printf substitutes a, b and a + b' }, { line: 10, read: 'the same thing, but with division' }, { line: 11, read: 'return 0 ends the program' }] });
 check('steps counted without the blank line are put on their own lines', skipped.steps.map(s => s.line).join() === '0,4,5,6,7,8,9,10,11', skipped.steps.map(s => s.line).join());
-const fromZero = CW.normalize({ code: ['int x = 1;', 'x = x + 1;', 'printf("%d", x);'], steps: [{ line: 0, read: 'x получает 1', set: { x: 1 } }, { line: 1, read: 'x получает x + 1', set: { x: 2 } }, { line: 2, read: 'printf выводит x', out: '2' }] });
+const fromZero = CW.normalize({ code: ['int x = 1;', 'x = x + 1;', 'printf("%d", x);'], steps: [{ line: 0, read: 'x gets 1', set: { x: 1 } }, { line: 1, read: 'x gets x + 1', set: { x: 2 } }, { line: 2, read: 'printf prints x', out: '2' }] });
 check('...and steps counted from 0 too', fromZero.steps.map(s => s.line).join() === '0,1,2', fromZero.steps.map(s => s.line).join());
-const right = CW.normalize({ code: ['a = 1', '', 'b = a', 'print(b)'], steps: [{ line: 1, set: { a: 1 } }, { line: 3, set: { b: 1 } }, { line: 4, read: 'print выводит b', out: '1' }] });
+const right = CW.normalize({ code: ['a = 1', '', 'b = a', 'print(b)'], steps: [{ line: 1, set: { a: 1 } }, { line: 3, set: { b: 1 } }, { line: 4, read: 'print prints b', out: '1' }] });
 check('...while steps counted right stay where they are', right.steps.map(s => s.line).join() === '0,2,3', right.steps.map(s => s.line).join());
 check('a value is read as what it is', CW.kindOf('&a') === 'ptr' && CW.kindOf('@L1') === 'ref' && CW.kindOf(null) === 'empty' && CW.kindOf([1]) === 'list' && CW.kindOf({ x: 1 }) === 'fields' && CW.kindOf('&') === 'plain' && CW.kindOf('a & b') === 'plain' && CW.kindOf(0) === 'plain');
 check('the code widget is for learning, never when code is only to be written, fixed or run', /code \(a short program played step by step, for someone learning; never when the user only wants code written, fixed, run or reviewed/.test(fs.readFileSync(path.join(root, 'src/chat/chat-helpers.js'), 'utf8')));
@@ -121,8 +122,8 @@ check('the code widget is for learning, never when code is only to be written, f
 vm.runInContext(fs.readFileSync(path.join(root, 'src/blocks/blocks-text.js'), 'utf8'), sandbox);
 check('the text widget joins the kinds', B.known('text') && B.KINDS.length === 30, String(B.KINDS.length));
 const TW = window.TextWidget;
-const tx = TW.normalize({ title: 'Письмо', text: 'Bonjour,\r\n\r\nMerci', variants: [{ label: 'Естественнее', text: 'Salut' }, { label: 'Копия', text: 'Bonjour,\n\nMerci' }, { label: '', text: 'x' }, { label: 'Короче', text: 'Merci' }, { label: 'Теплее', text: 'Coucou' }, { label: 'Лишний', text: 'Trop' }], on: 7 });
-check('variants: whole, unlike the text, at most three; a variant shown only when there is one', tx.text === 'Bonjour,\n\nMerci' && tx.variants.map(v => v.label).join('|') === 'Естественнее|Короче|Теплее' && tx.on === -1, JSON.stringify(tx));
+const tx = TW.normalize({ title: 'Letter', text: 'Bonjour,\r\n\r\nMerci', variants: [{ label: 'More natural', text: 'Salut' }, { label: 'Copy', text: 'Bonjour,\n\nMerci' }, { label: '', text: 'x' }, { label: 'Shorter', text: 'Merci' }, { label: 'Warmer', text: 'Coucou' }, { label: 'Extra', text: 'Trop' }], on: 7 });
+check('variants: whole, unlike the text, at most three; a variant shown only when there is one', tx.text === 'Bonjour,\n\nMerci' && tx.variants.map(v => v.label).join('|') === 'More natural|Shorter|Warmer' && tx.on === -1, JSON.stringify(tx));
 check('the variant shown is kept', TW.normalize({ text: 'a', variants: [{ label: 'b', text: 'b' }], on: 0 }).on === 0);
 const strip = html => html.replace(/<br>/g, '\n').replace(/<\/p><p>/g, '\n\n').replace(/<[^>]+>/g, '');
 const sample = 'Je me permets  de vous\nsignaler & <merci>\n\nCordialement';

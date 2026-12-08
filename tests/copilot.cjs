@@ -201,9 +201,9 @@ async function main() {
     sendParams = msg.params;
     const sid = msg.params.sessionId;
     setImmediate(() => {
-     proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'assistant.reasoning_delta', data: { deltaContent: 'Думаю… 思考' } } } });
-     proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'assistant.message_delta', data: { deltaContent: 'Привет! ' } } } });
-     proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'assistant.message_delta', data: { deltaContent: 'Проверяю файл.' } } } });
+     proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'assistant.reasoning_delta', data: { deltaContent: 'Thinking… 思考' } } } });
+     proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'assistant.message_delta', data: { deltaContent: 'Hi! ' } } } });
+     proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'assistant.message_delta', data: { deltaContent: 'Checking the file.' } } } });
      // Defense-in-depth: permission for unknown built-in shell must be denied, OpenGhost tool approved
      proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'permission.requested', data: { requestId: 'p1', permissionRequest: { toolName: 'bash' } } } } });
      proc.send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId: sid, event: { type: 'permission.requested', data: { requestId: 'p2', permissionRequest: { toolName: 'read_file' } } } } });
@@ -242,8 +242,8 @@ async function main() {
   assert.equal(sendParams.attachments[0].mimeType, 'image/png');
   assert.equal(sendParams.attachments[0].data, 'iVBORw0KGgo=');
 
-  assert.equal(res.reasoning, 'Думаю… 思考');
-  assert.equal(res.content, 'Привет! Проверяю файл.');
+  assert.equal(res.reasoning, 'Thinking… 思考');
+  assert.equal(res.content, 'Hi! Checking the file.');
   assert.equal(res.finishReason, 'tool_calls');
   assert.equal(res.toolCalls.length, 1);
   assert.equal(res.toolCalls[0].id, 'tc_1');
@@ -322,13 +322,13 @@ async function main() {
     const prompt = msg.params.prompt;
     setImmediate(() => {
      if (prompt.includes('two files')) {
-      ev(proc, sid, 'assistant.message', { content: 'Обе.', toolRequests: [{ toolCallId: 'p1', name: 'read_file' }, { toolCallId: 'p2', name: 'screenshot' }] });
+      ev(proc, sid, 'assistant.message', { content: 'Both.', toolRequests: [{ toolCallId: 'p1', name: 'read_file' }, { toolCallId: 'p2', name: 'screenshot' }] });
       ev(proc, sid, 'external_tool.requested', { requestId: 'rp1', toolCallId: 'p1', toolName: 'read_file', arguments: { path: 'a' } });
       ev(proc, sid, 'external_tool.requested', { requestId: 'rp2', toolCallId: 'p2', toolName: 'screenshot', arguments: {} });
       return;
      }
-     ev(proc, sid, 'assistant.message_delta', { deltaContent: 'Читаю.' });
-     ev(proc, sid, 'assistant.message', { content: 'Читаю.', toolRequests: [{ toolCallId: 'tc_a', name: 'read_file' }] });
+     ev(proc, sid, 'assistant.message_delta', { deltaContent: 'Reading.' });
+     ev(proc, sid, 'assistant.message', { content: 'Reading.', toolRequests: [{ toolCallId: 'tc_a', name: 'read_file' }] });
      ev(proc, sid, 'external_tool.requested', { requestId: 'r_a', toolCallId: 'tc_a', toolName: 'read_file', arguments: { path: 'notes.md' } });
      ev(proc, sid, 'assistant.usage', { inputTokens: 100, outputTokens: 10 });
      if (prompt.includes('give up')) setTimeout(() => ev(proc, sid, 'external_tool.completed', { requestId: 'r_a' }), 300);
@@ -339,7 +339,7 @@ async function main() {
     answered.push(msg.params);
     if (msg.params.requestId === 'r_a' || msg.params.requestId === 'rp2') {
      setImmediate(() => {
-      ev(proc, sid, 'assistant.message_delta', { deltaContent: 'Готово.' });
+      ev(proc, sid, 'assistant.message_delta', { deltaContent: 'Done.' });
       ev(proc, sid, 'assistant.usage', { inputTokens: 150, outputTokens: 5, finishReason: 'stop' });
       ev(proc, sid, 'session.idle', {});
      });
@@ -353,23 +353,23 @@ async function main() {
    { type: 'function', function: { name: 'read_file', description: 'Read a file', parameters: { type: 'object', properties: { path: { type: 'string' } } } } },
    { type: 'function', function: { name: 'screenshot', description: 'Look', parameters: { type: 'object', properties: {} } } },
   ];
-  const first = [{ role: 'system', content: 'You are OpenGhost.' }, { role: 'user', content: 'Прочитай notes.md' }, { role: 'user', content: '[State] mode: auto' }];
+  const first = [{ role: 'system', content: 'You are OpenGhost.' }, { role: 'user', content: 'Read notes.md' }, { role: 'user', content: '[State] mode: auto' }];
   const step1 = await Copilot.stream({ provider: 'copilot', model: 'gpt-5', session: 'chat-1', messages: first, tools }, ctx);
   assert.equal(step1.finishReason, 'tool_calls');
   assert.deepEqual(step1.toolCalls.map(c => c.id), ['tc_a']);
-  assert.equal(step1.content, 'Читаю.');
+  assert.equal(step1.content, 'Reading.');
   assert.equal(step1.usage.prompt_tokens, 100);
   assert.equal(created.length, 1);
   assert.equal(created[0].tools[0].isTerminal, undefined, 'a reply keeps its session while the app runs the tools');
   assert.equal(answered.length, 0, 'no stand-in result is given');
 
   const second = [...first,
-   { role: 'assistant', content: 'Читаю.', tool_calls: step1.toolCalls },
-   { role: 'tool', tool_call_id: 'tc_a', content: '# Заметки\nкупить хлеб' },
+   { role: 'assistant', content: 'Reading.', tool_calls: step1.toolCalls },
+   { role: 'tool', tool_call_id: 'tc_a', content: '# Notes\nbuy bread' },
    { role: 'user', content: '[Browser] nothing open' },
   ];
   const step2 = await Copilot.stream({ provider: 'copilot', model: 'gpt-5', session: 'chat-1', messages: second, tools }, ctx);
-  assert.equal(step2.content, 'Готово.');
+  assert.equal(step2.content, 'Done.');
   assert.equal(step2.finishReason, 'stop');
   assert.equal(step2.usage.prompt_tokens, 150);
   assert.equal(sent.length, 1, 'the whole reply is one prompt');
@@ -377,7 +377,7 @@ async function main() {
   assert.equal(answered.length, 1);
   assert.equal(answered[0].requestId, 'r_a');
   assert.equal(answered[0].result.resultType, 'success');
-  assert.ok(answered[0].result.textResultForLlm.includes('купить хлеб'));
+  assert.ok(answered[0].result.textResultForLlm.includes('buy bread'));
   assert.ok(answered[0].result.textResultForLlm.includes('[Browser] nothing open'), 'the notes of the app after the results go along');
   await until(() => spawner.launched[0].requests.some(r => r.method === 'session.delete'));
 
@@ -387,7 +387,7 @@ async function main() {
   const s1 = await Copilot.stream({ provider: 'copilot', model: 'gpt-5', session: 'chat-2', messages: two, tools, vision: true }, ctx);
   assert.deepEqual(s1.toolCalls.map(c => c.id), ['p1', 'p2']);
   await Copilot.stream({ provider: 'copilot', model: 'gpt-5', session: 'chat-2', vision: true, tools, messages: [...two,
-   { role: 'assistant', content: 'Обе.', tool_calls: s1.toolCalls },
+   { role: 'assistant', content: 'Both.', tool_calls: s1.toolCalls },
    { role: 'tool', tool_call_id: 'p1', content: 'aaa' },
    { role: 'tool', tool_call_id: 'p2', content: [{ type: 'text', text: 'Screen:' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBOR' } }] },
   ] }, ctx);
@@ -481,12 +481,12 @@ async function main() {
    { role: 'system', content: 'Sys' },
    { role: 'user', content: 'Earlier question' },
    { role: 'assistant', content: 'Earlier answer' },
-   { role: 'user', content: 'Создай файл' },
+   { role: 'user', content: 'Create a file' },
    { role: 'user', content: 'This note comes from the app: the day.' },
   ], false);
-  assert.ok(formatted.prompt.includes('Создай файл'));
+  assert.ok(formatted.prompt.includes('Create a file'));
   assert.ok(formatted.prompt.includes('the day'));
-  assert.ok(!formatted.systemPrompt.includes('Создай файл'));
+  assert.ok(!formatted.systemPrompt.includes('Create a file'));
   assert.ok(formatted.systemPrompt.includes('Earlier answer'));
  }
 

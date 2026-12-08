@@ -136,7 +136,7 @@ function startHelper() {
  } else if (process.platform === 'linux') {
   const watch = `while kill -0 ${process.pid} 2>/dev/null && [ -e ${sh(flag)} ]; do sleep 5; done`;
   const what = config.lid ? 'sleep:idle:handle-lid-switch' : 'sleep:idle';
-  own.proc = spawn('systemd-inhibit', [`--what=${what}`, '--who=OpenGhost', '--why=Routines are on', '--mode=block', 'sh', '-c', watch], { cwd: app.getPath('userData'), detached: true, stdio: 'ignore' });
+  own.proc = spawn('systemd-inhibit', [`--what=${what}`, '--who=Scoria', '--why=Routines are on', '--mode=block', 'sh', '-c', watch], { cwd: app.getPath('userData'), detached: true, stdio: 'ignore' });
  } else if (process.platform === 'darwin' && config.lid) {
   // Started by the administrator, the watcher goes on by itself once the password is given; macOS is the one asking.
   hasLid().then(lid => {

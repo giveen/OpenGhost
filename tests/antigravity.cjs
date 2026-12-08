@@ -1,0 +1,148 @@
+'use strict';
+// Antigravity through the official CLI's ACP server (desktop/antigravity.js): Scoria talks Agent Client
+// Protocol to `agy acp` over stdio, models come from the session the server offers, thinking and message
+// chunks stream back, and a permission request is answered with its allow option. A fake `agy` speaks the
+// protocol here; no network, no Google account, no real binary touched.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const root = path.join(__dirname, '..');
+const Ag = require(path.join(root, 'desktop/antigravity.js'));
+const results = [];
+const check = (name, ok, detail = '') => { assert.ok(ok, `${name}${detail ? ` — ${detail}` : ''}`); results.push(name); console.log(`ok  ${name}`); };
+
+// A fake `agy`: NDJSON JSON-RPC on stdio. FAKE_AGY_NOAUTH=1 makes session/new fail as a signed-out CLI does.
+const FAKE = `'use strict';
+const fs = require('node:fs');
+let buffer = '', pendingPrompt = null;
+const send = msg => process.stdout.write(JSON.stringify(msg) + '\\n');
+const notify = (method, params) => send({ jsonrpc: '2.0', method, params });
+const update = (sessionId, upd) => notify('session/update', { sessionId, update: upd });
+process.stdin.on('data', chunk => {
+ buffer += chunk.toString('utf8');
+ for (;;) {
+  const at = buffer.indexOf('\\n');
+  if (at < 0) return;
+  const line = buffer.slice(0, at).trim(); buffer = buffer.slice(at + 1);
+  if (!line) continue;
+  let msg; try { msg = JSON.parse(line); } catch { continue; }
+  handle(msg);
+ }
+});
+function handle(msg) {
+ const reply = result => send({ jsonrpc: '2.0', id: msg.id, result });
+ const fail = (code, message) => send({ jsonrpc: '2.0', id: msg.id, error: { code, message } });
+ if (!msg.method && msg.id !== undefined && (msg.result !== undefined || msg.error)) {
+  // The client's answer to our permission request.
+  if (process.env.FAKE_AGY_LOG) fs.appendFileSync(process.env.FAKE_AGY_LOG, JSON.stringify(msg.result) + '\\n');
+  if (pendingPrompt) {
+   const done = pendingPrompt; pendingPrompt = null;
+   update(done.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'lo' } });
+   send({ jsonrpc: '2.0', id: done.id, result: { stopReason: 'end_turn' } });
+  }
+  return;
+ }
+ switch (msg.method) {
+  case 'initialize':
+   reply({ protocolVersion: 1, agentCapabilities: {}, authMethods: [{ id: 'oauth-personal', name: 'Log in with Google' }] });
+   break;
+  case 'session/new':
+   if (process.env.FAKE_AGY_NOAUTH) { fail(-32000, 'Authentication required'); break; }
+   reply({ sessionId: 'fake-session', models: { currentModelId: 'gemini-fake', availableModels: [{ modelId: 'gemini-fake', name: 'Gemini Fake' }] }, configOptions: [{ id: 'thinking-level', name: 'Thinking level', options: [{ value: 'Low', name: 'Low' }, { value: 'High', name: 'High' }] }] });
+   break;
+  case 'session/set_model': case 'session/set_config_option': case 'session/close':
+   reply({});
+   break;
+  case 'session/cancel':
+   break;
+  case 'session/prompt': {
+   const sessionId = msg.params.sessionId;
+   update(sessionId, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Planning the listing…' } });
+   update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hel' } });
+   update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'List files', kind: 'execute', status: 'pending' });
+   pendingPrompt = { sessionId, id: msg.id };
+   send({ jsonrpc: '2.0', id: 9001, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 't1', title: 'List files' }, options: [{ optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' }, { optionId: 'deny', name: 'Deny', kind: 'reject_once' }] } });
+   break;
+  }
+  default:
+   if (msg.id !== undefined) fail(-32601, 'Method not found: ' + msg.method);
+ }
+}
+`;
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scoria-fake-agy-'));
+const fake = path.join(dir, 'agy-fake.cjs');
+const log = path.join(dir, 'permissions.log');
+fs.writeFileSync(fake, FAKE);
+process.env.FAKE_AGY_LOG = log;
+
+const context = {
+ findCli: () => 'agy',
+ spawn: (cmd, args, opts) => spawn(process.execPath, [fake, ...args], opts),
+ version: 'test',
+};
+
+(async () => {
+ // Missing CLI.
+ const missing = await Ag.status({}, { findCli: () => '' });
+ check('No agy anywhere says so by code', missing.connected === false && missing.code === 'antigravity_cli_missing');
+
+ // Signed in: status, models from the session, then a streamed prompt with a permission round-trip.
+ const status = await Ag.status({}, context);
+ check('Signed-in agy reports connected', status.connected === true && status.installed === true, JSON.stringify(status));
+
+ const models = await Ag.models({}, context);
+ check('Models come from the session the server offers', models.length === 1 && models[0].id === 'antigravity:gemini-fake' && models[0].api === 'gemini-fake' && models[0].provider === 'antigravity' && models[0].thinking === 'levels', JSON.stringify(models));
+
+ const events = [];
+ const result = await Ag.stream({
+  provider: 'antigravity',
+  model: 'antigravity:gemini-fake',
+  effort: 'high',
+  messages: [
+   { role: 'system', content: 'Be brief.' },
+   { role: 'user', content: 'List the folder and say hello.' },
+  ],
+ }, { ...context, onEvent: event => events.push(event) });
+ check('The reply streams back as content and thinking', result.content === 'Hello' && result.reasoning.includes('Planning') && result.finishReason === 'stop' && result.toolCalls.length === 0, JSON.stringify(result));
+ check('Tool calls inside agy surface as activity, not as Scoria tool calls', events.some(e => e.type === 'activity' && e.calling === true) && events.some(e => e.type === 'content' && e.delta === 'Hel'));
+ const answers = fs.readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+ check('The permission request is answered with its allow option', answers.some(a => a?.outcome?.outcome === 'selected' && a?.outcome?.optionId === 'allow-once'), JSON.stringify(answers));
+
+ // A side job answers nothing and starts no session: Antigravity quota is not spent on predictions.
+ const aside = await Ag.stream({ provider: 'antigravity', aside: true, messages: [{ role: 'user', content: 'Name this chat' }] }, { ...context, onEvent: () => {} });
+ check('A side job stays empty', aside.content === '' && aside.finishReason === 'stop');
+
+ await Ag.stop();
+
+ // Signed out: status and stream both say so by code, the way the settings read them.
+ process.env.FAKE_AGY_NOAUTH = '1';
+ const signedOut = await Ag.status({}, context);
+ check('Signed-out agy reports not signed in', signedOut.connected === false && signedOut.code === 'antigravity_not_logged_in', JSON.stringify(signedOut));
+ let refused = '';
+ try {
+  await Ag.stream({ provider: 'antigravity', messages: [{ role: 'user', content: 'Hello' }] }, { ...context, onEvent: () => {} });
+ } catch (err) { refused = err.code || err.message; }
+ check('A prompt while signed out is refused by code', refused === 'antigravity_not_logged_in', refused);
+ delete process.env.FAKE_AGY_NOAUTH;
+ await Ag.stop();
+
+ // Prompt shaping and model description, without a process.
+ const blocks = Ag.formatPrompt([
+  { role: 'system', content: 'SYS' },
+  { role: 'user', content: 'first question' },
+  { role: 'assistant', content: 'first answer', tool_calls: [{ id: 'c1', function: { name: 'read_file', arguments: '{"path":"a.txt"}' } }] },
+  { role: 'tool', tool_call_id: 'c1', content: 'file text' },
+  { role: 'user', content: 'second question' },
+ ]);
+ const joined = blocks.map(b => b.text || '').join('');
+ check('History rides in the prompt and the last ask is the prompt', joined.includes('SYS') && joined.includes('first question') && joined.includes('[Tool Call id=c1') && joined.includes('Tool Result (read_file') && joined.endsWith('second question'), joined.slice(0, 200));
+ check('A described model carries the harness levels', Ag.describe('m1', 'M One').efforts.join(',') === 'none,low,medium,high,xhigh,max' && Ag.describe('m1').id === 'antigravity:m1');
+
+ console.log(`\n${results.length} checks passed`);
+})().catch(error => { console.error(error); process.exit(1); }).finally(() => {
+ delete process.env.FAKE_AGY_LOG;
+ fs.rmSync(dir, { recursive: true, force: true });
+});

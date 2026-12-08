@@ -39,7 +39,7 @@ const CONTEXT = { reserve: 0.1, chars: 3.2, image: 1200 };
 // How many pages of PDFs go along with one message as pictures, at most.
 const PDF_PICTURES = 16;
 const COMPACT = {
- prompt: 'You compress a long conversation between a user and OpenGhost, an AI agent working on the user\'s computer, so the work can go on without the original messages. Write a dense summary in the language of the user\'s own messages in it (English when they write in English, never a language they did not use), with these parts: the user\'s goals and preferences; key facts, decisions and constraints; what has been done, with file paths, commands and their results, commits; the current state and open problems; the exact next steps. Keep names, paths, numbers, versions and code identifiers exact. While a task is still under way, carry over in full every piece of data from the tool results and messages that it still needs (every name, number, code, path and list item), written out item by item exactly as given: after this summary it is the only place the agent will find them without doing that work again. How many there are is no reason to shorten them. Leave out small talk and whatever no longer matters. When the transcript opens with a summary of what came before, that summary is the earlier conversation already compressed: fold it in with the messages after it, and do not expect those older messages. A long transcript may come in parts: then it opens with the summary of the parts before it, to fold in the same way.',
+ prompt: 'You compress a long conversation between a user and Scoria, an AI agent working on the user\'s computer, so the work can go on without the original messages. Write a dense summary in the language of the user\'s own messages in it (English when they write in English, never a language they did not use), with these parts: the user\'s goals and preferences; key facts, decisions and constraints; what has been done, with file paths, commands and their results, commits; the current state and open problems; the exact next steps. Keep names, paths, numbers, versions and code identifiers exact. While a task is still under way, carry over in full every piece of data from the tool results and messages that it still needs (every name, number, code, path and list item), written out item by item exactly as given: after this summary it is the only place the agent will find them without doing that work again. How many there are is no reason to shorten them. Leave out small talk and whatever no longer matters. When the transcript opens with a summary of what came before, that summary is the earlier conversation already compressed: fold it in with the messages after it, and do not expect those older messages. A long transcript may come in parts: then it opens with the summary of the parts before it, to fold in the same way.',
  head: 'The earlier part of this conversation was compacted to save context. Your tools, formatting rules and browser instructions still apply; this summary does not replace them. Summary of it:',
  resume: 'Go on with the task from where you stopped, using the summary above.',
  skills: 'This message comes from the app, not from the user. These skills were in use before the summary; their instructions still hold, word for word:',
@@ -541,7 +541,7 @@ const FORMAT_GUIDE = [
 // answering asks it to look for the widget or the drawing the answer wants.
 const VISUAL_CHECK = [
  '# Before you answer',
- 'Check every visible reply, including intermediate messages before tools, against the formatting rules: OpenGhost is a visual app, and a text-only answer where a chart, a diagram, a wireframe or a files block fits is a worse answer.',
+ 'Check every visible reply, including intermediate messages before tools, against the formatting rules: Scoria is a visual app, and a text-only answer where a chart, a diagram, a wireframe or a files block fits is a worse answer.',
  '- A direct request for a chart or diagram means a native fenced mermaid figure in this chat, not HTML or a preview server, unless the user explicitly requested a file, website, export or code. Useful progress findings can have the same colored ##/### headings and rich Markdown as the final answer; close each figure\'s fence before a tool call.',
  '- Files or folders in it: a files block. A document the user sent: facts, outline, checklist.',
  '- Numbers to compare, a trend or shares: a chart. A process, a plan, a structure or a history: a diagram. An interface or a page: a wireframe.',
@@ -753,7 +753,7 @@ function blocks(entries) {
    const chosen = window.MultiChat?.pickedResponse?.(entry) || (entry.responses || []).find(r => r.content?.trim() || r.steps?.length);
    if (chosen) out.push(...blocks([{ role: 'assistant', content: chosen.content || '', steps: chosen.steps }]));
   }
-  else if (entry.role === 'assistant' && !entry.steps) out.push(`OpenGhost: ${entry.content || ''}`);
+  else if (entry.role === 'assistant' && !entry.steps) out.push(`Scoria: ${entry.content || ''}`);
   else if (entry.role === 'assistant') {
    const recordCalls = new Set(entry.steps.flatMap(step => (step.tool_calls || []).filter(call => call.function.name === 'record').map(call => call.id)));
    for (const step of entry.steps) {
@@ -764,7 +764,7 @@ function blocks(entries) {
     // A note from the app says how things stood then; the chat gets fresh ones after the summary.
     if (step.role === 'user' && typeof step.content === 'string') continue;
     if (step.role === 'user') { out.push(`[${step.content.filter(part => part.type === 'image_url').length} pictures from the tools were shown]`); continue; }
-    if (step.content) out.push(`OpenGhost: ${textOf(step.content)}`);
+    if (step.content) out.push(`Scoria: ${textOf(step.content)}`);
     for (const call of step.tool_calls || []) {
      if (call.function.name !== 'record') out.push(`[Tool ${call.function.name}] ${call.function.arguments || ''}`);
     }
