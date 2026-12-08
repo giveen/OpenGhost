@@ -71,6 +71,9 @@ window.Glyphs = {
  photo: thin('<path class="photo-back" d="M7.2 4.2h10.6a3 3 0 0 1 3 3v8.4"/><rect x="3.2" y="7.4" width="14.6" height="12.4" rx="2.8"/><circle class="photo-sun" cx="8" cy="11.8" r="1.4"/><path d="M3.5 18.4l4.3-4.3a1.4 1.4 0 0 1 2 0l5.6 5.6"/>', 'glyph-photo'),
  // A paper clip, one wire bent round twice. Reached for, it tips over.
  clip: thin('<g class="clip-wire"><path d="M10 8v8a2 2 0 0 0 4 0V5a3 3 0 0 0-6 0v13a4 4 0 0 0 8 0V8" transform="rotate(45 12 12)"/></g>', 'glyph-clip'),
+ archive: thin('<path d="M4 4h16v4H4z"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>'),
+ download: thin('<path d="M12 4v10"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/>'),
+ refresh: thin('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.6v4.4h-4.4"/>'),
  // A line pressed from above and below: a chat pressed into its summary. Reached for, the chevrons press closer.
  compact: thin('<path d="M5.5 12h13"/><path class="compact-a" d="M9 4.2l3 3 3-3"/><path class="compact-b" d="M9 19.8l3-3 3 3"/>', 'glyph-compact'),
  // Three bars like the stats card's own, rounded at both ends. Reached for, they trade heights.

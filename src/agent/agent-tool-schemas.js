@@ -131,6 +131,11 @@ const SCHEMAS = [
   amount: { type: 'number', description: 'How many screens, 0.8 by default' },
   ref: { type: 'integer', description: 'Scroll this element into view instead' },
  }),
+ fn('generate_image', 'Generate a picture with the user\'s OpenAI key (gpt-image-1), or edit a reference picture in the project folder; it comes back in the reply. Without an OpenAI key in Settings, say so and stop.', {
+  prompt: { type: 'string', description: 'What the picture should show' },
+  size: { type: 'string', description: '1024x1024, 1024x1792 or 1792x1024' },
+  ref: { type: 'string', description: 'Optional reference picture path in the folder to edit' },
+ }),
  fn('browser_screenshot', 'Capture the page in the built-in browser, not the desktop or app frame. Returns an inline preview. To attach the screenshot on a website, pass save_to: it creates a new normal unencrypted PNG file at original resolution and reports its path. Does not change app/page zoom or window size. Choose the viewport, full_page, a visible element ref, or a rectangle.', {
   full_page: { type: 'boolean', description: 'The page from the top, up to four viewport heights; truncated: true when taller. Not with a ref or rectangle' },
   save_to: { type: 'string', minLength: 1, description: 'New .png file path, relative to the project folder or absolute. Existing files are never overwritten' },

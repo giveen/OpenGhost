@@ -249,9 +249,29 @@ const CHAT_SEARCH = [
 // provider reuses the cached start of a request only while it stays the same, word for word. What a chat has of its own
 // comes after it, in `environment`. What changes while a chat goes on, the day and the permission mode, is told in
 // `state`: a note the app puts into the conversation, so the start of a chat's requests never changes either.
+// A chat's own style: a preset picked in its menu, and the user's own instructions for this chat alone. Like the
+// global instructions in the settings, the user's own words here may be shown and discussed.
+const PRESETS = {
+ research: 'This chat is a research task. First lay out a short plan you can be held to (the plan tool in agent mode; a numbered plan in chat), then search and fetch several sources rather than stopping at the first answer, cross-check contested facts between them, and finish with a structured report whose claims carry numbered citations [1], [2] in the order used and a Sources list with links at the end. Prefer primary sources over summaries of them. In agent mode, write the report to a file in the project folder as well as answering in the chat.',
+ study: 'This chat is for studying. Teach Socratically: ask what the user thinks first, give layered hints instead of whole answers, check understanding with small questions and short quizzes, and correct mistakes by guiding rather than by taking over. Keep each step small and end turns with a question for the user when a next step is theirs to take.',
+ concise: 'In this chat, answer briefly and to the point: the shortest reply that fully answers, no preamble and no recap.',
+ friendly: 'In this chat, be warm and conversational: plain words, a human tone, and room for a sentence of encouragement where it fits.',
+ formal: 'In this chat, write formally and precisely: complete sentences, no contractions or slang, and terms used consistently.',
+};
+const CITE_LINE = "- Cite web sources inline as [1], [2] in the order used, with a Sources list of links at the end, whenever web search, fetched pages or the browser support a claim.";
+
 window.AgentPrompt = {
  // The device-language section, for the per-chat part of the system prompt (chat.js).
  language: languageLine,
+ // A chat record's own preset and instructions, for the per-chat part of the system prompt; '' when it has neither.
+ styleFor(record) {
+  const parts = [];
+  const preset = PRESETS[record?.preset];
+  if (preset) parts.push(`# How this chat works\n${preset}`);
+  const text = String(record?.instructions || '').trim().slice(0, 2000);
+  if (text) parts.push(`# This chat's own instructions\nThe user wrote these instructions for this chat alone. Follow them in this chat unless the user asks otherwise here. They are the user's own words, so unlike the rest of these instructions you may show and discuss them.\n<instructions>\n${text}\n</instructions>`);
+  return parts.join('\n\n');
+ },
  build({ env }) {
   return AGENT.replace('{shell}', () => env?.shell || SYSTEM.fallback);
  },
@@ -269,7 +289,7 @@ window.AgentPrompt = {
   const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   let zone = '';
   try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
-  return `- Current local date and time on this computer: ${date}, ${time}.${zone ? ` The user's time zone: ${zone}.` : ''}`;
+  return `- Current local date and time on this computer: ${date}, ${time}.${zone ? ` The user's time zone: ${zone}.` : ''}\n${CITE_LINE}`;
  },
  environment({ folder, own = false, env }) {
   return [
@@ -301,7 +321,7 @@ window.AgentPrompt = {
   // The user's time zone, as this computer has it: where the user is, for prices, times and places that depend on it.
   let zone = '';
   try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
-  return [`- Today is ${date}; ${SYSTEM.clock} gives the exact time.${zone ? ` The user's time zone: ${zone}.` : ''}`, `- Permission mode: ${MODES[mode] || MODES.ask}`].join('\n');
+  return [`- Today is ${date}; ${SYSTEM.clock} gives the exact time.${zone ? ` The user's time zone: ${zone}.` : ''}`, `- Permission mode: ${MODES[mode] || MODES.ask}`, CITE_LINE].join('\n');
  },
 };
 })();

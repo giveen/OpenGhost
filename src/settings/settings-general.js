@@ -217,6 +217,18 @@ class GeneralSettings {
      <button type="button" class="settings-button general-access-restart">${t('settings.access.restart')}</button>
     </div>
     <p class="settings-hint general-access-note">${t('settings.access.restart.hint')}</p>
+   </section>
+   <section class="general-block general-danger">
+    <div class="general-head"><span class="settings-label">${t('settings.danger')}</span></div>
+    <p class="settings-hint">${t('settings.danger.hint')}</p>
+    <div class="general-access-actions">
+     <button type="button" class="settings-button danger-delete-all">${t('settings.danger.deleteAll')}</button>
+     <span class="memory-confirm danger-confirm" hidden>
+      <span class="memory-confirm-text">${t('settings.danger.ask')}</span>
+      <button type="button" class="settings-button danger-yes">${t('settings.danger.yes')}</button>
+      <button type="button" class="settings-button danger-no">${t('settings.danger.no')}</button>
+     </span>
+    </div>
    </section>`;
   new LanguageSettings(root.querySelector('.general-language'));
   new CompactSettings(root.querySelector('.general-compact'));
@@ -227,6 +239,15 @@ class GeneralSettings {
   root.querySelector('.general-access-open').addEventListener('click', () => window.openghost?.access?.open());
   root.querySelector('.general-access-restart').addEventListener('click', () => window.openghost?.access?.restart());
   window.addEventListener('focus', () => this.paintAccess());
+  const dangerConfirm = root.querySelector('.danger-confirm'), dangerTimer = { id: 0 };
+  const dangerAsk = on => {
+   dangerConfirm.hidden = !on;
+   clearTimeout(dangerTimer.id);
+   if (on) dangerTimer.id = setTimeout(() => dangerAsk(false), 6000);
+  };
+  root.querySelector('.danger-delete-all').addEventListener('click', () => dangerAsk(true));
+  root.querySelector('.danger-no').addEventListener('click', () => dangerAsk(false));
+  root.querySelector('.danger-yes').addEventListener('click', () => { dangerAsk(false); context.onDeleteAll?.(); });
   this.paintAccess();
   this.input = root.querySelector('.general-input');
   this.count = root.querySelector('.general-count');

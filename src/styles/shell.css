@@ -4456,6 +4456,9 @@ h6.md-h {
 }
 
 .md-copy,
+.message-edit,
+.message-regenerate,
+.message-export,
 .queued-tool {
   display: grid;
   place-items: center;
@@ -4472,12 +4475,18 @@ h6.md-h {
 }
 
 .md-copy:hover,
+.message-edit:hover,
+.message-regenerate:hover,
+.message-export:hover,
 .queued-tool:hover {
   background: var(--control-hover-bg);
   color: var(--fg-primary);
 }
 
 .md-copy:focus-visible,
+.message-edit:focus-visible,
+.message-regenerate:focus-visible,
+.message-export:focus-visible,
 .queued-tool:focus-visible {
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
@@ -4532,7 +4541,10 @@ h6.md-h {
   transition: opacity 0.2s ease;
 }
 
-.md-copy svg {
+.md-copy svg,
+.message-edit svg,
+.message-regenerate svg,
+.message-export svg {
   grid-area: 1 / 1;
   width: 15px;
   height: 15px;

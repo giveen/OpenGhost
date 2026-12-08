@@ -22,13 +22,13 @@ const outCubic = k => 1 - Math.pow(1 - k, 3);
 const inOut = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 const WORDS = {
- ru: { copy: 'Скопировать', copied: 'Скопировано', from: 'оригинал', natural: 'Естественнее' },
- uk: { copy: 'Скопіювати', copied: 'Скопійовано', from: 'оригінал', natural: 'Природніше' },
- en: { copy: 'Copy', copied: 'Copied', from: 'original', natural: 'More natural' },
- it: { copy: 'Copia', copied: 'Copiato', from: 'originale', natural: 'Più naturale' },
- fr: { copy: 'Copier', copied: 'Copié', from: 'original', natural: 'Plus naturel' },
- pt: { copy: 'Copiar', copied: 'Copiado', from: 'original', natural: 'Mais natural' },
- zh: { copy: '复制', copied: '已复制', from: '原文', natural: '更自然' },
+ ru: { copy: 'Скопировать', copied: 'Скопировано', from: 'оригинал', natural: 'Естественнее', save: 'Сохранить файл' },
+ uk: { copy: 'Скопіювати', copied: 'Скопійовано', from: 'оригінал', natural: 'Природніше', save: 'Зберегти файл' },
+ en: { copy: 'Copy', copied: 'Copied', from: 'original', natural: 'More natural', save: 'Save file' },
+ it: { copy: 'Copia', copied: 'Copiato', from: 'originale', natural: 'Più naturale', save: 'Salva file' },
+ fr: { copy: 'Copier', copied: 'Copié', from: 'original', natural: 'Plus naturel', save: 'Enregistrer' },
+ pt: { copy: 'Copiar', copied: 'Copiado', from: 'original', natural: 'Mais natural', save: 'Guardar ficheiro' },
+ zh: { copy: '复制', copied: '已复制', from: '原文', natural: '更自然', save: '保存文件' },
 };
 const word = key => (WORDS[window.I18n?.lang] || WORDS.en)[key];
 
@@ -54,14 +54,19 @@ Blocks.add('text', (card, raw, x) => {
  card.innerHTML = `
   <div class="tx-in">
    <div class="bk-head"><div class="tx-head"><div class="bk-title">${esc(d.title)}</div>${d.meta ? `<div class="bk-meta">${esc(d.meta)}</div>` : ''}</div>
-    <button class="bk-btn is-soft is-small tx-copy">${lab(word('copy'))}</button></div>
+    <button class="bk-btn is-soft is-small tx-copy">${lab(word('copy'))}</button><button class="bk-btn is-soft is-small tx-save">${lab(word('save'))}</button></div>
    ${d.from ? `<div class="tx-from"><span class="tx-from-l">${esc(word('from'))}</span><span class="tx-from-t">${esc(d.from)}</span></div>` : ''}
-   <div class="tx-body"><div class="tx-text">${paras(textOf(on))}</div></div>
+   <div class="tx-body"><div class="tx-text" contenteditable="true" spellcheck="true">${paras(textOf(on))}</div></div>
    ${d.variants.length ? `<div class="tx-acts">${d.variants.map((v, k) => `<button class="bk-btn is-soft tx-alt${k === on ? ' is-on' : ''}" data-alt="${k}">${lab(k ? v.label : word('natural'))}</button>`).join('')}</div>` : ''}
   </div>`;
- const inner = card.querySelector('.tx-in'), body = card.querySelector('.tx-body'), copy = card.querySelector('.tx-copy');
+ const inner = card.querySelector('.tx-in'), body = card.querySelector('.tx-body'), copy = card.querySelector('.tx-copy'), saveBtn = card.querySelector('.tx-save');
+ saveBtn?.addEventListener('click', () => {
+  const name = (d.title || 'text').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'text';
+  window.openghost?.file?.saveText({ defaultName: `${name}.md`, content: shownText(), filters: [{ name: 'Markdown', extensions: ['md'] }, { name: 'Text', extensions: ['txt'] }] }).catch(() => {});
+ });
+ const shownText = () => card.querySelector('.tx-text')?.innerText?.trim() || textOf(on);
  copy.addEventListener('click', () => {
-  navigator.clipboard?.writeText(textOf(on)).catch(() => {});
+  navigator.clipboard?.writeText(shownText()).catch(() => {});
   copy.querySelector('.bk-t').textContent = word('copied');
   copy.classList.add('is-done');
   clearTimeout(copyTimer);

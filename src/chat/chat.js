@@ -385,6 +385,43 @@ class Chat {
   return draft;
  }
 
+ // A temporary chat: a draft that is never kept. Its record stays off the library index, so nothing of it
+ // reaches the disk (every save path keys off the index), and memory stays off for it by construction.
+ newTemporary() {
+  const plain = this.workspaceMode === 'chat';
+  const draft = this.draft && (this.draft.kind || '') === (plain ? 'chat' : '') && !this.draft.record ? this.draft : this.newDraft();
+  draft.kind = plain ? 'chat' : '';
+  draft.folder = null;
+  draft.temporaryDraft = true;
+  draft.model = this.settings.resolve();
+  draft.effort = '';
+  draft.speed = 'standard';
+  draft.models = null;
+  draft.slotState = new Map();
+  this.opening++;
+  this.activate(draft);
+  this.onChange();
+ }
+
+ // Keeping a temporary chat gives it the index place it never took, and saves what it holds so far.
+ keepTemporary() {
+  const conv = this.active;
+  if (!conv?.record?.temporary) return;
+  const first = conv.messages.find(message => message.role === 'user');
+  if (first?.text) conv.record.title = first.text.trim().split(/\s+/).slice(0, 8).join(' ').slice(0, 60);
+  conv.record.named = !!conv.record.title;
+  this.library.adopt(conv.record);
+  conv.temporaryDraft = false;
+  this.save(conv);
+  this.onChange();
+ }
+
+ removeAllChats() {
+  for (const chat of [...this.library.chats]) this.remove(chat.id);
+  this.library.removeAll();
+  this.newChat(null);
+ }
+
  newChat(folder = null) {
   const plain = this.workspaceMode === 'chat', wantKind = plain ? 'chat' : '';
   const draft = this.draft && (this.draft.kind || '') === wantKind ? this.draft : this.newDraft();
@@ -857,7 +894,7 @@ class Chat {
   }
   if (!conv.record) {
    const plain = this.workspaceMode === 'chat';
-   conv.record = this.library.create({ folder: plain ? null : conv.folder, text, attachments, kind: plain ? 'chat' : '' });
+   conv.record = conv.temporaryDraft ? this.library.createTemporary({ kind: plain ? 'chat' : '' }) : this.library.create({ folder: plain ? null : conv.folder, text, attachments, kind: plain ? 'chat' : '' });
    this.library.update(conv.id, { model: this.modelOf(conv), effort: config.effort, speed: config.speed, ...(multi ? { models: slots } : {}), ...(plain ? {} : { mode: this.modeOf(conv), ghost }), economy: saving });
    this.conversations.set(conv.id, conv);
    conv.usedAt = nextUseSeq();
@@ -1044,6 +1081,12 @@ class Chat {
   if (fork) { this.forkAt(fork.closest('.message')); return; }
   const second = event.target.closest('.message-second');
   if (second) { this.askSecond(second); return; }
+  const editBtn = event.target.closest('.message-edit');
+  if (editBtn) { this.editMessage(editBtn.closest('.message')); return; }
+  const regen = event.target.closest('.message-regenerate');
+  if (regen) { this.regenerate(regen.closest('.message')); return; }
+  const expBtn = event.target.closest('.message-export');
+  if (expBtn) { this.exportMessage(expBtn.closest('.message')); return; }
   if (back) { this.open(back.dataset.chat); return; }
   const button = event.target.closest('.md-copy');
   if (!button) return;
@@ -1093,7 +1136,12 @@ class Chat {
   const turn = this.begin(conv, config);
   const entry = { role: 'user', text: prompt.text, attachments: prompt.attachments.map(slim), content: prompt.text, at: prompt.at ?? Date.now() };
   conv.messages.push(entry);
-  if (bubble) this.nodes.set(entry, bubble);
+  if (bubble) {
+   this.nodes.set(entry, bubble);
+   bubble.__entry = entry;
+   const bar = bubble.querySelector('.message-tools');
+   if (bar) bar.replaceWith(this.toolbar(!!entry.text, entry.at, false, entry));
+  }
   this.openPart(conv, turn);
   this.onChange();
   // The message counts once its attachments are read, before the first request: a long text or a file pasted in is
@@ -1566,23 +1614,23 @@ class Chat {
  // notes, see `notes`. (AGENTS.md is read anew every time and seldom changes; when it does, the agent has it at once.)
  async systemFor(conv, config) {
   await Promise.all([UserContext.ready, Memory.ready]);
-  const own = UserContext.prompt(), check = VISUAL_CHECK;
+  const own = UserContext.prompt(), check = VISUAL_CHECK, style = AgentPrompt.styleFor?.(conv.record);
   const names = new Set(this.chatToolsFor(conv, config).map(tool => tool.function.name));
   const prompt = `${AgentPrompt.chat({ search: names.has('web_search'), notepad: names.has('notepad'), routines: names.has('routine'), calendar: names.has('calendar'), memory: names.has('memory') })}\n\n# Formatting\n${FORMAT_GUIDE}`;
-  return [prompt, [AgentPrompt.language?.(), own, check].filter(Boolean).join('\n\n')].filter(Boolean);
+  return [prompt, [AgentPrompt.language?.(), style, own, check].filter(Boolean).join('\n\n')].filter(Boolean);
  }
 
  async system(conv) {
   await Promise.all([UserContext.ready, Memory.ready]);
-  const own = UserContext.prompt(), check = VISUAL_CHECK;
+  const own = UserContext.prompt(), check = VISUAL_CHECK, style = AgentPrompt.styleFor?.(conv.record);
   if (this.isPlainChat(conv)) return this.systemFor(conv, this.config(conv));
-  if (!this.agent(conv)) return [FORMAT_GUIDE, [AgentPrompt.language?.(), own, check].filter(Boolean).join('\n\n')].filter(Boolean);
+  if (!this.agent(conv)) return [FORMAT_GUIDE, [AgentPrompt.language?.(), style, own, check].filter(Boolean).join('\n\n')].filter(Boolean);
   const env = await AgentTools.environment();
   const home = this.library.isHome(conv.record), place = AgentPrompt.environment({ folder: this.cwd(conv), own: home, env });
   // A chat's own folder is no project: nobody keeps instructions there.
   const guide = home ? null : await AgentTools.guide(this.cwd(conv));
   const prompt = `${AgentPrompt.build({ env })}\n\n# Formatting\n${FORMAT_GUIDE}`, most = this.recordLimit((window.SideChat && this instanceof window.SideChat) ? this.origin : conv);
-  return [most === RECORD.chars ? prompt : prompt.replace(RECORD.rule(RECORD.chars), RECORD.rule(most)), [AgentPrompt.language?.(), place, guide?.text && AgentPrompt.guide(guide), own, check].filter(Boolean).join('\n\n')];
+  return [most === RECORD.chars ? prompt : prompt.replace(RECORD.rule(RECORD.chars), RECORD.rule(most)), [AgentPrompt.language?.(), place, guide?.text && AgentPrompt.guide(guide), style, own, check].filter(Boolean).join('\n\n')];
  }
 
  // What the model has to be told before this request: the notes whose latest word in the chat no longer holds. A note goes
@@ -1606,8 +1654,8 @@ class Chat {
     const note = CalendarAgent.note(told(CalendarAgent.HEAD));
     if (note) out.push({ role: 'user', content: note });
    }
-   const kept = Memory.on ? Memory.lines() : '', known = told(TOOL_NOTES.memory);
-   const memory = kept || known ? `${TOOL_NOTES.memory}\n${kept || (Memory.on ? TOOL_NOTES.memoryEmpty : TOOL_NOTES.memoryOff)}` : '';
+   const kept = Memory.on && !conv.record?.memoryOff && !conv.record?.temporary ? Memory.lines() : '', known = told(TOOL_NOTES.memory);
+   const memory = kept || known ? `${TOOL_NOTES.memory}\n${kept || ((Memory.on && !conv.record?.memoryOff && !conv.record?.temporary) ? TOOL_NOTES.memoryEmpty : TOOL_NOTES.memoryOff)}` : '';
    if (memory && memory !== known) out.push({ role: 'user', content: memory });
    return out;
   }
@@ -1636,8 +1684,8 @@ class Chat {
    if (note) out.push({ role: 'user', content: note });
   }
   // What is remembered of the user from all chats, the same way; switched off, a chat that was told of it is told so.
-  const kept = Memory.on ? Memory.lines() : '', known = told(TOOL_NOTES.memory);
-  const memory = kept || known ? `${TOOL_NOTES.memory}\n${kept || (Memory.on ? TOOL_NOTES.memoryEmpty : TOOL_NOTES.memoryOff)}` : '';
+  const kept = Memory.on && !conv.record?.memoryOff && !conv.record?.temporary ? Memory.lines() : '', known = told(TOOL_NOTES.memory);
+  const memory = kept || known ? `${TOOL_NOTES.memory}\n${kept || ((Memory.on && !conv.record?.memoryOff && !conv.record?.temporary) ? TOOL_NOTES.memoryEmpty : TOOL_NOTES.memoryOff)}` : '';
   if (memory && memory !== known) out.push({ role: 'user', content: memory });
   // The skills the agent can use, the same way: none gets no note, unless an earlier note named some.
   const skills = Skills.lines(this.cwd(conv)), listed = told(TOOL_NOTES.skills), shelf = skills || listed ? `${TOOL_NOTES.skills}\n${skills || TOOL_NOTES.skillsNone}` : '';
@@ -2142,6 +2190,7 @@ class Chat {
   if (name === 'ask_user') return this.useAsk(conv, turn, view, args);
   if (name === 'memory') return this.useMemory(conv, turn, args);
   if (name === 'record') return this.useRecord(conv, turn, args);
+  if (name === 'generate_image') return this.useGenerateImage(conv, args);
   if (name === 'plan') return this.usePlan(conv, turn, args);
   // A file another agent is changing in its own turn is that agent's until it is done.
   if (name === 'write_file' || name === 'edit_file') {
@@ -2294,6 +2343,21 @@ class Chat {
    turn.tools?.delete(id);
    if (!turn.tools?.size) { turn.tool = ''; turn.toolName = ''; }
    else if (turn.tool === id) turn.tool = [...turn.tools].at(-1);
+  }
+ }
+
+ // A picture made to order through the user's own OpenAI key (desktop/images.js); without one, said plainly.
+ async useGenerateImage(conv, args) {
+  const bridge = window.openghost?.llm?.image;
+  if (!bridge) return 'Error: image generation is not available here.';
+  const key = this.settings.keys?.openai || '';
+  if (!key) return 'Error: image generation needs an OpenAI API key in Settings \u2192 Providers (gpt-image-1). Say so plainly and stop.';
+  try {
+   const out = await bridge({ key, prompt: String(args.prompt || ''), size: args.size, refPath: args.ref ? String(args.ref) : '', cwd: this.cwd(conv) });
+   if (!out?.dataUrl) return `Error: ${out?.error || 'the image service answered nothing'}`;
+   return { text: `Generated image: ${args.prompt || ''}`, images: [{ label: String(args.prompt || 'Generated image').slice(0, 80), url: out.dataUrl }] };
+  } catch (error) {
+   return `Error: ${error.message}`;
   }
  }
 
@@ -2481,7 +2545,7 @@ class Chat {
   view.stream.finish().then(() => {
    view.el.classList.remove('is-streaming');
    window.Transparency?.attach(view.el, entry);
-   if (entry.content.trim()) view.showTools?.(entry.at);
+   if (entry.content.trim()) view.showTools?.(entry.at, entry);
    else collapse(view.el);
   });
  }
@@ -3479,6 +3543,7 @@ class Chat {
  // The agent's hand on the memory every chat shares: a new record, one written anew, one removed. Each stands in the
  // chat as a small pill, so the user always sees what was kept of them.
  useMemory(conv, turn, args) {
+  if (conv.record?.memoryOff || conv.record?.temporary) return 'Memory is off for this chat: nothing is read from it or saved to it here.';
   if (!Memory.on) return MEMORY.off;
   if (conv.record && (this.library.guarded ? this.library.guarded() : this.library.isProtected(conv.id))) return MEMORY.locked;
   const action = String(args.action || ''), id = String(args.id ?? '').trim().replace(/^\[|\]$/g, '');
@@ -3527,7 +3592,7 @@ class Chat {
   const entries = conv.messages.slice(from), last = conv.messages.at(-1);
   if (!entries.length || !FactKeeper.worth(entries)) return;
   const recordOn = !(this.library.isProtected(conv.id) && !this.library.keys?.has(conv.id));
-  const memoryOn = Memory.on && !FactKeeper.touched(entries, 'memory') && !(this.library.guarded ? this.library.guarded() : this.library.isProtected(conv.id));
+  const memoryOn = Memory.on && !conv.record?.memoryOff && !conv.record?.temporary && !FactKeeper.touched(entries, 'memory') && !(this.library.guarded ? this.library.guarded() : this.library.isProtected(conv.id));
   if (!recordOn && !memoryOn) return;
   // While it looks, the chat says so (`keeping`), for whatever waits on its record.
   conv.keeping = true;
@@ -3789,7 +3854,7 @@ class Chat {
    window.MessageDates?.mark(el, entry.at ?? entry.routine.at);
    return el;
   }
-  if (entry.role === 'user') return this.userMessage(this.promptOf(entry));
+  if (entry.role === 'user') return this.userMessage(this.promptOf(entry), entry);
   if (entry.role === 'compact') return entry.slot ? null : this.compactNotice(false, null, entry.count);
   if (entry.role === 'multi' && window.MultiChat) return new MultiChat.MultiTurnView({ entry, conv, chat: this, live: false }).el;
   if (entry.role === 'fork') return this.forkNotice(entry);
@@ -3841,16 +3906,19 @@ class Chat {
   el.__entry = entry;
   window.MessageDates?.mark(el, entry.at);
   window.Transparency?.attach(el, entry);
-   el.append(this.toolbar(true, entry.at, true));
+   el.append(this.toolbar(true, entry.at, true, entry));
   return el;
  }
 
  // Under a message: Copy, and in a chat of the app's window, Fork from here. `copy`: whether there are words to copy.
  // Under a reply (`reply`) in Chat mode, also Compare with… another model (styles show it under the last reply only).
- toolbar(copy = true, at = null, reply = false) {
+ toolbar(copy = true, at = null, reply = false, entry = null) {
   const tools = document.createElement('div');
   tools.className = 'message-tools';
   const buttons = (copy ? `<button class="md-copy message-copy" type="button" aria-label="${I18n.t('message.copy')}">${Markdown.COPY_ICON}</button>` : '')
+   + (entry?.role === 'user' && this.resendable(entry) ? `<button class="message-edit" type="button" aria-label="${I18n.t('message.edit')}" title="${I18n.t('message.edit')}">${Glyphs.pencil}</button>` : '')
+   + (reply && entry?.role === 'assistant' ? `<button class="message-regenerate" type="button" aria-label="${I18n.t('message.regenerate')}" title="${I18n.t('message.regenerate')}">${Glyphs.refresh}</button>` : '')
+   + (entry ? `<button class="message-export" type="button" aria-label="${I18n.t('message.export')}" title="${I18n.t('message.export')}">${Glyphs.download}</button>` : '')
    + (this.forkable ? `<button class="md-copy message-fork" type="button" aria-label="${I18n.t('message.fork')}" title="${I18n.t('message.fork')}">${Glyphs.fork}</button>` : '')
    + (reply && copy && this.secondable ? `<button class="md-copy message-second" type="button" aria-label="${I18n.t('multi.second')}" title="${I18n.t('multi.second.hint')}">${MultiChat.compareSign()}</button>` : '');
   tools.innerHTML = buttons ? `<span class="message-tool-actions">${buttons}</span>` : '';
@@ -3906,6 +3974,164 @@ class Chat {
 
  // Fork from a message: from a reply, all of its turn and what came before; from a message of the user's, all before it,
  // and that message waits in the fork's field, to be sent as it was or put another way.
+ // Editing and regenerating resend a prompt built from what the chat kept: words and pictures survive that
+ // (their bytes are in the message), a file attachment does not, so those messages offer neither button.
+ resendable(entry) {
+  return !!entry && (entry.attachments || []).every(item => item.image);
+ }
+
+ resendPrompt(entry, text = entry.text || '') {
+  const urls = Array.isArray(entry.content) ? entry.content.filter(part => part.type === 'image_url').map(part => part.image_url.url) : [];
+  let next = 0;
+  const attachments = (entry.attachments || []).filter(item => item.image).map(item => ({
+   name: item.name, image: true,
+   ready: Promise.resolve({ type: 'image', url: item.url || urls[next++] || '' }),
+  }));
+  return { text: String(text || ''), attachments, at: entry.at };
+ }
+
+ // The history is cut back to just before this reply's question and the turn runs again from there, the
+ // question's own entry reused (its bubble stays where it was).
+ async resendFrom(conv, entry, prompt) {
+  if (!conv || conv.turn || conv.locked) return false;
+  const config = this.config(conv);
+  if (!config.ready) return false;
+  const at = conv.messages.indexOf(entry);
+  if (at < 0) return false;
+  for (const gone of conv.messages.splice(at + 1)) { this.nodes.get(gone)?.remove(); this.nodes.delete(gone); }
+  const turn = this.begin(conv, config);
+  this.openPart(conv, turn);
+  this.onChange();
+  return this.drive(conv, turn, async () => {
+   const ruled = await this.rulePrompt(conv, turn, entry);
+   await this.compose(conv, entry, prompt);
+   if (ruled) entry.content = withNote(entry.content, ruled);
+   conv.tokens = estimate(this.history(conv));
+  });
+ }
+
+ async regenerate(el) {
+  const conv = el?.closest('.thread-list')?.__conversation || this.active, entry = el?.__entry;
+  if (!conv || !entry || entry.role !== 'assistant' || conv.turn) return;
+  let at = conv.messages.indexOf(entry);
+  while (at > 0 && conv.messages[at - 1].role !== 'user') at--;
+  const user = conv.messages[at];
+  if (!user || !this.resendable(user)) return;
+  await this.resendFrom(conv, user, this.resendPrompt(user));
+ }
+
+ editMessage(el) {
+  const conv = el?.closest('.thread-list')?.__conversation || this.active, entry = el?.__entry;
+  const bubble = el?.querySelector('.message-bubble');
+  if (!conv || !entry || entry.role !== 'user' || conv.turn || !bubble || !this.resendable(entry)) return;
+  const fresh = () => { const made = this.userMessage(this.promptOf(entry), entry); this.nodes.set(entry, made); el.replaceWith(made); };
+  const area = document.createElement('textarea');
+  area.className = 'message-edit-input';
+  area.value = entry.text || '';
+  area.rows = 3;
+  const row = document.createElement('div');
+  row.className = 'message-edit-row';
+  const save = document.createElement('button');
+  save.type = 'button'; save.className = 'message-action'; save.textContent = I18n.t('message.editSave');
+  const cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.className = 'message-action'; cancel.textContent = I18n.t('message.editCancel');
+  row.append(save, cancel);
+  bubble.replaceChildren(area, row);
+  area.focus(); area.select();
+  cancel.addEventListener('click', fresh);
+  save.addEventListener('click', () => {
+   const text = area.value;
+   if (!text.trim() || text === (entry.text || '')) { fresh(); return; }
+   entry.text = text;
+   fresh();
+   this.resendFrom(conv, entry, this.resendPrompt(entry, text));
+  });
+ }
+
+ // A chat as a document the user keeps: their words, the replies, and what each step did, in order.
+ transcriptOf(messages, title = '') {
+  const lines = title ? [`# ${title}`, ''] : [];
+  for (const message of messages || []) {
+   if (message.role === 'user') {
+    lines.push(`## ${I18n.t('export.you')}`, '', message.text || (typeof message.content === 'string' ? message.content : ''), '');
+   } else if (message.role === 'assistant') {
+    const parts = [];
+    if (message.steps?.length) {
+     for (const step of message.steps) {
+      if (step.role === 'assistant' && step.content) parts.push(step.content);
+      for (const call of step.tool_calls || []) parts.push(`_→ ${call.function.name}_`);
+     }
+    }
+    if (message.content && !message.steps?.length) parts.push(message.content);
+    lines.push(`## ${I18n.t('export.scoria')}`, '', ...parts.filter(Boolean), '');
+   } else if (message.role === 'compact') {
+    lines.push(`_${I18n.t('export.compacted')}_`, '');
+   }
+  }
+  return lines.join('\n');
+ }
+
+ transcriptHtml(md) {
+  const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const body = String(md || '').split('\n').map(line =>
+   line.startsWith('## ') ? `<h2>${esc(line.slice(3))}</h2>` : line.startsWith('# ') ? `<h1>${esc(line.slice(2))}</h1>` : line.trim() ? `<p>${esc(line)}</p>` : '').join('\n');
+  return `<!doctype html><html><head><meta charset="utf-8"><style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#111}h2{margin-top:1.6em}</style></head><body>\n${body}\n</body></html>`;
+ }
+
+ async saveExport(name, format, md) {
+  const file = window.openghost?.file;
+  if (!file) return null;
+  const stem = (name || 'chat').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'chat';
+  if (format === 'pdf') return file.savePdf({ defaultName: `${stem}.pdf`, html: this.transcriptHtml(md) });
+  if (format === 'html') return file.saveText({ defaultName: `${stem}.html`, content: this.transcriptHtml(md), filters: [{ name: 'HTML', extensions: ['html'] }] });
+  return file.saveText({ defaultName: `${stem}.md`, content: md, filters: [{ name: 'Markdown', extensions: ['md'] }] });
+ }
+
+ async exportChat(id, format = 'md') {
+  const chat = this.library.chat(id);
+  if (!chat) return;
+  const conv = this.conversations.get(id);
+  const messages = conv?.messages || (await this.library.conversation(id).catch(() => null))?.messages || [];
+  await this.saveExport(this.library.titleOf(chat) || 'chat', format, this.transcriptOf(messages, this.library.titleOf(chat) || ''));
+ }
+
+ exportMessage(el) {
+  const entry = el?.__entry;
+  if (!entry) return;
+  this.saveExport('message', 'md', this.transcriptOf([entry]));
+ }
+
+ // This chat's own instructions, preset, label and memory switch, in one small dialog.
+ openChatStyle(id) {
+  const chat = this.library.chat(id);
+  if (!chat) return;
+  const esc = text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const t = key => esc(I18n.t(key));
+  const dlg = document.createElement('dialog');
+  dlg.className = 'chat-style-dialog';
+  dlg.innerHTML = `
+   <form method="dialog">
+    <h3>${t('chat.style')}</h3>
+    <label>${t('style.label')}<input class="style-label" type="text" maxlength="40" value="${esc(chat.label || '')}"></label>
+    <label>${t('style.preset')}<select class="style-preset">${['', 'research', 'study', 'concise', 'friendly', 'formal'].map(p => `<option value="${p}"${p === (chat.preset || '') ? ' selected' : ''}>${t(p ? `style.preset.${p}` : 'style.preset.none')}</option>`).join('')}</select></label>
+    <label>${t('style.instructions')}<textarea class="style-text" rows="4" maxlength="2000" placeholder="${t('style.instructions.hint')}">${esc(chat.instructions || '')}</textarea></label>
+    <label class="style-memory"><input type="checkbox" class="style-memory-off" ${chat.memoryOff ? 'checked' : ''}> ${t('style.memory')}</label>
+    <div class="style-actions"><button type="submit" value="cancel" formnovalidate>${t('settings.danger.no')}</button><button type="submit" value="save" class="is-primary">${t('style.save')}</button></div>
+   </form>`;
+  dlg.addEventListener('close', () => {
+   const keep = dlg.returnValue === 'save';
+   if (keep) this.library.update(id, {
+    label: dlg.querySelector('.style-label').value.trim().slice(0, 40),
+    preset: dlg.querySelector('.style-preset').value,
+    instructions: dlg.querySelector('.style-text').value.trim().slice(0, 2000),
+    memoryOff: dlg.querySelector('.style-memory-off').checked,
+   });
+   dlg.remove();
+  });
+  document.body.append(dlg);
+  dlg.showModal();
+ }
+
  forkAt(el) {
   const conv = el?.closest('.thread-list')?.__conversation;
   if (!conv?.record || el.classList.contains('is-queued')) return;
@@ -4117,7 +4343,7 @@ class Chat {
   return button;
  }
 
- userMessage({ text, attachments, at }) {
+ userMessage({ text, attachments, at }, entry = null) {
   const el = document.createElement('div');
   el.className = 'message is-user';
   // A video sent the moment it was added may still be having its frame taken: the attachments come in once it is there.
@@ -4145,8 +4371,8 @@ class Chat {
    MessageFold.watch(bubble);
    el.append(bubble);
   }
-  el.append(this.toolbar(!!text, at));
-  el.__entry = { content: text, at };
+  el.append(this.toolbar(!!text, at, false, entry));
+  el.__entry = entry || { content: text, at };
   window.MessageDates?.mark(el, at);
   return el;
  }
@@ -4200,7 +4426,7 @@ class Chat {
   el.innerHTML = '<div class="message-status"><ghost-thinking></ghost-thinking></div><div class="message-content markdown"></div>';
   const content = el.querySelector('.message-content');
   return { el, status: el.querySelector('.message-status'), content, stream: new StreamView(content, { onChange: () => { conv.browserCard?.trackLayout?.(); this.viewOf(conv)?.followBottom(); } }),
-   showTools: at => { if (!el.querySelector('.message-tools')) el.append(this.toolbar(true, at, true)); },
+   showTools: (at, entry) => { if (!el.querySelector('.message-tools')) el.append(this.toolbar(true, at, true, entry)); },
   };
  }
 }

@@ -49,6 +49,8 @@ const composerText = new ComposerText(composerInput, document.querySelector('.co
 LinkChip.watch(document.querySelector('.composer-mirror'));
 LinkChip.watch(thread);
 const settings = new Settings(document.querySelector('.settings'));
+UserContext.library = library;
+UserContext.onDeleteAll = () => chat.removeAllChats();
 new GeneralSettings({ root: document.querySelector('#settings-general'), context: UserContext });
 new MemorySettings({ root: document.querySelector('#settings-memory'), memory: Memory });
 new McpSettings({ root: document.querySelector('#settings-mcp') });
@@ -145,6 +147,8 @@ chatList = new ChatList({
   // A fork of the whole chat, from its row's menu (chat.js).
   onFork: MAIN_WINDOW ? id => chat.forkChat(id) : null,
   onSplit: MAIN_WINDOW ? id => splitView?.open(id) : null,
+  onStyle: id => chat.openChatStyle(id),
+  onExport: (id, format) => chat.exportChat(id, format),
 });
 // The calendar (calendar.js): its page lies over the chat; opening a chat or starting a new one puts it away.
 let calendarPage = null;
@@ -282,6 +286,16 @@ async function createRoutine({ text, rule, model, effort }) {
 
 document.querySelector('.sidebar-settings').addEventListener('settings-open', () => settings.open());
 
+const tempButton = document.querySelector('.sidebar-temp');
+if (tempButton) {
+  tempButton.innerHTML = Glyphs.eye;
+  tempButton.addEventListener('click', () => {
+    const focused = splitView?.currentChat || chat;
+    (focused.newTemporary ? focused : chat).newTemporary();
+    composerInput.focus();
+  });
+}
+document.querySelector('#temp-keep')?.addEventListener('click', () => (splitView?.currentChat || chat).keepTemporary?.());
 document.querySelector('.sidebar-new-chat').addEventListener('add', () => {
   if (splitView) splitView.newChat();
   else chat.newChat();
@@ -374,6 +388,34 @@ composer.addEventListener('mousedown', (event) => {
     composerInput.focus();
   }
 });
+
+// The temporary chip sits over the composer while a chat that is never kept is on screen.
+function syncTemporaryChip() {
+  const chip = document.querySelector('#composer-temp');
+  if (!chip) return;
+  const focused = splitView?.currentChat || chat;
+  chip.hidden = !focused.active?.record?.temporary;
+}
+
+// Three starter prompts on the empty state: a click puts the words in the field, unsent, for the user to finish.
+function syncStarters() {
+  const box = document.querySelector('#composer-starters');
+  if (!box) return;
+  const focused = splitView?.currentChat || chat;
+  const empty = !!focused.active && !focused.active.messages?.length && !focused.busy && !focused.active.locked;
+  box.hidden = !empty;
+  if (!empty) return;
+  if (box.dataset.lang === I18n.lang && box.childElementCount) return;
+  box.dataset.lang = I18n.lang;
+  box.replaceChildren(...['starters.1', 'starters.2', 'starters.3'].map(key => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'composer-starter';
+    chip.textContent = I18n.t(key);
+    chip.addEventListener('click', () => { composerText.place(I18n.t(key)); composerInput.focus(); });
+    return chip;
+  }));
+}
 
 function syncComposer() {
   const empty = !composerText.text().trim() && !attachments.count;
@@ -475,6 +517,8 @@ function syncAll() {
   // After the lock screen has let go of the field: words can't be put into a field it holds.
   bringOut();
   syncComposer();
+  syncTemporaryChip();
+  syncStarters();
   settings.show(chat.model);
   effortSlider?.follow();
   modelStage?.sync();

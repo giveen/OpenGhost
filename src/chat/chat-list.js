@@ -130,7 +130,7 @@ function place(parent, children) {
 }
 
 class ChatList {
- constructor({ root, library, chat, onNewFolder, onNewChat, onLock, onNewRoutine = null, onSkills = null, onCalendar = null, onFork = null, onSplit = null }) {
+ constructor({ root, library, chat, onNewFolder, onNewChat, onLock, onNewRoutine = null, onSkills = null, onCalendar = null, onFork = null, onSplit = null, onStyle = null, onExport = null }) {
   this.root = root;
   this.list = root.querySelector('.chats-list');
   this.library = library;
@@ -164,6 +164,12 @@ class ChatList {
     else if (name === 'fork') this.onFork?.(id);
     else if (name === 'lock') this.onLock?.(id, row, from);
     else if (name === 'permissions') return this.library.resetPermissions(id);
+    else if (name === 'archive') this.library.archive(id, !this.library.chat?.(id)?.archived);
+    else if (name === 'restore') { this.library.archive(id, false); this.library.trash(id, false); }
+    else if (name === 'deleteforever') this.remove(id, true);
+    else if (name === 'memory') { const c = this.library.chat?.(id); if (c) this.library.update?.(id, { memoryOff: !c.memoryOff }); }
+    else if (name === 'style') this.onStyle?.(id);
+    else if (name.startsWith('export-')) this.onExport?.(id, name.slice(7));
     else if (name === 'delete') this.remove(id);
    },
   });
@@ -182,6 +188,9 @@ class ChatList {
   this.pinnedHead = this.heading(I18n.t('chats.pinned'));
   this.chatsHead = this.heading(I18n.t('chats.home'));
   this.foldersHead = this.heading(I18n.t('chats.folders'), { action: 'new-folder', label: I18n.t('folder.new'), icon: Glyphs.folderAdd });
+  this.archivedHead = this.heading(I18n.t('chats.archived'));
+  this.trashHead = this.heading(I18n.t('chats.trash'));
+  this.inMessagesHead = this.heading(I18n.t('chats.inMessages'));
   this.hint = element('div', 'chats-empty is-hint');
   this.draft = this.row({ id: '' });
   this.draft.row.classList.add('is-draft', 'is-active');
@@ -213,6 +222,17 @@ class ChatList {
    ...(this.onSplit && this.chat.activeId !== id && !this.chat.workspace?.viewOfId(id) ? [{ name: 'split', label: I18n.t('split.open'), icon: Glyphs.split, disabled: this.chat.workspace && !this.chat.workspace.canFit() }] : []),
    ...(this.onFork ? [{ name: 'fork', label: I18n.t('chat.fork'), icon: Glyphs.fork, disabled: this.library.isLocked(id) }] : []),
    { name: 'lock', label: item.lock.getAttribute('aria-label') || I18n.t('chat.lock'), icon: Glyphs.padlock, disabled: item.lock.disabled },
+   ...(this.library.chat?.(id)?.trashed ? [
+    { name: 'restore', label: I18n.t('chat.restore'), icon: Glyphs.archive },
+    { name: 'deleteforever', label: I18n.t('chat.deleteForever'), icon: Glyphs.trash },
+   ] : [
+    { name: 'memory', label: I18n.t(this.library.chat?.(id)?.memoryOff ? 'chat.memoryOn' : 'chat.memoryOff'), icon: Glyphs.eye, disabled: this.library.isLocked(id) },
+    { name: 'style', label: I18n.t('chat.style'), icon: Glyphs.pencil, disabled: this.library.isLocked(id) },
+    { name: 'export-md', label: I18n.t('chat.exportMd'), icon: Glyphs.download, disabled: this.library.isLocked(id) },
+    { name: 'export-html', label: I18n.t('chat.exportHtml'), icon: Glyphs.download, disabled: this.library.isLocked(id) },
+    { name: 'export-pdf', label: I18n.t('chat.exportPdf'), icon: Glyphs.download, disabled: this.library.isLocked(id) },
+    { name: 'archive', label: I18n.t(this.library.chat?.(id)?.archived ? 'chat.unarchive' : 'chat.archive'), icon: Glyphs.archive },
+   ]),
    ...(reset ? [{ name: 'permissions', label: I18n.t('approve.reset'), icon: Glyphs.shield }] : []),
    { name: 'delete', label: I18n.t('chat.delete'), icon: Glyphs.trash },
   ];
@@ -220,7 +240,14 @@ class ChatList {
 
  setQuery(query) {
   this.query = query;
+  this.bodyHits = null;
   this.render();
+  const q = query.trim().toLowerCase();
+  if (q && this.library.searchBodies) this.library.searchBodies(q).then(hits => {
+   if (this.query.trim().toLowerCase() !== q) return;
+   this.bodyHits = hits;
+   this.render();
+  }).catch(() => {});
  }
 
  setWorkspace(mode) {
@@ -538,20 +565,24 @@ class ChatList {
   const plain = this.workspace === 'chat', fits = chat => !!chat && (plain ? chat.kind === 'chat' : chat.kind !== 'chat');
   this.depths = new Map();
   // A locked chat's title is sealed, so a search never finds it.
-  const match = chat => fits(chat) && (!query || (this.library.titleOf(chat) || '').toLowerCase().includes(query));
+  const match = chat => fits(chat) && (!query || (this.library.titleOf(chat) || '').toLowerCase().includes(query) || String(chat.label || '').toLowerCase().includes(query));
   const recent = (a, b) => b.updated - a.updated;
   const allPairs = this.chat.workspace?.loaded ? this.chat.workspace.pairs.prune(id => lib.chat(id)) : [];
   const pairs = allPairs.filter(pair => fits(lib.chat(pair.left)) && fits(lib.chat(pair.right)));
   const live = this.pairChats(pairs, match, fits);
-  const pinned = this.tree(live.filter(chat => chat.pinned));
+  const main = live.filter(chat => !chat.archived && !chat.trashed);
+  const titled = chat => !query || (this.library.titleOf(chat) || '').toLowerCase().includes(query);
+  const archived = (this.library.chats || []).filter(chat => fits(chat) && chat.archived && !chat.trashed && titled(chat)).sort(recent);
+  const trashed = (this.library.chats || []).filter(chat => fits(chat) && chat.trashed && titled(chat)).sort(recent);
+  const pinned = this.tree(main.filter(chat => chat.pinned));
   const primed = this.rows.size > 0 && !this.switchingWorkspace, before = this.switchingWorkspace ? new Map() : this.measure();
   const order = [this.glide];
   this.pairGroups ||= new Map();
   for (const id of this.pairGroups.keys()) if (!pairs.some(pair => pair.left === id)) this.pairGroups.delete(id);
   if (plain) {
    const soon = chat => Math.min(...(window.Routines?.of(chat.id) || []).filter(item => Routines.live(item)).map(item => item.next), Infinity);
-   const routines = this.onNewRoutine ? live.filter(chat => !chat.pinned && chat.routine).sort((a, b) => soon(a) - soon(b) || recent(a, b)) : [];
-   const loose = this.tree(live.filter(chat => !chat.pinned && !routines.includes(chat)));
+   const routines = this.onNewRoutine ? main.filter(chat => !chat.pinned && chat.routine).sort((a, b) => soon(a) - soon(b) || recent(a, b)) : [];
+   const loose = this.tree(main.filter(chat => !chat.pinned && !routines.includes(chat)));
    const draft = !query && this.chat.isDraft;
    if (this.onCalendar && !query) order.push(this.calendarRow());
    if (this.onNewRoutine && (!query || routines.length)) order.push(this.routinesGroup(routines, !!query, seen));
@@ -562,17 +593,17 @@ class ChatList {
     order.push(this.draft.row);
    }
    order.push(...loose.map(chat => this.item(chat, seen)));
-   if (!pinned.length && !loose.length && !draft && !routines.length) {
+   if (!pinned.length && !loose.length && !draft && !routines.length && !archived.length && !trashed.length) {
     this.hint.textContent = I18n.t(query ? 'chats.nothing' : 'chats.empty');
     order.push(this.hint);
    }
   } else {
    // A routine's own chats stand in the routines' group, the one that runs soonest first.
    const soon = chat => Math.min(...(window.Routines?.of(chat.id) || []).filter(item => Routines.live(item)).map(item => item.next), Infinity);
-   const routines = this.onNewRoutine ? live.filter(chat => !chat.pinned && chat.routine).sort((a, b) => soon(a) - soon(b) || recent(a, b)) : [];
-   const loose = this.tree(live.filter(chat => !chat.pinned && lib.isHome(chat) && !routines.includes(chat)));
+   const routines = this.onNewRoutine ? main.filter(chat => !chat.pinned && chat.routine).sort((a, b) => soon(a) - soon(b) || recent(a, b)) : [];
+   const loose = this.tree(main.filter(chat => !chat.pinned && lib.isHome(chat) && !routines.includes(chat)));
    const folders = lib.folders
-    .map(folder => ({ folder, chats: this.tree(live.filter(chat => !chat.pinned && lib.within(chat, folder.path))) }))
+    .map(folder => ({ folder, chats: this.tree(main.filter(chat => !chat.pinned && lib.within(chat, folder.path))) }))
     .filter(entry => !query || entry.chats.length || entry.folder.name.toLowerCase().includes(query))
     .sort((a, b) => lib.activity(b.folder) - lib.activity(a.folder));
    // The stand-in row of a new chat stands where its first message will put it: in its folder, or among the chats.
@@ -588,6 +619,21 @@ class ChatList {
    if (!folders.length && (!query || !pinned.length && !loose.length)) {
     this.hint.textContent = I18n.t(query ? 'chats.nothing' : 'chats.noFolders');
     order.push(this.hint);
+   }
+  }
+  if (archived.length) order.push(this.archivedHead, ...archived.map(chat => this.item(chat, seen)));
+  if (trashed.length) order.push(this.trashHead, ...trashed.map(chat => this.item(chat, seen)));
+  if (this.bodyHits?.length) {
+   const byId = new Map();
+   for (const hit of this.bodyHits) if (!byId.has(hit.id)) byId.set(hit.id, hit);
+   const extra = [...byId.values()].filter(hit => !seen.has(hit.id) && lib.chat(hit.id) && fits(lib.chat(hit.id)) && !lib.chat(hit.id).archived && !lib.chat(hit.id).trashed);
+   if (extra.length) {
+    order.push(this.inMessagesHead);
+    for (const hit of extra) {
+     const row = this.item(lib.chat(hit.id), seen), found = this.rows.get(hit.id);
+     if (found) found.said.textContent = hit.snippet;
+     order.push(row);
+    }
    }
   }
   place(this.list, order);
@@ -992,7 +1038,13 @@ class ChatList {
   label(item.remove, I18n.t('chat.delete'));
  }
 
- remove(id) {
+ remove(id, forever = false) {
+  if (!forever) {
+   this.chat.remove(id);
+   this.library.archive(id, false);
+   this.library.trash(id, true);
+   return;
+  }
   const item = this.rows.get(id);
   clearTimeout(item.timer);
   const done = () => {

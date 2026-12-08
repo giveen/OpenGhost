@@ -10,7 +10,7 @@ async function main(){
  list.chat.settings.mode='auto';check('AUTO never displays ASK reset',!reset(await menu('b'))&&reads===0);
  list.chat.settings.mode='ask';check('ASK without saved rules has no reset entry',!reset(await menu('a')));check('ASK with saved rules displays reset',reset(await menu('b')));
  check('Reading one chat cannot borrow another chat’s rules',!reset(await menu('a'))&&reset(await menu('b')));
- const names=(await menu('b')).map(line=>line.name);check('Other chat actions retain their order',names.join(',')==='rename,fork,lock,permissions,delete');
+ const names=(await menu('b')).map(line=>line.name);check('Other chat actions retain their order',names.join(',')==='rename,fork,lock,memory,style,export-md,export-html,export-pdf,archive,permissions,delete');
  rules.set('b',[]);check('After clearing all rules the item disappears',!reset(await menu('b')));rules.set('b',['grant']);
  locked.add('b');const before=reads;check('Locked chats have no reset entry and do not read sealed rules',!reset(await menu('b'))&&reads===before);locked.delete('b');
  const original=list.library.permissions;list.library.permissions=async()=>{throw Error('fixture read error')};check('A permission read failure leaves useful menu actions but no reset',!reset(await menu('b'))&&(await menu('b')).some(line=>line.name==='rename'));list.library.permissions=original;

@@ -11,6 +11,7 @@ const OpenRouter = require('./openrouter');
 const OpenCode = require('./opencode');
 const Copilot = require('./copilot');
 const Antigravity = require('./antigravity');
+const Images = require('./images');
 const Local = require('./local');
 const Prices = require('./prices');
 
@@ -107,6 +108,18 @@ function register(fromApp) {
   if (!fromApp(event)) return { connected: false };
   const address = typeof extra?.address === 'string' ? extra.address : '';
   return Antigravity.status({ address }, { version: app.getVersion() });
+ });
+ // Image generation through the user's OpenAI key (desktop/images.js): the prompt and key ride along per call.
+ ipcMain.handle('llm:image', async (event, payload = {}) => {
+  if (!fromApp(event)) return { error: 'Image generation is only available in the app window.' };
+  try {
+   return await Images.generate({
+    key: typeof payload.key === 'string' ? payload.key : '', prompt: payload.prompt, size: payload.size,
+    quality: payload.quality, refPath: payload.refPath, cwd: typeof payload.cwd === 'string' ? payload.cwd : '',
+   });
+  } catch (error) {
+   return { error: error.message, code: error.code || '', status: error.status || 0 };
+  }
  });
  ipcMain.handle('antigravity:disconnect', async event => {
   if (!fromApp(event)) return { connected: false };

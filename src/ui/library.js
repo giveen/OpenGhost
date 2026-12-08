@@ -62,7 +62,6 @@ class Library {
   this.folders = (Array.isArray(index?.folders) ? index.folders : []).filter(folder => typeof folder?.path === 'string');
   this.chats = (Array.isArray(index?.chats) ? index.chats : []).filter(chat => chat?.id && typeof chat.folder === 'string');
   for (const chat of this.chats) {
-   delete chat.archived;
    if (!this.isHome(chat)) this.folder({ path: chat.folder });
   }
   this.onChange();
@@ -212,6 +211,64 @@ class Library {
   this.chats.push(chat);
   this.changed();
   return chat;
+ }
+
+ // A temporary chat: made off the index, so nothing about it is kept — no row, no saved messages, no memory.
+ // Its folder is real (the agent may work in it), but the chat itself leaves nothing behind when it closes.
+ createTemporary({ kind = '' } = {}) {
+  const now = Date.now();
+  const chat = { id: uid(), title: '', folder: this.home.path, space: this.space('Temporary chat'), created: now, updated: now, pinned: false, named: true, temporary: true, memoryOff: true, ...(kind === 'chat' ? { kind: 'chat' } : {}) };
+  if (window.openghost?.quick) chat.quick = true;
+  return chat;
+ }
+
+ // A temporary chat the user chooses to keep takes its place in the index like any other.
+ adopt(chat) {
+  if (!chat?.temporary || this.chats.some(item => item.id === chat.id)) return chat;
+  delete chat.temporary;
+  this.fresh.add(chat.id);
+  this.chats.push(chat);
+  this.changed();
+  return chat;
+ }
+
+ // Archive and trash are flags on the kept record: the list hides on them, the files stay until deleted for good.
+ archive(id, archived = true) { return this.update(id, { archived: !!archived }); }
+ trash(id, trashed = true) { return this.update(id, { trashed: !!trashed }); }
+
+ // Every chat gone: records, files and routines, the index saved empty.
+ removeAll() {
+  const gone = this.chats.splice(0);
+  for (const chat of gone) {
+   this.gone.add(chat.id);
+   this.fresh.delete(chat.id);
+   this.forget(chat.id);
+   this.removeFiles(chat.id);
+   window.Routines?.forget(chat.id);
+   if (this.isHome(chat)) window.openghost?.releaseFolder?.(this.cwdOf(chat)).catch(() => {});
+  }
+  this.changed();
+  return gone.length;
+ }
+
+ // What the words hit inside the messages of unlocked chats, for the list and Spotlight full-text search.
+ async searchBodies(query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const hits = [];
+  for (const chat of this.chats) {
+   if (chat.lock || chat.temporary || chat.trashed) continue;
+   const body = await this.conversation(chat.id).catch(() => null);
+   if (!body) continue;
+   body.messages.forEach((message, index) => {
+    if (message.role !== 'user' && message.role !== 'assistant') return;
+    const text = typeof message.content === 'string' ? message.content
+     : Array.isArray(message.content) ? message.content.map(part => part.text || '').filter(Boolean).join(' ') : (message.text || '');
+    const at = text.toLowerCase().indexOf(q);
+    if (at >= 0) hits.push({ id: chat.id, index, role: message.role, snippet: text.slice(Math.max(0, at - 40), at + q.length + 60).replace(/\s+/g, ' ').trim() });
+   });
+  }
+  return hits;
  }
 
  update(id, changes) {

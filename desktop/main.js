@@ -267,6 +267,30 @@ ipcMain.handle('image:save', async (event, name, bytes) => {
  await fs.promises.writeFile(choice.filePath, Buffer.from(bytes));
  return true;
 });
+// A transcript the user keeps as a file, saved where they pick.
+ipcMain.handle('file:saveText', async (event, { defaultName = 'export.md', content = '', filters = [] } = {}) => {
+ if (!fromApp(event)) return null;
+ const window = BrowserWindow.fromWebContents(event.sender);
+ const choice = await dialog.showSaveDialog(window, { defaultPath: String(defaultName), filters: Array.isArray(filters) && filters.length ? filters : [{ name: 'Text', extensions: ['md', 'txt', 'html'] }] });
+ if (choice.canceled || !choice.filePath) return null;
+ await fs.promises.writeFile(choice.filePath, String(content || ''), 'utf8');
+ return choice.filePath;
+});
+ipcMain.handle('file:savePdf', async (event, { defaultName = 'export.pdf', html = '' } = {}) => {
+ if (!fromApp(event)) return null;
+ const window = BrowserWindow.fromWebContents(event.sender);
+ const choice = await dialog.showSaveDialog(window, { defaultPath: String(defaultName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+ if (choice.canceled || !choice.filePath) return null;
+ const pdfWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
+ try {
+  await pdfWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(String(html || ''))}`);
+  const data = await pdfWin.webContents.printToPDF({ printBackground: true });
+  await fs.promises.writeFile(choice.filePath, data);
+  return choice.filePath;
+ } finally {
+  pdfWin.destroy();
+ }
+});
 ipcMain.handle('path:terminal', (event, target) => fromApp(event) ? Reveal.terminal(target, process.platform, knownFolders()) : 'missing');
 ipcMain.handle('path:copy', async (event, target) => {
  if (!fromApp(event) || typeof target !== 'string') return false;

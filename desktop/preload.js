@@ -213,6 +213,7 @@ contextBridge.exposeInMainWorld('openghost', {
   account: (provider, key) => ipcRenderer.invoke('llm:account', provider, key),
   speed: (provider, key, model) => ipcRenderer.invoke('llm:speed', provider, key, model),
   steps: () => ipcRenderer.invoke('llm:steps'),
+   image: payload => ipcRenderer.invoke('llm:image', payload),
  },
  // The keys come from the main process's memory, read before the window opened, so asking for them never waits on the disk.
  keys: {
@@ -227,6 +228,7 @@ contextBridge.exposeInMainWorld('openghost', {
   status: () => ipcRenderer.invoke('auth:status'),
   limits: () => ipcRenderer.invoke('auth:limits'),
  },
+ file: { saveText: payload => ipcRenderer.invoke('file:saveText', payload), savePdf: payload => ipcRenderer.invoke('file:savePdf', payload) },
  copilot: {
   status: extra => ipcRenderer.invoke('copilot:status', extra),
   disconnect: () => ipcRenderer.invoke('copilot:disconnect'),

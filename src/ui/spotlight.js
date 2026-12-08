@@ -118,7 +118,7 @@ class Spotlight {
   window.Skills?.watch(() => { this.syncChips(); if (this.open && this.mode === 'skills') this.search(); });
   this.list.addEventListener('click', event => {
    const row = event.target.closest('.spotlight-row');
-   if (row) this.go(row.dataset.id);
+   if (row) this.go(row.dataset.id, row.dataset.hit);
   });
   // The field keeps the caret while a chat is pressed.
   this.panel.addEventListener('pointerdown', event => { if (event.target !== this.input) event.preventDefault(); });
@@ -228,7 +228,7 @@ class Spotlight {
   this.gap.remove();
   const lib = this.library, words = this.input.value.toLowerCase().split(/\s+/).filter(Boolean);
   const plain = document.documentElement.dataset.workspace === 'chat';
-  const pool = lib.chats.filter(chat => !lib.isLocked?.(chat.id) && (plain ? chat.kind === 'chat' : chat.kind !== 'chat'));
+  const pool = lib.chats.filter(chat => !chat.archived && !chat.trashed && !lib.isLocked?.(chat.id) && (plain ? chat.kind === 'chat' : chat.kind !== 'chat'));
   if (!words.length) { this.render(this.grouped(pool.sort((a, b) => b.updated - a.updated).slice(0, RECENT))); return; }
   const whole = words.join(' '), found = [];
   for (const chat of pool) {
@@ -240,6 +240,25 @@ class Spotlight {
   }
   found.sort((a, b) => a.rank - b.rank || b.chat.updated - a.chat.updated);
   this.render(this.grouped(found.slice(0, SHOWN).map(item => item.chat)), words);
+  // Then what the words hit inside the messages of the other chats, under their titles.
+  const shown = new Set(found.map(item => item.chat.id));
+  lib.searchBodies?.(whole).then(hits => {
+   if (this.mode === 'skills' || !this.open || this.input.value.toLowerCase().split(/\s+/).filter(Boolean).join(' ') !== whole) return;
+   for (const hit of hits || []) {
+    if (shown.has(hit.id)) continue;
+    shown.add(hit.id);
+    const chat = lib.chat(hit.id);
+    if (!chat || chat.archived || chat.trashed || (plain ? chat.kind === 'chat' : chat.kind !== 'chat') === false) continue;
+    const el = this.row(chat);
+    el.dataset.hit = hit.index;
+    this.title(el.children[1], hit.snippet, words);
+    el.children[2].textContent = ago(chat.updated);
+    this.list.append(el);
+    this.rows.set(chat.id, el);
+    this.found.push(chat);
+   }
+   if (hits?.length) { this.none.hidden = true; this.root.classList.add('has-results'); }
+  }).catch(() => {});
  }
 
  // Chats of one folder stand together under its name, where the best of them stands; chats with no folder stand alone.
@@ -349,11 +368,20 @@ class Spotlight {
   if (reveal) el.scrollIntoView({ block: 'nearest' });
  }
 
- go(id) {
+ go(id, hit = null) {
   this.close({ focus: false });
   if (id.startsWith('skill:')) this.onSkill?.(id.slice(6));
   // The chat found is open and its message field has the keys, as if it had been pressed in the list.
-  else Promise.resolve(this.chat.open(id)).then(() => this.onChat?.(), () => {});
+  else Promise.resolve(this.chat.open(id)).then(() => {
+   const at = hit === null || hit === undefined ? -1 : Number(hit);
+   const entry = at >= 0 ? this.chat.active?.messages?.[at] : null, el = entry && this.chat.nodes?.get(entry);
+   if (el) {
+    el.scrollIntoView({ block: 'center' });
+    el.classList.add('is-hit');
+    setTimeout(() => el.classList.remove('is-hit'), 1800);
+   }
+   this.onChat?.();
+  }, () => {});
  }
 
  // The plates under the field: Skills, while there are any and the field holds no capsule yet.
