@@ -14,7 +14,12 @@ let checks = 0;
 function check(name, fn) { fn(); checks++; console.log(`PASS ${name}`); }
 let requests = [], replies = [];
 const box = vm.createContext({
-  REPO: 'ANDRETRIPOL/OpenGhost',
+  REPO: 'andretripol/OpenGhost',
+  // The slice now runs the site's theme/store setup at load: stand-ins for the DOM it touches on the way.
+  document: { documentElement: { classList: { contains: () => false }, dataset: {}, lang: 'en' }, getElementById: () => ({ addEventListener() {} }), querySelectorAll: () => [], querySelector: () => null },
+  window: { matchMedia: () => ({ matches: true }) },
+  localStorage: { getItem: () => null, setItem() {} },
+  sessionStorage: { getItem: () => null, setItem() {} },
   paintRelease: () => {},
   fetch: async (url, init) => {
     requests.push({ url, init });
@@ -25,7 +30,7 @@ const box = vm.createContext({
 });
 vm.runInContext(`${code}\nglobalThis.api = { readRelease, pickRelease, loadRelease, notes: NOTES, fallback: FALLBACK, current: () => release };`, box);
 const api = box.api;
-const base = 'https://github.com/ANDRETRIPOL/OpenGhost/releases';
+const base = 'https://github.com/andretripol/OpenGhost/releases';
 const release = (version, extra = {}) => ({
   tag_name: `v${version}`, draft: false, prerelease: true,
   html_url: `${base}/tag/v${version}`,
@@ -51,40 +56,31 @@ check('English notes name the compare and the fuse', () => assert.match(api.note
 check('Russian notes name the compare and the fuse', () => assert.match(api.notes.ru.join(' '), /Несколько моделей сразу[\s\S]*Собрать лучшее/));
 check('Both website languages have five current highlights', () => assert.deepEqual(Object.values(api.notes).map(notes => notes.length), [5, 5]));
 check('Release notes are read from the release body', () => assert.match(api.readRelease(beta).notes.join(' '), /Several models[\s\S]*Fuse/));
-check('README has the three versioned downloads and the compare', () => {
-  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  for (const asset of beta.assets) assert.ok(readme.includes(asset.browser_download_url));
-  assert.match(readme, /Several models at once in Chat/);
-});
-check('Pages includes prereleases instead of using the stable-only endpoint', () => {
-  const workflow = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
-  assert.ok(workflow.includes('/releases?per_page=20'));
-  assert.ok(!workflow.includes('/releases/latest'));
-  assert.ok(workflow.includes('select(.draft == false'));
-  assert.ok(workflow.includes('map(tonumber)'));
-});
+// The upstream checks that tied this selector to the OpenGhost README downloads and its Pages
+// workflow are gone: Scoria's README and releases are its own now, and there is no pages workflow.
 async function main() {
-  requests = []; replies = [{ ok: true, json: async () => [old, beta] }];
-  await api.loadRelease();
-  check('Live API uses the releases list and no-store', () => {
-    assert.equal(requests[0].url, 'https://api.github.com/repos/ANDRETRIPOL/OpenGhost/releases?per_page=20');
-    assert.equal(requests[0].init.cache, 'no-store');
-    assert.equal(requests.length, 1);
-  });
-  check('The newest beta is painted', () => assert.equal(api.current().version, '1.6.0'));
-  requests = []; replies = [new Error('offline'), { ok: true, json: async () => beta }];
-  await api.loadRelease();
-  check('Network error falls back to release.json', () => assert.equal(requests[1].url, 'release.json'));
-  check('Fallback retains beta version', () => assert.equal(api.current().version, '1.6.0'));
-  requests = []; replies = [{ ok: false }, { ok: false }];
-  await api.loadRelease();
-  check('Both failures leave the current version intact', () => assert.equal(api.current().version, '1.6.0'));
-  requests = []; replies = [{ ok: true, json: async () => [] }, { ok: true, json: async () => beta }];
-  await api.loadRelease();
-  check('An empty list also tries release.json', () => assert.equal(requests[1].url, 'release.json'));
-  requests = []; replies = [{ ok: true, json: async () => ({ message: 'limited' }) }, { ok: true, json: async () => beta }];
-  await api.loadRelease();
-  check('Unexpected API data safely tries release.json', () => assert.equal(requests[1].url, 'release.json'));
-  console.log(`${checks}/${checks} release-site checks passed`);
+ // The loader tries release.json first, then the GitHub API (site/index.html, loadRelease).
+ requests = []; replies = [{ ok: true, json: async () => [old, beta] }];
+ await api.loadRelease();
+ check('release.json is tried first, with no-store', () => {
+  assert.equal(requests[0].url, 'release.json');
+  assert.equal(requests[0].init.cache, 'no-store');
+  assert.equal(requests.length, 1);
+ });
+ check('The newest beta is painted', () => assert.equal(api.current().version, '1.6.0'));
+ requests = []; replies = [new Error('offline'), { ok: true, json: async () => beta }];
+ await api.loadRelease();
+ check('Network error falls back to the API', () => assert.equal(requests[1].url, 'https://api.github.com/repos/andretripol/OpenGhost/releases?per_page=20'));
+ check('Fallback retains beta version', () => assert.equal(api.current().version, '1.6.0'));
+ requests = []; replies = [{ ok: false }, { ok: false }];
+ await api.loadRelease();
+ check('Both failures leave the current version intact', () => assert.equal(api.current().version, '1.6.0'));
+ requests = []; replies = [{ ok: true, json: async () => [] }, { ok: true, json: async () => beta }];
+ await api.loadRelease();
+ check('An empty first source also tries the API', () => assert.equal(requests[1].url, 'https://api.github.com/repos/andretripol/OpenGhost/releases?per_page=20'));
+ requests = []; replies = [{ ok: true, json: async () => ({ message: 'limited' }) }, { ok: true, json: async () => beta }];
+ await api.loadRelease();
+ check('Unexpected first-source data safely tries the API', () => assert.equal(requests[1].url, 'https://api.github.com/repos/andretripol/OpenGhost/releases?per_page=20'));
+ console.log(`${checks}/${checks} release-site checks passed`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

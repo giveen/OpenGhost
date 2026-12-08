@@ -302,7 +302,7 @@ function rowCells(line) {
 
 // The name a row of a sum goes by when a model writes the sum out itself. The word ends where its letters do: \b
 // knows only Latin letters and would not see the end of a Russian word.
-const TOTAL_WORD = /^(total|sum|subtotal|result|итого|итог|всего)(?![\p{L}\d])/iu;
+const TOTAL_WORD = /^(total|sum|subtotal|result|итого|итог|всего|разом|усього|всього|підсумок)(?![\p{L}\d])/iu;
 // A row is the sum when that word is all of its name, or when the word opens the name and the number beside it is
 // the sum indeed: `Total fat` on a food label is a row like any other.
 function sumRow(label, value, sum) {
@@ -311,8 +311,10 @@ function sumRow(label, value, sum) {
 }
 
 // What the line of a sum is called when the model asked for it with the bare word: the word as written, set with
-// a capital; but `total` among rows written in Russian is said in Russian, like the rows.
-const sumName = (word, lines) => /^total$/i.test(word) && /[а-яё]/i.test(lines.join(' ')) ? 'Итого' : word[0].toUpperCase() + word.slice(1);
+// a capital; but `total` among rows written in Russian is said in Russian, like the rows, and in Ukrainian among
+// Ukrainian rows (a letter only Ukrainian has, or Cyrillic rows while the app speaks Ukrainian and none only Russian has).
+const cyrillicTotal = text => /[іїєґ]/i.test(text) || (globalThis.I18n?.lang === 'uk' && !/[ыэъё]/i.test(text)) ? 'Разом' : 'Итого';
+const sumName = (word, lines) => /^total$/i.test(word) && /[а-яёіїєґ]/i.test(lines.join(' ')) ? cyrillicTotal(lines.join(' ')) : word[0].toUpperCase() + word.slice(1);
 
 // A value with its unit, written the way the numbers of a drawing are: 11 600 ₽, $1 200, 38,4 s, 12%, −4.
 const withUnit = (value, before, after) => `${value < 0 ? '−' : ''}${before}${format(Math.abs(value))}${after ? (/^[%°]/.test(after) ? after : ` ${after}`) : ''}`;

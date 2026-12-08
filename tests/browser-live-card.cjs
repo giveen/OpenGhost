@@ -18,7 +18,7 @@ function check(name, value) {
 // 1. Structural & i18n parity checks across all 6 languages.
 {
  const keys = ['browser.live', 'browser.live.open', 'browser.live.starting', 'deed.browserWait'];
- const files = ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-zh.js'];
+ const files = ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-uk.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-zh.js'];
  for (const file of files) {
   const src = read(file);
   for (const key of keys) {
@@ -273,6 +273,7 @@ function check(name, value) {
   // Verify slow browser_read aborts immediately when signal fires (Take control mid-step never hangs).
   guest.debugger = { isAttached: () => true, attach() {}, on() {}, removeListener() {}, sendCommand: async () => ({}) };
   guest.executeJavaScript = () => new Promise(() => {});
+  guest.executeJavaScriptInIsolatedWorld = () => new Promise(() => {});
   const ac = new AbortController();
   const started = Date.now();
   setTimeout(() => ac.abort(), 30);

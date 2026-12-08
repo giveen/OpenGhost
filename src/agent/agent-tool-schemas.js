@@ -132,7 +132,7 @@ const SCHEMAS = [
   ref: { type: 'integer', description: 'Scroll this element into view instead' },
  }),
  fn('browser_screenshot', 'Capture the page in the built-in browser, not the desktop or app frame. Returns an inline preview. To attach the screenshot on a website, pass save_to: it creates a new normal unencrypted PNG file at original resolution and reports its path. Does not change app/page zoom or window size. Choose the viewport, full_page, a visible element ref, or a rectangle.', {
-  full_page: { type: 'boolean', description: 'The page from the top, up to four screens tall; not together with a ref or rectangle' },
+  full_page: { type: 'boolean', description: 'The page from the top, up to four viewport heights; truncated: true when taller. Not with a ref or rectangle' },
   save_to: { type: 'string', minLength: 1, description: 'New .png file path, relative to the project folder or absolute. Existing files are never overwritten' },
   ref: { type: 'integer', description: 'Capture this visible element from the latest snapshot without scrolling it' },
   x: { type: 'number', description: 'Left of a rectangle in visible-page pixels, not desktop pixels; provide all four rectangle values' },

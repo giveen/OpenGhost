@@ -18,7 +18,7 @@ function loadI18n() {
   document: { documentElement: { lang: 'en' } },
  };
  vm.createContext(sandbox);
- for (const file of ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-zh.js']) {
+ for (const file of ['src/i18n/i18n.js', 'src/i18n/i18n-ru.js', 'src/i18n/i18n-uk.js', 'src/i18n/i18n-it.js', 'src/i18n/i18n-fr.js', 'src/i18n/i18n-pt.js', 'src/i18n/i18n-zh.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
  }
  return sandbox.window.I18n;
@@ -497,7 +497,7 @@ async function main() {
   'settings.copilot.disconnect', 'settings.copilot.waiting', 'settings.copilot.connected',
   'settings.copilot.key', 'settings.copilot.keyHint', 'error.copilot.cli', 'error.copilot.login',
  ];
- for (const lang of ['en', 'ru', 'it', 'fr', 'pt', 'zh']) {
+ for (const lang of ['en', 'ru', 'uk', 'it', 'fr', 'pt', 'zh']) {
   I18n.set(lang);
   for (const key of keys) {
    assert.ok(I18n.has(key), `Missing ${key} in ${lang}`);

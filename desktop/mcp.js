@@ -450,16 +450,20 @@ class McpManager {
   if (!active || !rt) return;
   const { client } = active;
   const caps = rt.capabilities || client.getServerCapabilities() || {};
+  // A failed listing is said, not shown as an empty server: the first failure becomes the server's error.
+  let failure = '';
+  const failed = err => { failure ||= err?.message || String(err); };
   if ((scope === 'all' || scope === 'tools') && caps.tools !== undefined) {
-   try { rt.tools = await this.listAll(client, 'listTools', 'tools'); } catch { rt.tools = []; }
+   try { rt.tools = await this.listAll(client, 'listTools', 'tools'); } catch (err) { rt.tools = []; failed(err); }
   }
   if ((scope === 'all' || scope === 'resources') && caps.resources !== undefined) {
-   try { rt.resources = await this.listAll(client, 'listResources', 'resources'); } catch { rt.resources = []; }
-   try { rt.resourceTemplates = await this.listAll(client, 'listResourceTemplates', 'resourceTemplates'); } catch { rt.resourceTemplates = []; }
+   try { rt.resources = await this.listAll(client, 'listResources', 'resources'); } catch (err) { rt.resources = []; failed(err); }
+   try { rt.resourceTemplates = await this.listAll(client, 'listResourceTemplates', 'resourceTemplates'); } catch (err) { rt.resourceTemplates = []; failed(err); }
   }
   if ((scope === 'all' || scope === 'prompts') && caps.prompts !== undefined) {
-   try { rt.prompts = await this.listAll(client, 'listPrompts', 'prompts'); } catch { rt.prompts = []; }
+   try { rt.prompts = await this.listAll(client, 'listPrompts', 'prompts'); } catch (err) { rt.prompts = []; failed(err); }
   }
+  if (failure) rt.error = failure;
   this.emitChanged();
  }
 

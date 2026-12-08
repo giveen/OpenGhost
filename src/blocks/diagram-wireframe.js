@@ -31,7 +31,7 @@ const WT = {
  tag: [11, 600, 14], value: [28, 650, 32], price: [24, 650, 28], btn: [13, 600, 18], logo: [15, 650, 18], quote: [13.5, 450, 20], q: [13.5, 600, 20],
 };
 const WF_ICONS = ['spark', 'bolt', 'shield', 'chart', 'heart', 'clock', 'star', 'check'];
-const WF_AREA = /(comment|message|question|details|коммент|сообщ|вопрос|описан|задач|пожелан|текст)/i;
+const WF_AREA = /(comment|message|question|details|коммент|сообщ|вопрос|описан|задач|пожелан|текст|коментар|повідомл|питанн|опис|завданн|побажан)/i;
 
 function wfItem(text) {
  const s = cleanLabel(text), at = s.search(/:\s/);
@@ -222,8 +222,8 @@ function wireframeScene(page, tones, { width }) {
   },
   plan: {
    split(item) {
-    const featured = /(\*|★)\s*$|\((popular|популяр|хит|best|рекоменд)[^)]*\)\s*$/i.test(item.title);
-    const name = item.title.replace(/\s*(\*+|★)\s*$|\s*\((popular|популяр|хит|best|рекоменд)[^)]*\)\s*$/i, '').trim();
+    const featured = /(\*|★)\s*$|\((popular|популяр|хит|хіт|best|рекоменд)[^)]*\)\s*$/i.test(item.title);
+    const name = item.title.replace(/\s*(\*+|★)\s*$|\s*\((popular|популяр|хит|хіт|best|рекоменд)[^)]*\)\s*$/i, '').trim();
     const parts = item.desc.split(/\s*[·|;]\s*|,\s+/).map(part => part.trim()).filter(Boolean);
     return { featured, name, price: parts[0] || '', features: parts.slice(1) };
    },

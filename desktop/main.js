@@ -218,6 +218,7 @@ function createWindow(unseen = false) {
 }
 
 ipcMain.handle('folder:pick', async event => {
+ if (!fromApp(event)) return null;
  const win = BrowserWindow.fromWebContents(event.sender);
  const result = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory', 'promptToCreate'] });
  if (result.canceled || !result.filePaths.length) return null;
@@ -226,17 +227,18 @@ ipcMain.handle('folder:pick', async event => {
  return { path: folder, name: path.basename(folder) || folder };
 });
 
-ipcMain.handle('folder:reveal', (event, folder) => typeof folder === 'string' && shell.openPath(folder));
-ipcMain.handle('folder:chats', () => Tools.CHATS);
+ipcMain.handle('folder:reveal', (event, folder) => fromApp(event) && typeof folder === 'string' && shell.openPath(folder));
+ipcMain.handle('folder:chats', event => fromApp(event) ? Tools.CHATS : '');
 ipcMain.handle('folder:release', (event, folder) => fromApp(event) && Tools.release(folder));
-ipcMain.handle('store:read', (event, key) => readStore(key));
+ipcMain.handle('store:read', (event, key) => fromApp(event) ? readStore(key) : null);
 // With the quick chat there are two windows over one store: each is told what the other has written.
 const told = (event, key) => { for (const other of BrowserWindow.getAllWindows()) if (other.webContents !== event.sender && !other.isDestroyed()) other.webContents.send('store:changed', key); };
-ipcMain.handle('store:write', (event, key, value) => writeStore(key, value).then(() => told(event, key)));
-ipcMain.handle('store:remove', (event, key) => removeStore(key).then(() => told(event, key)));
+ipcMain.handle('store:write', (event, key, value) => fromApp(event) ? writeStore(key, value).then(() => told(event, key)) : null);
+ipcMain.handle('store:remove', (event, key) => fromApp(event) ? removeStore(key).then(() => told(event, key)) : null);
 // The page sends its background once it opens and whenever the theme changes: the title bar buttons sit on it,
 // and the window shows it wherever the page has not painted yet, as while resizing.
 ipcMain.on('window:titlebar', (event, color, symbols) => {
+ if (!fromApp(event)) return;
  const win = BrowserWindow.fromWebContents(event.sender);
  const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
  if (!win || !hex(color)) return;

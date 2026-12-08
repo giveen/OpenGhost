@@ -287,6 +287,7 @@ async function writeFile(id, { path: file, content }, cwd) {
  let existed = false, crlf = false, bom = false;
  try {
   const old = await fs.promises.readFile(full);
+  if (old.length > READ.max) return { error: `${file} is larger than 20 MB, too large to rewrite whole. Read it in parts with read_file and edit the part you need instead.` };
   existed = true;
   bom = old[0] === 0xef && old[1] === 0xbb && old[2] === 0xbf;
   crlf = old.includes('\r\n');
@@ -305,6 +306,7 @@ async function editFile(id, { path: file, old_string: before, new_string: after,
  if (before === after) return { error: 'old_string and new_string are the same' };
  const full = resolvePath(cwd, file);
  const buffer = await fs.promises.readFile(full).catch(error => { throw Object.assign(error, { file }); });
+ if (buffer.length > READ.max) return { error: `${file} is larger than 20 MB, too large to edit safely. Read it in parts with read_file and edit a smaller unique piece instead.` };
  if (isBinary(buffer)) return { error: `${file} is a binary file` };
  const bom = buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf;
  const text = decode(buffer), crlf = text.includes('\r\n');
@@ -591,7 +593,7 @@ async function runTool(id, name, args, cwd, sender) {
   if (browser) return await cancellable(String(id || ''), signal => Browser.run(name, params, sender, signal, files ? { file: given => browserFile(cwd, given) } : null));
   return await tool(String(id || ''), params, cwd);
  } catch (error) {
-  return { error: explain(error, error.file) };
+  return { error: explain(error, error.file), code: error.code || 'browser_error' };
  }
 }
 

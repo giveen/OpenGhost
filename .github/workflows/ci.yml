@@ -1,0 +1,25 @@
+name: CI
+
+# Runs on every push and pull request: syntax/asset checks, lint, and the Node test suites.
+# The Electron *-ui suites (test:*-ui scripts) need a display and stay manual for now.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

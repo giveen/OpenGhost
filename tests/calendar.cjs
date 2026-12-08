@@ -26,6 +26,7 @@ check('UNTIL is the last one a repeat may fall on', walls('FREQ=DAILY;UNTIL=2026
 check('The first time counts even if the rule would not give it', walls('FREQ=WEEKLY;BYDAY=MO;COUNT=2', at(2026, 11, 24, 9)), ['2026-11-24 09:00', '2026-11-30 09:00']);
 check('A rule round-trips through its text', C.formatRule(C.parseRule('FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR;COUNT=5')), 'FREQ=MONTHLY;INTERVAL=2;COUNT=5;BYDAY=-1FR');
 check('A rule by the week number is not taken', C.parseRule('FREQ=YEARLY;BYWEEKNO=20'), null);
+check('A rule by the second is taken at :00 and not at any other second', [C.parseRule('FREQ=DAILY;BYSECOND=0')?.freq, C.parseRule('FREQ=DAILY;BYSECOND=30')], ['daily', null]);
 
 // Zones and the clock's changes (Paris: 29 March 2026 02:00 → 03:00, 25 October 2026 03:00 → 02:00).
 check('Paris in winter is UTC+1, in summer UTC+2', [C.offset(Date.UTC(2026, 0, 10), 'Europe/Paris'), C.offset(Date.UTC(2026, 6, 10), 'Europe/Paris')], [60, 120]);

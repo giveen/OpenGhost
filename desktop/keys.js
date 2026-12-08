@@ -16,9 +16,17 @@ let keys = {};
 
 const file = () => path.join(app.getPath('userData'), 'store', 'auth', 'keys.bin');
 const encrypted = () => safeStorage.isEncryptionAvailable();
+let warnedPlaintext = false;
+// Without an OS keychain the keys file is plaintext (owner-readable only): said once, in the log and to the page.
+function warnPlaintext(context) {
+ if (warnedPlaintext || encrypted()) return;
+ warnedPlaintext = true;
+ console.warn(`Scoria: no OS keychain available, API keys are stored in plaintext (${context}).`);
+}
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 function load() {
+ warnPlaintext('load');
  try {
   const data = fs.readFileSync(file());
   const saved = JSON.parse(encrypted() ? safeStorage.decryptString(data) : data.toString('utf8'));
@@ -30,6 +38,7 @@ function load() {
 
 // Swapped whole, so the file is never left half-written.
 function save(value) {
+ warnPlaintext('save');
  const text = JSON.stringify(value), target = file(), temp = `${target}.tmp`;
  fs.mkdirSync(path.dirname(target), { recursive: true });
  fs.writeFileSync(temp, encrypted() ? safeStorage.encryptString(text) : text, { mode: 0o600 });
@@ -54,7 +63,8 @@ function write(provider, key) {
 }
 
 function register(fromApp) {
- ipcMain.on('keys:read', event => { event.returnValue = fromApp(event) ? { ...keys } : {}; });
+ipcMain.on('keys:read', event => { event.returnValue = fromApp(event) ? { ...keys } : {}; });
+ ipcMain.on('keys:plaintext', event => { event.returnValue = fromApp(event) ? !encrypted() : false; });
  ipcMain.handle('keys:write', (event, provider, key) => {
   if (!fromApp(event) || !PROVIDERS.has(provider) || typeof key !== 'string') return false;
   write(provider, key.trim());

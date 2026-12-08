@@ -217,6 +217,7 @@ contextBridge.exposeInMainWorld('openghost', {
  // The keys come from the main process's memory, read before the window opened, so asking for them never waits on the disk.
  keys: {
   read: () => ipcRenderer.sendSync('keys:read'),
+  plaintext: () => ipcRenderer.sendSync('keys:plaintext'),
   write: (provider, key) => ipcRenderer.invoke('keys:write', provider, key),
  },
  auth: {

@@ -70,6 +70,6 @@ npm start
 - **Syntax & asset check:** `npm run check`
 - **Unit tests:** `npm test`
 - **Installers:**
-  - Windows: `npm run dist` (`dist/OpenGhost-<version>-Setup.exe`)
-  - macOS: `npm run dist:mac` (`dist/OpenGhost-<version>-mac.dmg`)
-  - Linux: `npm run dist:linux` (`tar.gz`, `AppImage`, and `.deb`, or `npm run dist:deb` / `npm run dist:appimage`)
+  - Windows: `npm run dist` (`dist/Scoria-<version>-Setup.exe`)
+  - Linux: `npm run dist:linux` (`tar.gz`, `AppImage`, and `.deb`, or `npm run dist:deb` / `npm run dist:appimage`); updates on Linux open the release page rather than replacing the app in place
+  - macOS: no published build yet (there is no signed DMG); run from source above

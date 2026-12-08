@@ -274,7 +274,11 @@ function parseRule(text, { zone = 'local' } = {}) {
   else if (key === 'WKST') rule.wkst = Math.max(0, CODES.indexOf(value.toUpperCase()));
   else if (key === 'BYDAY') rule.byday = value.split(',').map(item => /^([+-]?\d{1,2})?(SU|MO|TU|WE|TH|FR|SA)$/i.exec(item.trim())).filter(Boolean).map(match => ({ n: match[1] ? parseInt(match[1], 10) : 0, day: CODES.indexOf(match[2].toUpperCase()) }));
   else if (['BYMONTHDAY', 'BYMONTH', 'BYYEARDAY', 'BYSETPOS', 'BYHOUR', 'BYMINUTE'].includes(key)) rule[key.toLowerCase()] = value.split(',').map(item => parseInt(item, 10)).filter(Number.isFinite);
-  else if (key === 'BYWEEKNO' || key === 'BYSECOND') rule.unsupported = true;
+  else if (key === 'BYSECOND') {
+   // Our times are minute-precise, so :00 always holds; any other second cannot be said here.
+   if (!value.split(',').map(item => parseInt(item, 10)).every(second => second === 0)) rule.unsupported = true;
+  }
+  else if (key === 'BYWEEKNO') rule.unsupported = true;
  }
  if (!FREQS.includes(rule.freq) || rule.unsupported) return null;
  return clean(rule);

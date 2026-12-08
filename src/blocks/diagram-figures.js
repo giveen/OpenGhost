@@ -19,7 +19,7 @@ function parseMetrics(lines) {
    const run = cell.split(/[\s,;]+/).filter(Boolean).map(number);
    // good or bad in a cell of its own says which way the change is welcome; it is not a note to print.
    if (/^(?:good|bad|warn)$/i.test(cell)) mood = cell.toLowerCase();
-   else if (!tile.target && (m = /^(?:of|out of|from|из|\/)\s*(.+)$/i.exec(cell)) && amount(m[1])) tile.target = { value: amount(m[1]).value, text: unquote(cell) };
+   else if (!tile.target && (m = /^(?:of|out of|from|из|з|із|\/)\s*(.+)$/i.exec(cell)) && amount(m[1])) tile.target = { value: amount(m[1]).value, text: unquote(cell) };
    else if (!tile.trend && run.length >= 3 && run.every(Number.isFinite)) tile.trend = run;
    else if (!tile.change && (m = /^([+\-−–▲▼↑↓])\s*(.*?)(?:\s+(good|bad))?$/i.exec(cell)) && /\d/.test(m[2])) tile.change = { text: `${'+▲↑'.includes(m[1]) ? '+' : '−'}${m[2]}`, mood: (m[3] || '').toLowerCase() };
    else tile.note = tile.note ? `${tile.note} · ${unquote(cell)}` : unquote(cell);
@@ -100,8 +100,8 @@ function metricsScene(data, tones, { width }) {
 // Values against what is normal for them. A row is a name, the value and the range: 130-170, or <5.2, or >30.
 // A bound may be said in words, up to 15 or не менее 4,2; the longer sayings come first, so that `не более` is
 // not read as `более`.
-const BOUND_HIGH = /^(?:<=?|≤|до|не более|не больше|не выше|менее|меньше|ниже|макс\.?|max\.?|under|below|up to|at most|less than|no more than|not more than)\s*(.+)$/i;
-const BOUND_LOW = /^(?:>=?|≥|от|не менее|не меньше|не ниже|более|больше|выше|мин\.?|min\.?|over|above|from|at least|more than|no less than|not less than)\s*(.+)$/i;
+const BOUND_HIGH = /^(?:<=?|≤|до|не более|не больше|не выше|менее|меньше|ниже|не більше|не вище|менше|нижче|макс\.?|max\.?|under|below|up to|at most|less than|no more than|not more than)\s*(.+)$/i;
+const BOUND_LOW = /^(?:>=?|≥|от|не менее|не меньше|не ниже|более|больше|выше|від|не менше|не нижче|більше|вище|мін|мин\.?|min\.?|over|above|from|at least|more than|no less than|not less than)\s*(.+)$/i;
 const RANGE = /^([+\-−]?\d[\d.,]*?)\s*(?:-|–|—|\.{2,}|\s(?:to|до)\s)\s*([+\-−]?\d[\d.,]*)(?![\d.,])/i;
 
 function parseRanges(lines) {
@@ -287,7 +287,7 @@ function parseSteps(lines) {
   base ??= indent;
   const last = data.steps[data.steps.length - 1];
   if (indent > base && last) {
-   const warn = /^(?:!+|⚠️?|warning:|caution:|внимание:|осторожно:)\s*/i.exec(line);
+   const warn = /^(?:!+|⚠️?|warning:|caution:|внимание:|осторожно:|увага:|обережно:)\s*/i.exec(line);
    last.notes.push({ text: cleanLabel(line.slice(warn ? warn[0].length : 0)), warn: !!warn });
    continue;
   }
@@ -352,7 +352,7 @@ function parseWaterfall(lines) {
    if ((m = /^title(?:\s*:\s*|\s+)(.+)$/i.exec(line))) { data.title = unquote(m[1]); continue; }
    if ((m = /^unit(?:\s*:\s*|\s+)(.+)$/i.exec(line))) { data.unit = unquote(m[1]); continue; }
   }
-  const cells = rowCells(line), total = /^(?:=|total|sum|subtotal|итого|итог|всего)\s*(.*)$/i.exec(cells[1] || '');
+  const cells = rowCells(line), total = /^(?:=|total|sum|subtotal|итого|итог|всего|разом|усього|всього|підсумок)\s*(.*)$/i.exec(cells[1] || '');
   const a = amount(total ? total[1] : cells[1] || '');
   if (cells[0] && (a || total)) data.rows.push({ label: unquote(cells[0]), value: a ? a.value : null, total: !!total, signed: !!a?.signed });
   if (cells[0] && a) units.add(a.before || a.after);
@@ -557,7 +557,7 @@ function sankeyScene(data, tones, { width }) {
 
 // A value for every day, drawn as a calendar, or a table of rows and columns whose cells are numbers or marks.
 // Days are lines of `2026-09-01 | 45`; a table starts with `cols A, B, C` and goes on with `Row | 1 | 0 | 3`.
-const MARK_ON = /^(?:x|х|✓|✔|✅|☑|v|yes|y|да|true|on|\+|●|•|★)$/i, MARK_OFF = /^(?:-|–|—|−|✗|✘|✕|×|❌|☐|○|no|n|нет|false|off|·|)$/i;
+const MARK_ON = /^(?:x|х|✓|✔|✅|☑|v|yes|y|да|так|true|on|\+|●|•|★)$/i, MARK_OFF = /^(?:-|–|—|−|✗|✘|✕|×|❌|☐|○|no|n|нет|ні|false|off|·|)$/i;
 // An emoji is often followed by a sign that asks for its coloured form; a mark is told without it.
 const EMOJI_FORM = new RegExp(String.fromCharCode(0xfe0f), 'g');
 
@@ -1067,14 +1067,14 @@ function bracketScene(data, tones, { width }) {
 // Food: what a day or a dish gives. A row named for energy is the total, rows named for protein, fat and carbs are
 // what it is made of, each with `of N` for the goal; any other row with calories is a meal or a dish, which may
 // carry what it gives of the three after a bar: 18 / 12 / 58, or P 18 · F 12 · C 58.
-const ENERGY = /^(?:калори|энерги|ккал|calor|energy|kcal)/iu;
+const ENERGY = /^(?:калори|энерги|калорі|енергі|ккал|calor|energy|kcal)/iu;
 const KCAL = /ккал|kcal|cal(?![\p{L}])/iu;
 const MACROS = [
- ['protein', /^(?:белк|protein|prot(?![\p{L}])|б(?![\p{L}]))/iu, 4, 's1'],
+ ['protein', /^(?:белк|білк|protein|prot(?![\p{L}])|б(?![\p{L}]))/iu, 4, 's1'],
  ['fat', /^(?:жир|fat|ж(?![\p{L}]))/iu, 9, 's2'],
- ['carbs', /^(?:углевод|carb|у(?![\p{L}]))/iu, 4, 's3'],
+ ['carbs', /^(?:углевод|вуглевод|carb|у(?![\p{L}]))/iu, 4, 's3'],
 ];
-const GOAL = /^(?:of|out of|from|из|\/|goal|цель|норма)\s*:?\s*(.+)$/i;
+const GOAL = /^(?:of|out of|from|из|з|із|\/|goal|цель|ціль|мета|норма)\s*:?\s*(.+)$/i;
 
 function macroSplit(text) {
  const named = {};

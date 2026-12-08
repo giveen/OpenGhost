@@ -591,13 +591,87 @@ function install(base = 1) {
   if (!el || el === el.ownerDocument.body || el === el.ownerDocument.documentElement) return 'none';
   return el.isContentEditable || TYPING.has(roleOf(el)) || el.matches('input:not([type=hidden]),textarea,select') ? 'field' : 'none';
  }
- window.__og = { snapshot, typing, point, choose, reveal, quiet, has, image, imageIn, photos, box: ref => rectOf(element(ref)), document: () => state.document, field, fill,
+// Serialize a bounded prefix incrementally, not outerHTML followed by slice.
+ // Do not enter frames/shadow roots or materialize whole character-data nodes.
+ function read(max) {
+  const HTML = 'http://www.w3.org/1999/xhtml';
+  const VOID = new Set(['area', 'base', 'basefont', 'bgsound', 'br', 'col', 'embed', 'frame', 'hr', 'img', 'input', 'keygen', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+  const RAW = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext', 'noscript']);
+  const entities = { '&': '&amp;', '\u00a0': '&nbsp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
+  const parts = [];
+  let remaining = max, sourceTruncated = false;
+  const push = text => {
+   if (text.length > remaining) {
+    parts.push(text.slice(0, remaining));
+    remaining = 0; sourceTruncated = true;
+    return false;
+   }
+   parts.push(text); remaining -= text.length;
+   return true;
+  };
+  const data = (length, slice, attribute = false, raw = false) => {
+   for (let offset = 0; offset < length && !sourceTruncated;) {
+    const size = Math.min(4096, remaining + 1, length - offset);
+    const chunk = slice(offset, size);
+    push(raw ? chunk : chunk.replace(attribute ? /[&\u00a0"<>]/g : /[&\u00a0<>]/g, char => entities[char]));
+    offset += size;
+   }
+  };
+  const close = tag => push('</') && push(tag) && push('>');
+  // One cursor per ancestor, not an array of all descendants or a recursive walk.
+  const stack = [{ next: document.documentElement, tag: null }];
+  while (stack.length && !sourceTruncated) {
+   const frame = stack[stack.length - 1], node = frame.next;
+   if (!node) {
+    stack.pop();
+    if (frame.tag !== null) close(frame.tag);
+    continue;
+   }
+   frame.next = stack.length === 1 ? null : node.nextSibling;
+   if (node.nodeType === 1) {
+    const html = node.namespaceURI === HTML;
+    const tag = html || ['http://www.w3.org/2000/svg', 'http://www.w3.org/1998/Math/MathML'].includes(node.namespaceURI) ? node.localName : node.tagName;
+    if (!push('<') || !push(tag)) break;
+    for (const attr of node.attributes) {
+     let name = attr.name;
+     if (attr.namespaceURI === 'http://www.w3.org/XML/1998/namespace') name = `xml:${attr.localName}`;
+     else if (attr.namespaceURI === 'http://www.w3.org/2000/xmlns/') name = attr.localName === 'xmlns' ? 'xmlns' : `xmlns:${attr.localName}`;
+     else if (attr.namespaceURI === 'http://www.w3.org/1999/xlink') name = `xlink:${attr.localName}`;
+     if (!push(' ') || !push(name) || !push('="')) break;
+     // DOM attribute access obtains a whole value; only the escaped copy is bounded.
+     const value = attr.value;
+     data(value.length, (offset, size) => value.slice(offset, offset + size), true);
+     if (sourceTruncated || !push('"')) break;
+    }
+    if (sourceTruncated || !push('>')) break;
+    if (!html || !VOID.has(tag)) {
+     const parent = html && tag === 'template' ? node.content : node;
+     stack.push({ next: parent.firstChild, tag });
+    }
+   } else if (node.nodeType === 3 || node.nodeType === 4) {
+    const parent = node.parentNode;
+    const raw = parent?.namespaceURI === HTML && RAW.has(parent.localName);
+    data(node.length, (offset, size) => node.substringData(offset, size), false, raw);
+   } else if (node.nodeType === 8) {
+    if (!push('<!--')) break;
+    data(node.length, (offset, size) => node.substringData(offset, size), false, true);
+    if (!sourceTruncated) push('-->');
+   } else if (node.nodeType === 7) {
+    if (!push('<?') || !push(node.target) || !push(' ')) break;
+    data(node.length, (offset, size) => node.substringData(offset, size), false, true);
+    if (!sourceTruncated) push('?>');
+   }
+  }
+  // A full buffer alone is not evidence that any source was omitted.
+  return { html: parts.join(''), sourceTruncated };
+ }
+ window.__og = { snapshot, typing, point, choose, reveal, quiet, has, read, image, imageIn, photos, box: ref => rectOf(element(ref)), document: () => state.document, field, fill,
   uploadTarget, unmarkUpload, isFile: ref => { const el = element(ref);return el.tagName === 'INPUT' && el.type === 'file'; } };
 }
 
 const installed = base => `(${install.toString()})(${base});`;
 const INSTALL = installed(1);
-const plain = message => Object.assign(new Error(message), { plain: true });
+const plain = (message, code = 'browser_error') => Object.assign(new Error(message), { plain: true, code });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const guests = new Map();
 const downloads = [];
@@ -1125,7 +1199,10 @@ async function screenshot(tab, args, signal, files) {
  const pageWidth = crop ? crop.width : across, target = Math.min(pageWidth, SHOT.max);
  if (image.getSize().width !== target) image = image.resize({ width: target, quality: 'good' });
  const size = image.getSize();
- return { image: `data:image/jpeg;base64,${image.toJPEG(SHOT.quality).toString('base64')}`, width: size.width, height: size.height, scale: size.width / pageWidth, origin: { x: crop?.x || 0, y: crop?.y || 0 }, saved };
+ const captured = full ? Math.min(content.height, view.clientHeight * SHOT.tall) : crop ? crop.height : view.clientHeight;
+  return { image: `data:image/jpeg;base64,${image.toJPEG(SHOT.quality).toString('base64')}`, width: size.width, height: size.height, scale: size.width / pageWidth, origin: { x: crop?.x || 0, y: crop?.y || 0 }, saved,
+   pageHeight: captured, capture: { x: crop?.x || 0, y: crop?.y || 0, width: pageWidth, height: captured },
+   contentHeight: content.height, viewportHeight: view.clientHeight, truncated: !!full && content.height > captured };
 }
 
 // A picture for the agent to show the user (show_pictures), kept for its chat: the picture of element ref, the picture
@@ -1292,13 +1369,19 @@ async function act(found, name, args, signal, files) {
    if (args.ref !== undefined && args.ref !== null && args.ref !== '') {
     const spot = await onRef(found, args.ref, 'point');
     ({ x, y } = spot);
-    if (spot.covered) note = `Note: at that spot [${args.ref}] is covered by ${spot.covered}, the click went there.`;
+    if (spot.covered) throw plain(`Element [${args.ref}] is covered by ${spot.covered}. No click was sent. Take a fresh snapshot or explicitly target the covering element.`, 'element_covered');
     else if (spot.picker) note = `Note: [${args.ref}] is the browser's own ${spot.picker} field; its picker is not part of the page and never shows in a snapshot. Set it with browser_type [${args.ref}] and the ${spot.picker} as ${PICKED[spot.picker]}.`;
    } else if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw plain('Pass ref from the snapshot, or x and y in page pixels');
    }
    check();
    await pointer(found, x, y, signal);
+   check();
+   if (args.ref !== undefined && args.ref !== null && args.ref !== '') {
+    const spot2 = await onRef(found, args.ref, 'point');
+    if (spot2.covered) throw plain(`Element [${args.ref}] is covered by ${spot2.covered}. No click was sent. Take a fresh snapshot or explicitly target the covering element.`, 'element_covered');
+    if (spot2.x !== x || spot2.y !== y) throw plain('The click target moved. Take a new snapshot.', 'stale_target');
+   }
    check();
    await mouse(guest, x, y, args.double ? 2 : 1);
    done();
@@ -1405,11 +1488,15 @@ async function act(found, name, args, signal, files) {
    const scale = Math.abs(shot.scale - 1) < 0.01 ? 'one screenshot pixel is one page pixel' : `divide screenshot pixels by ${shot.scale.toFixed(3)}`;
    const offset = shot.origin.x || shot.origin.y ? `, then add x ${shot.origin.x}, y ${shot.origin.y} for browser_click` : ', so x and y for browser_click follow that scale';
    const saved = shot.saved ? `\nSaved PNG: ${shot.saved.path} (${shot.saved.width}×${shot.saved.height}, ${shot.saved.bytes} bytes). This is a normal unencrypted file, ready for a browser attachment.` : '';
-   return { ...shot, text: `Screenshot of ${args.full_page ? 'the page from the top' : 'the viewport'}: ${guest.getTitle() || guest.getURL()}, ${shot.width}×${shot.height}; ${scale}${offset}.${saved}` };
+   const coverage = !args.full_page ? 'the viewport' : shot.truncated ? 'the page from the top (truncated full-page capture)' : 'the full page (complete vertical capture)';
+   const extent = !args.full_page ? '' : shot.truncated
+    ? ` Only the top ${shot.pageHeight} CSS pixels (${SHOT.tall} viewport heights) were captured, y=0–${shot.pageHeight} of ${shot.contentHeight} CSS pixels. More page content exists below; scroll down and take viewport screenshots to see it.`
+    : ` Captured the entire page height, y=0–${shot.pageHeight} of ${shot.contentHeight} CSS pixels.`;
+   return { ...shot, text: `Screenshot of ${coverage}: ${guest.getTitle() || guest.getURL()}, ${shot.width}×${shot.height}; ${scale}${offset}.${extent}${saved}` };
   }
   case 'browser_read': {
-   const html = await timed(guest.executeJavaScript('document.documentElement ? document.documentElement.outerHTML : ""'), WAIT.call, 'The page is not responding', signal);
-   return { html: html.slice(0, READ_MAX), url: guest.getURL(), title: guest.getTitle() };
+   const source = await world(guest, `__og.read(${READ_MAX})`, signal);
+   return { html: source.html, sourceTruncated: source.sourceTruncated, url: guest.getURL(), title: guest.getTitle() };
   }
   case 'browser_wait': {
    const seconds = Math.min(WAIT_MAX, Math.max(0.5, Number(args.seconds) || (args.text ? 15 : 2)));

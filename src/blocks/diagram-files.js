@@ -15,7 +15,7 @@ const FV_KINDS = [
 const FV_FOLDER = 'gray';
 const FV_UNITS = { b: 1, byte: 1, bytes: 1, k: 1e3, kb: 1e3, kib: 1024, m: 1e6, mb: 1e6, mib: 1048576, g: 1e9, gb: 1e9, gib: 1073741824, t: 1e12, tb: 1e12, tib: 1099511627776, 'б': 1, 'байт': 1, 'кб': 1e3, 'мб': 1e6, 'гб': 1e9, 'тб': 1e12 };
 const FV_SIZE = /^(\d{1,3}(?:[ \u00a0,']\d{3})+|\d+(?:[.,]\d+)?)\s*([a-zа-яё]{0,5})\.?$/i;
-const FV_COUNT = /^(\d[\d \u00a0,]*)\s*(files?|items?|folders?|entries|objects?|файл\S*|элемент\S*|объект\S*|папк\S*)$/i;
+const FV_COUNT = /^(\d[\d \u00a0,]*)\s*(files?|items?|folders?|entries|objects?|файл\S*|элемент\S*|объект\S*|папк\S*|елемент\S*|об['’]єкт\S*|тек[аи]\S*)$/i;
 
 function fvSize(text) {
  const m = FV_SIZE.exec(text.trim()), unit = (m?.[2] || 'b').toLowerCase();

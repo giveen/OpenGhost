@@ -62,7 +62,12 @@ async function load() {
  return cache;
 }
 
+let warnedPlaintext = false;
 async function save(value) {
+ if (value && !safeStorage.isEncryptionAvailable() && !warnedPlaintext) {
+  warnedPlaintext = true;
+  console.warn('Scoria: no OS keychain available, the ChatGPT sign-in is stored in plaintext.');
+ }
  cache = value;
  if (!value) {
   await fs.promises.rm(file(), { force: true });

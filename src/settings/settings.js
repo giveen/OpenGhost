@@ -397,6 +397,8 @@ class Settings {
   // Keys saved in an earlier session count as working until a check says otherwise.
   this.accepted = new Set(Object.keys(KEYS).filter(provider => this.has(provider)));
   this.build();
+  // Without an OS keychain the keys file is plaintext: said on the Providers page instead of only in the log.
+  if (window.openghost?.keys?.plaintext?.()) this.setStatus('openai', I18n.t('error.key.plaintext'), 'error');
   this.pager();
   this.collect();
   dialog.addEventListener('dismiss', () => dialog.close());
@@ -1178,7 +1180,7 @@ class Settings {
    telTimer = null;
    if (active && api.metrics) {
     pollMetrics();
-    telTimer = setInterval(pollMetrics, 500);
+    telTimer = setInterval(pollMetrics, 2000);
    }
   };
 

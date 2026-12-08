@@ -193,7 +193,7 @@ proto.runHelper = async function (parent, helper, config) {
  helper.ended = 0;
  helper.spent = false;
  const panel = this.browserOf(parent);
- conv.turn = { id: `${parent.turn?.id || parent.id || 'x'}-${helper.id}`, controller, config, browser: panel, part: null, parts: [], next: null, queue: [], pills: [], approvals: new Set(), tool: '', retryBudget: { used: 0 } };
+ conv.turn = { id: `${parent.turn?.id || parent.id || 'x'}-${helper.id}`, controller, config, browser: panel, part: null, parts: [], next: null, queue: [], pills: [], approvals: new Set(), tool: '', tools: new Set(), retryBudget: { used: 0 } };
  Desk.enter(conv, this);
  this.keepHelpers(parent);
  this.onChange?.();
@@ -358,7 +358,7 @@ proto.helperTool = async function (parent, helper, call) {
  } catch (error) {
   return `Error: ${error.message}`;
  } finally {
-  turn.tool = '';
+  turn.tool = ''; turn.tools?.clear();
  }
 };
 

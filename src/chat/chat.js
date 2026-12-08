@@ -897,6 +897,7 @@ class Chat {
   this.stopJobs?.(conv);
   turn.controller.abort();
   turn.release?.('abort');
+  for (const id of turn.tools || []) AgentTools.cancel(id);
   if (turn.tool) AgentTools.cancel(turn.tool);
   if (turn.lanes) {
    for (const lane of turn.lanes.values()) {
@@ -1085,7 +1086,7 @@ class Chat {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   // An answer counts as the work of open steps only in the turn it was given.
   conv.planAnswered = false;
-  return conv.turn = { id, controller: new AbortController(), config, browser: this.browserOf(conv), part: null, parts: [], next: null, queue: [], pills: [], approvals: new Set(), tool: '', text: false, writing: false, retryBudget: { used: 0 }, reconnecting: false };
+  return conv.turn = { id, controller: new AbortController(), config, browser: this.browserOf(conv), part: null, parts: [], next: null, queue: [], pills: [], approvals: new Set(), tool: '', tools: new Set(), text: false, writing: false, retryBudget: { used: 0 }, reconnecting: false };
  }
 
  run(conv, prompt, config, bubble) {
@@ -1479,16 +1480,23 @@ class Chat {
    const { part, calls, finish } = response;
    const images = [];
    let told = false;
-   for (const call of calls) {
-    const result = turn.controller.signal.aborted ? TOOL_NOTES.cancelled
+   // Reads in a row that need no approval run at once; every other call waits for the one before it. Results
+   // keep the calls' order, and the rules and proofs still read them one by one in that order.
+   for (let k = 0; k < calls.length;) {
+    const group = [calls[k++]];
+    if (this.quietRead(conv, group[0])) while (k < calls.length && this.quietRead(conv, calls[k])) group.push(calls[k++]);
+    const results = await Promise.all(group.map(call => turn.controller.signal.aborted ? TOOL_NOTES.cancelled
      : this.heldForMessage(turn, call.function.name) ? TOOL_NOTES.notDone
-     : await this.useTool(conv, turn, part.view, call);
-    const output = await this.ruleAfter(conv, turn, turn.ruleSteps?.get(call.id), typeof result === 'string' ? result : result.text);
-    part.entry.steps.push({ role: 'tool', tool_call_id: call.id, content: output });
-    conv.tokens += Math.ceil(output.length / CONTEXT.chars);
-    if (this.proveStep(conv, call.function.name, call.function.arguments, output)) turn.work = (turn.work || 0) + 1;
-    if (result.images?.length) images.push(...result.images);
-    told ||= FOR_MESSAGE.has(output);
+     : this.useTool(conv, turn, part.view, call)));
+    for (let j = 0; j < group.length; j++) {
+     const call = group[j], result = results[j];
+     const output = await this.ruleAfter(conv, turn, turn.ruleSteps?.get(call.id), typeof result === 'string' ? result : result.text);
+     part.entry.steps.push({ role: 'tool', tool_call_id: call.id, content: output });
+     conv.tokens += Math.ceil(output.length / CONTEXT.chars);
+     if (this.proveStep(conv, call.function.name, call.function.arguments, output)) turn.work = (turn.work || 0) + 1;
+     if (result.images?.length) images.push(...result.images);
+     told ||= FOR_MESSAGE.has(output);
+    }
    }
    if (images.length) {
     const step = imageStep(images);
@@ -2093,6 +2101,15 @@ class Chat {
   this.rules(conv, turn, 'Notification', { extra: { message: String(message || ''), notification_type: type, title: 'Scoria' }, notification_type: type, message: String(message || '') }).catch(() => {});
  }
 
+ // A read_file call that can run beside others: one that will not stop to ask the user.
+ quietRead(conv, call) {
+  if (call.function.name !== 'read_file') return false;
+  let args;
+  try { args = JSON.parse(call.function.arguments || '{}') || {}; } catch { return false; }
+  try { return !AgentTools.needsApproval('read_file', args, { mode: this.modeOf(conv), cwd: this.cwd(conv), attached: this.attachedFiles(conv) }); }
+  catch { return false; }
+ }
+
  async useTool(conv, turn, view, call) {
   const name = call.function.name, cwd = this.cwd(conv);
   let args;
@@ -2110,11 +2127,12 @@ class Chat {
    if (turn.controller.signal.aborted) return TOOL_NOTES.cancelled;
    this.say(turn, view, AgentLine.deed(name, args, cwd, null));
    const id = turn.tool = `${conv.id}-${++this.tools}`;
+   (turn.tools ??= new Set()).add(id);
    turn.toolName = name;
    const stopped = new Promise(resolve => turn.controller.signal.addEventListener('abort', () => resolve(TOOL_NOTES.cancelled), { once: true }));
    try { return await Promise.race([AgentTools.run(name, args, { id, cwd }), stopped]); }
    catch (error) { return `Error: ${error.message}`; }
-   finally { turn.tool = ''; turn.toolName = ''; }
+   finally { turn.tools?.delete(id); if (!turn.tools?.size) { turn.tool = ''; turn.toolName = ''; } else if (turn.tool === id) turn.tool = [...turn.tools].at(-1); }
   }
   // The notepad is the app's own: nothing on the computer changes, so it never waits for approval. Nor do routines:
   // what a routine does when it runs asks for approval then, step by step, as any task does.
@@ -2219,6 +2237,8 @@ class Chat {
    }
   }
   const id = turn.tool = `${conv.id}-${++this.tools}`;
+  (turn.tools ??= new Set()).add(id);
+  const snaps = [];
   turn.toolName = name;
   // A stopped step ends at once. The tool is told to stop as well, but a page still loading or a wait in the browser
   // would otherwise hold the agent for up to a minute.
@@ -2255,6 +2275,7 @@ class Chat {
    }
    for (;;) {
     const snapId = turn.tool = `${conv.id}-${++this.tools}`;
+    turn.tools?.add(snapId); snaps.push(snapId);
     const now = await Promise.race([AgentTools.run('browser_snapshot', {}, { id: snapId, cwd, apart, panel }), stopped]);
     if (now === TOOL_NOTES.cancelled || now === TOOL_NOTES.cut) return now;
     if (panel?.took(snapId)) {
@@ -2269,8 +2290,10 @@ class Chat {
   } catch (error) {
    return `Error: ${error.message}`;
   } finally {
-   turn.tool = '';
-   turn.toolName = '';
+   for (const snap of snaps) turn.tools?.delete(snap);
+   turn.tools?.delete(id);
+   if (!turn.tools?.size) { turn.tool = ''; turn.toolName = ''; }
+   else if (turn.tool === id) turn.tool = [...turn.tools].at(-1);
   }
  }
 
@@ -2406,6 +2429,7 @@ class Chat {
   if (!deck) view.el.append(card.el);
   // The agent now waits for the user's OK: one who is not looking is told so, once while its steps wait together.
   if (!turn.approvals.size) this.replied(conv, I18n.t('notify.approve', { text: about.title }));
+  this.announce(`${window.I18n?.t('a11y.approval') || 'Approval needed'}: ${about.title}`);
   this.ruleNotice(conv, turn, 'permission_prompt', about.title);
   turn.approvals.add(pending);
   if (deck) (this.viewOf(conv) || this).syncAsk();
@@ -2494,6 +2518,7 @@ class Chat {
    if (conv.record && this.library.chat(conv.id)) this.library.update(conv.id, { unread: true });
   }
   this.dismissGhost(view);
+  this.announce((aborted ? window.I18n?.t('chat.stopped') : turn.deed ? `${turn.deed.verb} ${turn.deed.what}`.trim() : window.I18n?.t('a11y.done')) || '');
   this.onChange();
   await view.stream.finish();
   view.el.classList.remove('is-streaming');
@@ -3932,6 +3957,21 @@ class Chat {
   } finally {
    this.forking = false;
   }
+ }
+
+ // A polite live region for what eyes may miss while looking away: a step asks for approval, a turn ends.
+ announce(text) {
+  if (!text || typeof document === 'undefined') return;
+  let region = document.getElementById?.('scoria-live');
+  if (!region) {
+   region = document.createElement('div');
+   region.id = 'scoria-live';
+   region.className = 'sr-only';
+   region.setAttribute('aria-live', 'polite');
+   document.body.append(region);
+  }
+  region.textContent = '';
+  requestAnimationFrame(() => { region.textContent = text; });
  }
 
  // What the agent does now, in the line beside its ghost: under the reply, or under the user's message that waits for

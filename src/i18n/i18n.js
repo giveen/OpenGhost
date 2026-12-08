@@ -356,6 +356,7 @@ const STRINGS = {
   'lang.fr': 'French',
   'lang.pt': 'Portuguese',
   'lang.ru': 'Russian',
+  'lang.uk': 'Ukrainian',
   'lang.zh': 'Chinese',
   'settings.about': 'About',
   'about.text': 'A desktop app for chatting and working with AI models: an agent for your files and commands, with a browser of its own.',
@@ -816,6 +817,9 @@ const STRINGS = {
   'error.antigravity.login': 'Antigravity CLI is not signed in. Run agy in your terminal once to sign in (agy acp --login).',
   'error.window': 'This model works with a context of {window} tokens, and the agent needs at least {need}. Raise it in Settings → Providers, or where the model is loaded.',
   'error.key': '{provider} didn’t accept the API key',
+  'error.key.plaintext': 'No OS keychain available: API keys are stored in plaintext on this computer.',
+  'a11y.done': 'Done',
+  'a11y.approval': 'Approval needed',
   'error.signin': 'The ChatGPT sign-in has expired, sign in again in settings',
   'error.quota': '{provider}: the balance or the plan limit is used up',
   'error.rate': 'Too many requests to {provider}, try again shortly',
@@ -1733,7 +1737,7 @@ const STRINGS = {
 
 // The languages the app speaks, each under its own name. English is written here; the others come from files of their
 // own (i18n-it.js and the like), read before this one. A word a language lacks is said in English.
-const NAMES = { en: 'English', it: 'Italiano', fr: 'Français', pt: 'Português', ru: 'Русский', zh: '简体中文' };
+const NAMES = { en: 'English', it: 'Italiano', fr: 'Français', pt: 'Português', ru: 'Русский', uk: 'Українська', zh: '简体中文' };
 const KEY = 'openghost.lang';
 Object.assign(STRINGS, window.I18nMore);
 const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
