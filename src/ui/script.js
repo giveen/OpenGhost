@@ -49,8 +49,6 @@ const composerText = new ComposerText(composerInput, document.querySelector('.co
 LinkChip.watch(document.querySelector('.composer-mirror'));
 LinkChip.watch(thread);
 const settings = new Settings(document.querySelector('.settings'));
-UserContext.library = library;
-UserContext.onDeleteAll = () => chat.removeAllChats();
 new GeneralSettings({ root: document.querySelector('#settings-general'), context: UserContext });
 new MemorySettings({ root: document.querySelector('#settings-memory'), memory: Memory });
 new McpSettings({ root: document.querySelector('#settings-mcp') });
@@ -81,6 +79,8 @@ const fitTopTools = () => topTools.parentElement.style.setProperty('--top-count'
 new MutationObserver(fitTopTools).observe(miniToggle, { attributes: true, attributeFilter: ['hidden'] });
 miniToggle.innerHTML = `${Glyphs.ghost}<span class="mini-toggle-dot"></span>`;
 const library = new Library(ChatStore, syncAll);
+UserContext.library = library;
+UserContext.onDeleteAll = () => chat.removeAllChats();
 window.addEventListener('pagehide', () => {
   library.flush();
   UserContext.flush();
