@@ -1,7 +1,7 @@
 {
   "name": "scoria",
   "productName": "Scoria",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "Scoria — a fork of OpenGhost",
   "author": "OpenGhost <support@openghost.app>",
