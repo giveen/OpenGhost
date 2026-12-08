@@ -292,6 +292,33 @@ function gather(details, piece) {
 const FINISH = new Set(['stop', 'tool_calls', 'length', 'content_filter']);
 
 // Which model a router last handed a chat's request to, by the router's id.
+
+// The limits the last response carried in its headers (x-ratelimit-*): what is left of this minute's
+// requests and tokens, where OpenAI-compatible services send them. Null when they send none.
+function rateLimitsOf(headers) {
+ const get = name => { try { return headers?.get?.(name); } catch { return null; } };
+ const num = name => { const raw = get(name); const n = raw == null ? NaN : Number(raw); return Number.isFinite(n) ? n : null; };
+ const resetSeconds = raw => {
+  if (raw == null) return 0;
+  const text = String(raw).trim();
+  if (/^\d+(\.\d+)?$/.test(text)) return Number(text);
+  const parts = /^(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:([\d.]+)s)?$/.exec(text);
+  if (parts && parts.slice(1).some(Boolean)) return (Number(parts[1]) || 0) * 86400 + (Number(parts[2]) || 0) * 3600 + (Number(parts[3]) || 0) * 60 + (Number(parts[4]) || 0);
+  const at = Date.parse(text);
+  return Number.isFinite(at) ? Math.max(0, (at - Date.now()) / 1000) : 0;
+ };
+ const out = {};
+ for (const [key, limitName, leftName, resetName] of [['requests', 'x-ratelimit-limit-requests', 'x-ratelimit-remaining-requests', 'x-ratelimit-reset-requests'], ['tokens', 'x-ratelimit-limit-tokens', 'x-ratelimit-remaining-tokens', 'x-ratelimit-reset-tokens']]) {
+  const left = num(leftName);
+  if (left == null) continue;
+  const row = { left, limit: num(limitName) };
+  const secs = Math.round(resetSeconds(get(resetName)));
+  if (secs > 0) row.resetAfterSec = secs;
+  out[key] = row;
+ }
+ return Object.keys(out).length ? out : null;
+}
+
 const routes = new Map();
 
 // The extras a model turned down, remembered while the app runs, and the words a refusal names each by.
@@ -333,6 +360,8 @@ async function stream(request, { signal, onEvent = () => {}, apiUrl = API_URL } 
  if (dropped) refused[dropped].add(model);
  const calls = [], details = [];
  const result = { content: '', reasoning: '', toolCalls: [], finishReason: null, usage: null };
+ const rates = rateLimitsOf(response.headers);
+ if (rates) result.rateLimits = rates;
  let answered = '', ended = false;
  try {
   for await (const event of events(response.body)) {

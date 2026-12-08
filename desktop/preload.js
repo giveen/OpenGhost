@@ -210,7 +210,7 @@ contextBridge.exposeInMainWorld('openghost', {
   abort: id => ipcRenderer.send('llm:abort', id),
   onEvent: callback => ipcRenderer.on('llm:event', (event, data) => callback(data)),
   models: (provider, key, extra) => ipcRenderer.invoke('llm:models', provider, key, extra),
-  account: (provider, key) => ipcRenderer.invoke('llm:account', provider, key),
+  account: (provider, key, extra) => ipcRenderer.invoke('llm:account', provider, key, extra),
   speed: (provider, key, model) => ipcRenderer.invoke('llm:speed', provider, key, model),
   steps: () => ipcRenderer.invoke('llm:steps'),
    image: payload => ipcRenderer.invoke('llm:image', payload),

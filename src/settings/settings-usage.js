@@ -103,6 +103,7 @@ class UsageSettings {
   this.limits = { state: 'idle', data: null };
   this.balance = null;
   this.credits = null;
+  this.accounts = {};
   this.visible = false;
   this.timer = 0;
   this.entering = 0;
@@ -174,6 +175,27 @@ class UsageSettings {
  refresh() {
   this.loadLimits();
   this.loadBalance();
+  this.loadAccounts();
+ }
+
+ // What the other cloud accounts tell of themselves, where they tell anything: OpenAI's credits, what
+ // Anthropic's last thirty days cost, Copilot's premium allowance, Antigravity's remaining limits and
+ // OpenCode Go's allowance. A key without the scope for its read stays quiet, as does no key at all.
+ async loadAccounts() {
+  const ask = async (provider, key, extra) => {
+   if (key === null) return;
+   const data = await Providers.account(provider, key, extra).catch(() => null);
+   if (data) this.accounts[provider] = data;
+  };
+  const jobs = [
+   ask('openai', this.settings.keys.openai || null),
+   ask('anthropic', this.settings.keys.anthropic || null),
+   ask('opencode-go', this.settings.keys['opencode-go'] || null),
+   ask('copilot', this.connected('copilot') ? (this.settings.keys.copilot || '') : null),
+   ask('antigravity', this.connected('antigravity') ? '' : null, { address: this.settings.hand?.antigravity?.address || '' }),
+  ];
+  await Promise.allSettled(jobs);
+  if (this.visible) this.paintCredits();
  }
 
  async loadLimits() {
@@ -222,6 +244,7 @@ class UsageSettings {
    ${providers.map(provider => month ? this.monthSection(provider, month[provider]) : this.section(provider, periods)).join('')}`;
   this.paintLimits(animate);
   this.paintBalance();
+  this.paintCredits();
   // Drawn anew under the pointer, the chart gets its highlight and tip back where they were.
   if (this.pointed >= 0) {
    this.fillTip(this.pointed);
@@ -342,6 +365,7 @@ class UsageSettings {
      ${on ? '' : `<span class="provider-state">${escapeHtml(I18n.t('usage.off'))}</span>`}
     </header>
     ${provider === 'chatgpt' && on ? '<div class="usage-limits"></div>' : ''}
+    <div class="usage-credits" data-slot="credits"></div>
     ${body}
    </section>`;
  }
@@ -378,7 +402,47 @@ class UsageSettings {
   else if (spent) this.account('openrouter', I18n.t('usage.spent'), money(spent, 'USD'));
  }
 
- // A fact about the account at the right of the provider's name: a quiet label and its value.
+ // The account's own figures, each as a meter row like the subscription limits: credits left of
+  // what was granted, an allowance spent, a limit's remaining share; and under them, where an account
+  // told nothing, what the last answer said is left of the rate limits (Usage.rateOf).
+  paintCredits() {
+   const money = (value, currency = 'USD') => new Intl.NumberFormat(I18n.lang, { style: 'currency', currency }).format(value);
+   for (const provider of ORDER) {
+    const box = this.root.querySelector(`.usage-provider[data-provider="${provider}"] [data-slot="credits"]`);
+    if (!box) continue;
+    const rows = [];
+    const acct = this.accounts[provider];
+    if (provider === 'openai' && acct) {
+     if (acct.available != null) rows.push(limitRow({ used: acct.granted > 0 ? Math.min(100, acct.used / acct.granted * 100) : (acct.available <= 0 ? 100 : 0), resets: 0 }, I18n.t('usage.credits', { n: money(acct.available) })));
+     else if (acct.spent30) rows.push(`<p class="usage-note">${escapeHtml(I18n.t('usage.spent30', { n: money(acct.spent30) }))}</p>`);
+    } else if (provider === 'anthropic' && acct?.spent30) {
+     rows.push(`<p class="usage-note">${escapeHtml(I18n.t('usage.spent30', { n: money(acct.spent30) }))}</p>`);
+    } else if (provider === 'copilot' && acct?.premium) {
+     const p = acct.premium;
+     if (p.total > 0 && p.used != null) rows.push(limitRow({ used: Math.min(100, p.used / p.total * 100), resets: 0 }, I18n.t('usage.premium')));
+     else if (p.remaining != null) rows.push(`<p class="usage-note">${escapeHtml(I18n.t('usage.credits', { n: full(p.remaining) }))}</p>`);
+    } else if (provider === 'antigravity' && acct?.limits?.length) {
+     for (const limit of acct.limits) rows.push(limitRow({ used: 100 - limit.remaining, resets: limit.resets }, `${limit.name} · ${limit.window}`));
+    } else if (provider === 'opencode-go' && acct) {
+     if (acct.plan) this.account('opencode-go', I18n.t('usage.plan'), acct.plan);
+     if (acct.limit > 0 && acct.used != null) rows.push(limitRow({ used: Math.min(100, acct.used / acct.limit * 100), resets: 0 }, I18n.t('usage.allowance')));
+     else if (acct.remaining != null) rows.push(`<p class="usage-note">${escapeHtml(I18n.t('usage.left'))}: ${escapeHtml(full(acct.remaining))}</p>`);
+    }
+    const rates = Usage.rateOf?.(provider);
+    if (rates) {
+     for (const [key, label] of [['tokens', 'usage.rateTokens'], ['requests', 'usage.rateRequests']]) {
+      const row = rates[key];
+      if (!row) continue;
+      const resets = row.resetAfterSec > 0 ? row.at + row.resetAfterSec * 1000 : 0;
+      if (row.limit > 0) rows.push(limitRow({ used: Math.max(0, Math.min(100, (1 - row.left / row.limit) * 100)), resets }, I18n.t(label)));
+      else rows.push(`<p class="usage-note">${escapeHtml(I18n.t(label))}: ${escapeHtml(full(row.left))}</p>`);
+     }
+    }
+    box.innerHTML = rows.join('');
+   }
+  }
+
+  // A fact about the account at the right of the provider's name: a quiet label and its value.
  account(provider, label, value) {
   const slot = this.root.querySelector(`.usage-provider[data-provider="${provider}"] [data-slot="account"]`);
   if (!slot) return;

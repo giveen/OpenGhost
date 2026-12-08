@@ -20,7 +20,7 @@ function daysAgo(back) {
 }
 
 const empty = () => ({ input: 0, cached: 0, written: 0, output: 0, requests: 0, tokens: 0, models: {} });
-const blank = () => ({ version: 1, since: 0, days: {}, names: {} });
+const blank = () => ({ version: 1, since: 0, days: {}, names: {}, rates: {} });
 
 // Adds what one count holds into another.
 function add(into, from) {
@@ -33,6 +33,7 @@ function add(into, from) {
   }
  }
  Object.assign(into.names, from.names);
+ if (from.rates) into.rates = { ...into.rates, ...from.rates };
  return into;
 }
 
@@ -88,6 +89,34 @@ class Usage {
    this.save();
    for (const listener of this.listeners) listener();
   });
+ }
+
+ // What a provider's last answer said is left of its rate limits (the x-ratelimit-* headers), kept
+ // with the count so the usage page and the peek can show it without asking again. Reset times are
+ // stored as seconds-from-then; the reader adds them to `at`.
+ rates(provider, value) {
+  if (!value || !PROVIDERS.includes(provider)) return;
+  const clean = {};
+  for (const key of ['requests', 'tokens']) {
+   const row = value[key];
+   const left = Number(row?.left);
+   if (!row || !Number.isFinite(left)) continue;
+   const limit = Number(row.limit);
+   clean[key] = { left, limit: Number.isFinite(limit) ? limit : null, resetAfterSec: Number(row.resetAfterSec) > 0 ? Number(row.resetAfterSec) : 0, at: Date.now() };
+  }
+  if (!Object.keys(clean).length) return;
+  this.ready.then(() => {
+   this.data.rates ||= {};
+   this.data.rates[provider] = clean;
+   const fresh = this.fresh ||= blank();
+   fresh.rates = { ...(fresh.rates || {}), [provider]: clean };
+   this.save();
+   for (const listener of this.listeners) listener();
+  });
+ }
+
+ rateOf(provider) {
+  return this.data.rates?.[provider] || null;
  }
 
  // Every provider's tokens over the last `days` days, today included; with no count, over all the time there is.

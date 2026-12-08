@@ -416,6 +416,33 @@ async function status({ key = '', address = '' } = {}, context = {}) {
  }
 }
 
+// The premium-request allowance, where the key in Settings is a GitHub token: it is exchanged for a
+// Copilot token (the same exchange the editor makes) and the quota read with that. A CLI sign-in keeps
+// its token inside the CLI, so with no key pasted there is nothing to ask with.
+async function account({ key = '' } = {}, { fetchImpl = fetch } = {}) {
+ if (!key) return null;
+ const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
+ try {
+  const tokenRes = await fetchImpl('https://api.github.com/copilot_internal/v2/token', {
+   headers: { Authorization: `token ${key}`, 'Editor-Version': 'vscode/1.96.2', Accept: 'application/json' },
+  });
+  if (!tokenRes?.ok) return null;
+  const copilotToken = (await tokenRes.json().catch(() => null))?.token;
+  if (!copilotToken) return null;
+  const res = await fetchImpl('https://api.github.com/copilot_internal/user', {
+   headers: { Authorization: `token ${copilotToken}`, 'Editor-Version': 'vscode/1.96.2', Accept: 'application/json' },
+  });
+  if (!res?.ok) return null;
+  const body = await res.json().catch(() => null);
+  const snap = body?.quota_snapshots?.premium_interactions || body?.premium_interactions || {};
+  const total = num(snap.entitlement) ?? num(snap.limit_allowance) ?? num(snap.allowed) ?? num(snap.limit);
+  const remaining = num(snap.remaining);
+  const used = num(snap.used) ?? (total != null && remaining != null ? total - remaining : null);
+  if (used == null && remaining == null) return null;
+  return { premium: { used, total, remaining } };
+ } catch { return null; }
+}
+
 async function models({ key = '', address = '' } = {}, context = {}) {
  const rt = await acquire({ key, address }, context);
  const auth = await rt.rpc.sendRequest('auth.getStatus', {});
@@ -931,5 +958,5 @@ async function stream(request, context = {}) {
 }
 
 module.exports = {
- findCli, JsonRpcConnection, status, models, stream, stop, described, describe, formatMessages,
+ findCli, JsonRpcConnection, status, account, models, stream, stop, described, describe, formatMessages,
 };

@@ -94,7 +94,7 @@ function kept() {
  let saved = {};
  try { saved = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
  const part = data => ({ data: data || null, asking: false, failed: false });
- return { limits: part(saved.limits), balance: part(Array.isArray(saved.balance) ? saved.balance : null), credits: part(saved.credits), basalt: part(null) };
+ return { limits: part(saved.limits), balance: part(Array.isArray(saved.balance) ? saved.balance : null), credits: part(saved.credits), basalt: part(null), accounts: part(saved.accounts && typeof saved.accounts === 'object' ? saved.accounts : null) };
 }
 
 class UsagePeek {
@@ -224,6 +224,22 @@ class UsagePeek {
   this.ask('limits', this.settings.account.connected && window.openghost?.auth?.limits, async () => (await window.openghost.auth.limits())?.limits);
   this.ask('balance', this.settings.keys.deepseek, async () => { const list = await DeepSeek.balance(this.settings.keys.deepseek); return list?.length ? list : null; });
   this.ask('credits', this.settings.keys.openrouter, () => Providers.account('openrouter', this.settings.keys.openrouter));
+  this.ask('accounts', true, async () => {
+   const ask = async (provider, key, extra) => {
+    const data = key === null ? null : await Providers.account(provider, key, extra).catch(() => null);
+    return data ? [provider, data] : null;
+   };
+   const keyOf = provider => this.settings.keys[provider] || null;
+   const found = await Promise.all([
+    ask('openai', keyOf('openai')),
+    ask('anthropic', keyOf('anthropic')),
+    ask('opencode-go', keyOf('opencode-go')),
+    ask('copilot', this.connected('copilot') ? (this.settings.keys.copilot || '') : null),
+    ask('antigravity', this.connected('antigravity') ? '' : null, { address: this.settings.hand?.antigravity?.address || '' }),
+   ]);
+   const map = Object.fromEntries(found.filter(Boolean));
+   return Object.keys(map).length ? map : null;
+  });
   this.ask('basalt', this.connected('basalt') && window.openghost?.basalt?.metrics, async () => {
    const res = await window.openghost.basalt.metrics(this.settings.keys.basalt || '');
    return res?.ok ? res.metrics : null;
@@ -240,7 +256,7 @@ class UsagePeek {
   part.asking = false;
   part.failed = !data;
   if (data) part.data = data;
-  try { localStorage.setItem(KEEP, JSON.stringify({ limits: this.limits.data, balance: this.balance.data, credits: this.credits.data })); } catch {}
+ try { localStorage.setItem(KEEP, JSON.stringify({ limits: this.limits.data, balance: this.balance.data, credits: this.credits.data, accounts: this.accounts.data })); } catch {}
   this.repaint();
  }
 
@@ -269,6 +285,18 @@ class UsagePeek {
    if (spent) return { label: I18n.t('usage.spent'), value: money(spent, 'USD') };
    return this.credits.asking && !this.credits.data ? { waiting: true } : plain;
   }
+  const acct = this.accounts?.data?.[provider];
+  if (acct) {
+   if (provider === 'openai' && acct.available != null) return { label: I18n.t('usage.peek.left'), value: money(acct.available, 'USD') };
+   if (acct.spent30) return { label: I18n.t('usage.spent'), value: money(acct.spent30, 'USD') };
+   if (provider === 'copilot' && acct.premium?.remaining != null) return { label: I18n.t('usage.peek.left'), value: compact(acct.premium.remaining) };
+   if (provider === 'antigravity' && acct.limits?.length) return { label: acct.limits[0].window, value: `${Math.round(acct.limits[0].remaining)}%` };
+   if (provider === 'opencode-go' && acct.remaining != null) return { label: I18n.t('usage.peek.left'), value: compact(acct.remaining) };
+   if (provider === 'opencode-go' && acct.plan) return { label: '', value: acct.plan };
+  }
+  const rates = window.Usage?.rateOf?.(provider);
+  if (rates?.tokens) return { label: I18n.t('usage.rateTokens'), value: compact(rates.tokens.left) };
+  if (rates?.requests) return { label: I18n.t('usage.rateRequests'), value: compact(rates.requests.left) };
   const today = window.Usage?.totals?.(1)?.[provider]?.tokens || 0;
   const all = window.Usage?.totals?.(0)?.[provider]?.tokens || 0;
   if (provider === 'basalt' && this.basalt?.data) {

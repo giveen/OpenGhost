@@ -153,6 +153,7 @@ function viaMain(config, { messages, tools, signal, onReasoning, onContent, onAc
 // Every answer's tokens go into the app's own count of usage, whatever the call was for.
 function counted(config, result) {
  Usage.record(config, result.usage);
+ if (result.rateLimits) Usage.rates?.(config.provider, result.rateLimits);
  return result;
 }
 
@@ -250,8 +251,8 @@ async function models(provider, key, extra) {
 
 // What a provider tells of the account behind a key, for the providers asked through the main process; null when it
 // can't be read.
-async function account(provider, key) {
- const reply = await bridge?.account?.(provider, key).catch(() => null);
+async function account(provider, key, extra) {
+ const reply = await bridge?.account?.(provider, key, extra).catch(() => null);
  return reply?.account || null;
 }
 

@@ -105,8 +105,21 @@ async function streamChat({ key, model, effort, vision = true, messages, tools, 
   }),
  });
  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+ const rateHeaders = name => { try { return response.headers?.get?.(name); } catch { return null; } };
+ const rateNum = name => { const raw = rateHeaders(name); const n = raw == null ? NaN : Number(raw); return Number.isFinite(n) ? n : null; };
  const calls = [];
  const result = { finishReason: null, usage: null, content: '', reasoning: '', toolCalls: calls };
+ const rateLimits = {};
+ for (const [name, limitName, leftName, resetName] of [['requests', 'x-ratelimit-limit-requests', 'x-ratelimit-remaining-requests', 'x-ratelimit-reset-requests'], ['tokens', 'x-ratelimit-limit-tokens', 'x-ratelimit-remaining-tokens', 'x-ratelimit-reset-tokens']]) {
+  const left = rateNum(leftName);
+  if (left == null) continue;
+  const row = { left, limit: rateNum(limitName) };
+  const reset = rateHeaders(resetName);
+  const secs = reset && /^\d+(\.\d+)?$/.test(String(reset).trim()) ? Number(reset) : 0;
+  if (secs > 0) row.resetAfterSec = Math.round(secs);
+  rateLimits[name] = row;
+ }
+ if (Object.keys(rateLimits).length) result.rateLimits = rateLimits;
  let buffer = '';
  const done = () => {
   result.toolCalls = calls.filter(call => call?.function.name);

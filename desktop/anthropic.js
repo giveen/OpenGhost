@@ -64,6 +64,34 @@ const released = model => Date.parse(model.created_at) || 0;
 // Every model the key can use, the newest first, as the Models API lists them, none left out. A model Anthropic
 // releases tomorrow is in the list the next time it is read. A model the user named by hand that the list does not
 // hold is asked about by its ID; one Anthropic tells nothing of is still offered, as a model that only writes.
+// What the last thirty days cost, as the costs report counts it. That read needs an admin key: a
+// regular key is turned away, and then this says nothing, as it should.
+async function account({ key } = {}, { baseURL = 'https://api.anthropic.com', fetchImpl = fetch } = {}) {
+ if (!key) return null;
+ const now = new Date(), start = new Date(now.getTime() - 30 * 86400000);
+ const query = `start_date=${encodeURIComponent(start.toISOString())}&end_date=${encodeURIComponent(now.toISOString())}`;
+ let response;
+ try {
+  response = await fetchImpl(`${baseURL}/v1/organizations/costs_report?${query}`, {
+   headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+  });
+ } catch { return null; }
+ if (!response?.ok) return null;
+ const body = await response.json().catch(() => null);
+ if (!body) return null;
+ let spent = 0, found = false;
+ const walk = node => {
+  if (!node || typeof node !== 'object' || found === undefined) return;
+  if (Array.isArray(node)) { for (const item of node) walk(item); return; }
+  for (const [k, v] of Object.entries(node)) {
+   if (/cost|amount/i.test(k) && typeof v === 'number' && Number.isFinite(v)) { spent += v; found = true; }
+   else if (v && typeof v === 'object') walk(v);
+  }
+ };
+ walk(body.data ?? body);
+ return found && spent > 0 ? { spent30: spent } : null;
+}
+
 async function models(request) {
  const all = [];
  for await (const model of client(request).models.list({ limit: 1000 })) all.push(model);
@@ -257,4 +285,4 @@ async function stream(request, { signal, onEvent = () => {}, baseURL, defaultHea
  };
 }
 
-module.exports = { models, stream, convert, build, describe, fastOf };
+module.exports = { models, stream, convert, build, describe, fastOf, account };

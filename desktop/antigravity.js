@@ -427,6 +427,43 @@ async function login({ address = '', methodId = 'gemini-api-key', apiKey = '' } 
  return { ...state, authenticated: state.connected === true };
 }
 
+// `agy usage` as rows: which models, which limit, how much of it is left, when it starts over.
+// Lines that are not that are skipped, and a window nobody has touched (its reset still at the epoch)
+// is left out with them.
+function parseUsage(text) {
+ const limits = [];
+ for (const line of String(text || '').split('\n')) {
+  const cols = line.split('\t').map(col => col.trim());
+  if (cols.length < 4) continue;
+  const pct = /^([\d.]+)%$/.exec(cols[2]);
+  if (!pct) continue;
+  const resets = Date.parse(cols[3]);
+  if (!Number.isFinite(resets) || resets < 946684800000) continue;
+  limits.push({ name: cols[0].slice(0, 60), window: cols[1].slice(0, 60), remaining: Number(pct[1]), resets });
+ }
+ return limits.slice(0, 8);
+}
+
+async function account({ address = '' } = {}, context = {}) {
+ const finder = context.findCli || findCli;
+ const cliPath = finder({ customPath: address });
+ if (!cliPath) return null;
+ const spawner = context.spawn || spawn;
+ return new Promise(resolve => {
+  let out = '', child;
+  try { child = spawnCli(cliPath, ['usage'], { ...process.env }, spawner); }
+  catch { resolve(null); return; }
+  const done = value => { clearTimeout(timer); resolve(value); };
+  const timer = setTimeout(() => { try { child.kill(); } catch {} done(null); }, 15000);
+  child.stdout?.on('data', chunk => { out = (out + chunk.toString('utf8')).slice(-65536); });
+  child.on('error', () => done(null));
+  child.on('exit', () => {
+   const limits = parseUsage(out);
+   done(limits.length ? { limits } : null);
+  });
+ });
+}
+
 async function models({ address = '' } = {}, context = {}) {
  const rt = await acquire({ address }, context);
  let sessionId = null;
@@ -794,5 +831,5 @@ async function stream(request, context = {}) {
 }
 
 module.exports = {
- findCli, AcpConnection, status, login, models, stream, stop, describe, offeredModels, formatPrompt, buildPrompt, THINKING, acpMcpServers, acpAdditionalDirectories, commandList,
+ findCli, AcpConnection, status, login, account, parseUsage, models, stream, stop, describe, offeredModels, formatPrompt, buildPrompt, THINKING, acpMcpServers, acpAdditionalDirectories, commandList,
 };

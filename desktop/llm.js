@@ -70,10 +70,10 @@ function register(fromApp) {
   catch (error) { return { error: { status: error.status || 0, message: error.message } }; }
  });
  // What a provider tells of the account behind a key, where it tells anything.
- ipcMain.handle('llm:account', async (event, provider, key) => {
+ ipcMain.handle('llm:account', async (event, provider, key, extra) => {
   if (!fromApp(event) || typeof engine(provider)?.account !== 'function') return null;
   try {
-   return { account: await engine(provider).account({ provider, key }) };
+   return { account: await engine(provider).account({ provider, key, address: typeof extra?.address === 'string' ? extra.address : '' }) };
   } catch (error) {
    return { error: error.message, status: error.status || 0 };
   }

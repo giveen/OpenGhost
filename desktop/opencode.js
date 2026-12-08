@@ -219,6 +219,20 @@ async function models({ provider = 'opencode', key }, { origin = ORIGIN } = {}) 
  return fetchCatalog(provider, origin);
 }
 
+// The usage read, in the few numbers it may carry: the plan, and where the endpoint names them, what
+// of the allowance is used, its size, and what is left. A shape with none of them still says its plan.
+function normalizeUsage(raw) {
+ if (!raw || typeof raw !== 'object') return null;
+ const nested = [raw.data, raw.usage].find(item => item && typeof item === 'object' && !Array.isArray(item)) || null;
+ const src = nested ? { ...raw, ...nested } : raw;
+ const num = v => typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+ const pick = keys => { for (const k of keys) { const n = num(src[k]); if (n != null) return n; } return null; };
+ const plan = typeof src.plan === 'string' && src.plan.trim() ? src.plan.slice(0, 40) : null;
+ const used = pick(['used', 'usage', 'spent', 'consumed']), limit = pick(['limit', 'quota', 'total', 'allowance']), remaining = pick(['remaining', 'left', 'balance', 'credits']);
+ if (!plan && used == null && limit == null && remaining == null) return null;
+ return { plan, used, limit, remaining };
+}
+
 async function account({ provider, key }, { origin = ORIGIN } = {}) {
  if (!isGo(provider) || !key) return null;
  for (const url of [`${origin}/inference/go/v1/usage`, `${origin}/zen/go/v1/usage`]) {
@@ -227,7 +241,7 @@ async function account({ provider, key }, { origin = ORIGIN } = {}) {
   if (response.status === 404) continue;
   if (!response.ok) return null;
   try {
-   return await response.json();
+   return normalizeUsage(await response.json());
   } catch {
    return null;
   }
@@ -639,6 +653,6 @@ async function stream(request, context = {}) {
 }
 
 module.exports = {
- models, account, stream, described, describe, pickRoute, pricingOf, isPaidChat,
+ models, account, normalizeUsage, stream, described, describe, pickRoute, pricingOf, isPaidChat,
  chatConvert, geminiConvert, cleanGeminiSchema, sessionIdOf, routeCache, USER_AGENT,
 };

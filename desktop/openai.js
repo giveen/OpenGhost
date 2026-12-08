@@ -136,6 +136,54 @@ function keep(item) {
  return null;
 }
 
+
+// The limits the last response carried in its headers (x-ratelimit-*): what is left of this minute's
+// requests and tokens, where OpenAI-compatible services send them. Null when they send none.
+function rateLimitsOf(headers) {
+ const get = name => { try { return headers?.get?.(name); } catch { return null; } };
+ const num = name => { const raw = get(name); const n = raw == null ? NaN : Number(raw); return Number.isFinite(n) ? n : null; };
+ const resetSeconds = raw => {
+  if (raw == null) return 0;
+  const text = String(raw).trim();
+  if (/^\d+(\.\d+)?$/.test(text)) return Number(text);
+  const parts = /^(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:([\d.]+)s)?$/.exec(text);
+  if (parts && parts.slice(1).some(Boolean)) return (Number(parts[1]) || 0) * 86400 + (Number(parts[2]) || 0) * 3600 + (Number(parts[3]) || 0) * 60 + (Number(parts[4]) || 0);
+  const at = Date.parse(text);
+  return Number.isFinite(at) ? Math.max(0, (at - Date.now()) / 1000) : 0;
+ };
+ const out = {};
+ for (const [key, limitName, leftName, resetName] of [['requests', 'x-ratelimit-limit-requests', 'x-ratelimit-remaining-requests', 'x-ratelimit-reset-requests'], ['tokens', 'x-ratelimit-limit-tokens', 'x-ratelimit-remaining-tokens', 'x-ratelimit-reset-tokens']]) {
+  const left = num(leftName);
+  if (left == null) continue;
+  const row = { left, limit: num(limitName) };
+  const secs = Math.round(resetSeconds(get(resetName)));
+  if (secs > 0) row.resetAfterSec = secs;
+  out[key] = row;
+ }
+ return Object.keys(out).length ? out : null;
+}
+
+// What the account behind a key has left: the prepaid grants where the legacy billing read still
+// answers, else what the last thirty days cost where the costs read does. A key without the scope
+// for either says nothing, and so does this.
+async function account({ key } = {}, { apiUrl = API_URL, fetchImpl = fetch } = {}) {
+ if (!key) return null;
+ const headers = { Authorization: `Bearer ${key}` };
+ const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
+ try {
+  const grants = await fetchImpl(`${apiUrl}/dashboard/billing/credit_grants`, { headers }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const available = num(grants?.total_available), granted = num(grants?.total_granted), used = num(grants?.total_used);
+  if (available != null) return { available, granted, used };
+ } catch {}
+ try {
+  const now = Math.floor(Date.now() / 1000), start = now - 30 * 86400;
+  const costs = await fetchImpl(`${apiUrl}/organization/costs?start_time=${start}&end_time=${now}`, { headers }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const spent = (Array.isArray(costs?.data) ? costs.data : []).reduce((sum, row) => sum + (num(row?.amount?.value) || 0), 0);
+  if (costs && spent > 0) return { spent30: spent };
+ } catch {}
+ return null;
+}
+
 async function failure(response) {
  let detail = '', code = '', param = '';
  try {
@@ -266,6 +314,8 @@ async function answer(request, context) {
   response = await post();
  }
  const result = { content: '', reasoning: '', toolCalls: [], finishReason: null, usage: null, native: { provider: 'openai', items: [] } };
+ const rates = rateLimitsOf(response.headers);
+ if (rates) result.rateLimits = rates;
  let textItem = '';
  const say = delta => { result.content += delta; onEvent({ type: 'content', delta }); };
  for await (const event of events(response.body, alive)) {
@@ -303,4 +353,4 @@ async function answer(request, context) {
  throw error('OpenAI disconnected before completing the answer', 0, 'network');
 }
 
-module.exports = { models, stream, convert };
+module.exports = { models, stream, convert, account, rateLimitsOf };
