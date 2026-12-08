@@ -150,7 +150,7 @@ class Chat {
   const preferred = conv?.record?.effort || conv?.effort || (conv?.record ? this.settings.legacyEffort : '') || '';
   const config = this.settings.configFor(this.modelOf(conv), preferred);
   const wanted = conv?.record?.speed || conv?.speed || 'standard';
-  return { ...config, speed: config.fast && wanted === 'fast' ? 'fast' : 'standard', cwd: this.library?.cwdOf ? this.cwd(conv) : '' };
+  return { ...config, speed: config.fast && wanted === 'fast' ? 'fast' : 'standard', cwd: this.library?.cwdOf ? this.cwd(conv) : '', mode: this.modeOf(conv), temporary: !!conv.record?.temporary };
  }
 
  get speed() { return this.config(this.active).speed; }
@@ -1829,6 +1829,7 @@ class Chat {
     tools: this.activeTools(conv),
     signal: this.stepSignal(turn),
     session: this.session(conv),
+    agySessionId: conv.record?.agySessionId || '', agyHash: conv.record?.agyHash || '', agyCount: conv.record?.agyCount || 0, agySystemHash: conv.record?.agySystemHash || '',
     retryBudget: turn.retryBudget ||= { used: 0 },
     // The model thinks before it acts: said beside the ghost, where the last step's words would stay otherwise, with
     // what it thinks about (agent-line.js).
@@ -1847,6 +1848,15 @@ class Chat {
     },
     // A call being written counts as writing: a message sent now waits for it (sendNow).
     onCalling: () => { turn.calling = true; },
+    // What the harness (Antigravity) calls inside itself, kept on the entry for the transparency
+    // panel only — never in the history sent anywhere (see transparency.js).
+    onActivity: event => {
+     const tool = event?.tool;
+     if (!tool || (!tool.name && !tool.title)) return;
+     const list = part.entry.agyTools ||= [];
+     list.push({ name: String(tool.name || '').slice(0, 80), title: String(tool.title || '').slice(0, 160), status: String(tool.status || '').slice(0, 40) });
+     if (list.length > 200) list.splice(0, list.length - 200);
+    },
     onRetry: () => this.showRetry(view),
    });
   } catch (error) {
@@ -1900,6 +1910,12 @@ class Chat {
    const step = imageStep(result.images);
    part.entry.steps.push(step);
    conv.tokens += estimate([step]);
+  }
+  // Antigravity's kept session for this chat, by its fingerprint: stored on the record so a later
+  // process resumes it instead of flattening the whole history again (desktop/antigravity.js).
+  if (result.agySessionId && conv.record && !conv.record.temporary && this.library.chat?.(conv.id) === conv.record
+   && (conv.record.agySessionId !== result.agySessionId || conv.record.agyHash !== result.agyHash || conv.record.agyCount !== result.agyCount || conv.record.agySystemHash !== result.agySystemHash)) {
+   this.library.update(conv.id, { agySessionId: result.agySessionId, agyHash: result.agyHash || '', agyCount: result.agyCount || 0, agySystemHash: result.agySystemHash || '' });
   }
   return { part, calls, finish: result.finishReason };
  }

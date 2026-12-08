@@ -336,8 +336,17 @@ const spotlight = new Spotlight({ button: searchButton, anchor: main, library, c
   if (active && active !== document.body && !spotlight.root.contains(active)) return;
   (splitView?.currentChat !== chat && splitView?.pane ? splitView.pane.input : composerInput).focus({ preventScroll: true });
 } });
-// Typing / in the message field lists the skills over it.
-new SkillPicker({ input: composerInput, text: composerText, anchor: composer, onPick: syncComposer });
+// Typing / in the message field lists the skills over it — or, in an Antigravity chat, that harness's
+// own slash commands (goal, plan, browser, …), which arrive with its turns and its status (providers.js,
+// settings.js) and ride in as plain /name words the harness itself reads.
+window.AgyCommandsList = window.AgyCommandsList || [];
+window.addEventListener('agy-commands', event => { if (Array.isArray(event.detail?.commands)) window.AgyCommandsList = event.detail.commands; });
+new SkillPicker({ input: composerInput, text: composerText, anchor: composer, onPick: syncComposer, agxSource: () => {
+ const active = chat.active;
+ const provider = active ? settings.configFor(chat.modelOf(active)).provider : '';
+ if (provider !== 'antigravity') return null;
+ return window.AgyCommandsList || [];
+} });
 
 if (MAIN_WINDOW && window.WorkspaceMode) {
   const switchEl = document.querySelector('.workspace-switch');

@@ -328,6 +328,10 @@ function antigravityRows() {
      <button type="button" class="settings-button is-primary" data-action="login">${t('connect')}</button>
      <button type="button" class="settings-button" data-action="logout">${t('disconnect')}</button>
     </div>
+    <div class="settings-account-row antigravity-apikey">
+     <input class="settings-key antigravity-key" type="password" autocomplete="off" spellcheck="false" aria-label="${t('apiKey')}" placeholder="${t('apiKey')}">
+     <button type="button" class="settings-button" data-action="apikey">${t('apiKeyUse')}</button>
+    </div>
     <p class="settings-status" data-provider="antigravity" role="status"></p>
    </div>
   </div>`;
@@ -771,7 +775,8 @@ class Settings {
 
   setAntigravity(info, showError = false) {
    const was = this.antigravity.connected;
-   this.antigravity = { connected: !!info?.connected };
+   this.antigravity = { connected: !!info?.connected, tier: info?.tier || null };
+   if (Array.isArray(info?.commands) && info.commands.length) window.dispatchEvent(new CustomEvent('agy-commands', { detail: { commands: info.commands } }));
    if (this.antigravity.connected) {
     this.setStatus('antigravity', '');
     if (!this.catalog.antigravity.length) this.refresh('antigravity').catch(() => {});
@@ -802,6 +807,36 @@ class Settings {
     this.paint();
    } else {
     this.antigravity.waiting = false;
+    this.setAntigravity(info, true);
+   }
+  }
+
+  // Sign-in with a Gemini API key, through agy's own authenticate: the key is handed over once and
+  // kept by agy, never stored here. Without one, Connect above just checks the sign-in agy already has.
+  async loginAntigravityWithKey() {
+   const api = window.openghost?.antigravity;
+   if (!api?.login || this.antigravity.waiting) return;
+   const field = this.antigravityBox?.querySelector('.antigravity-key');
+   const apiKey = field?.value.trim() || '';
+   if (!apiKey) return;
+   this.setStatus('antigravity', '');
+   this.antigravity = { ...this.antigravity, waiting: true };
+   this.paint();
+   const info = await api.login({ address: this.hand.antigravity?.address || '', methodId: 'gemini-api-key', apiKey }).catch(err => ({ connected: false, message: err?.message || '' }));
+   if (field) field.value = '';
+   this.antigravity.waiting = false;
+   if (info?.connected) {
+    this.antigravityEnabled = true;
+    localStorage.setItem(STORAGE.antigravity, '1');
+    this.setAntigravity(info);
+    try {
+     await this.refresh('antigravity');
+     this.accepted.add('antigravity');
+    } catch (err) {
+     this.setStatus('antigravity', err.message, 'error');
+    }
+    this.paint();
+   } else {
     this.setAntigravity(info, true);
    }
   }
@@ -961,6 +996,7 @@ class Settings {
    this.antigravityBox.addEventListener('click', event => {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'login') this.connectAntigravity();
+    else if (action === 'apikey') this.loginAntigravityWithKey();
     else if (action === 'logout') this.disconnectAntigravity();
    });
    if (!window.openghost?.antigravity) this.cellOf('antigravity').hidden = true;
@@ -1275,7 +1311,7 @@ class Settings {
   const abox = this.antigravityBox;
   if (abox) {
    abox.dataset.state = this.antigravity.waiting ? 'waiting' : this.antigravity.connected ? 'connected' : 'idle';
-   abox.querySelector('.settings-account-who').textContent = this.antigravity.waiting ? I18n.t('settings.antigravity.waiting') : this.antigravity.connected ? I18n.t('settings.antigravity.connected') : '';
+   abox.querySelector('.settings-account-who').textContent = this.antigravity.waiting ? I18n.t('settings.antigravity.waiting') : this.antigravity.connected ? `${I18n.t('settings.antigravity.connected')}${this.antigravity.tier?.name ? ` · ${this.antigravity.tier.name}` : ''}` : '';
   }
  }
 

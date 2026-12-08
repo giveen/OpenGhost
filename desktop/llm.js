@@ -128,6 +128,15 @@ function register(fromApp) {
    return { error: error.message, code: error.code || '', status: error.status || 0 };
   }
  });
+ ipcMain.handle('antigravity:login', async (event, payload = {}) => {
+  if (!fromApp(event)) return { connected: false };
+  const methodId = ['gemini-api-key', 'oauth-personal', 'oauth-business', 'agent-platform'].includes(payload?.methodId) ? payload.methodId : 'gemini-api-key';
+  try {
+   return await Antigravity.login({ address: typeof payload?.address === 'string' ? payload.address : '', methodId, apiKey: typeof payload?.apiKey === 'string' ? payload.apiKey : '' }, { version: app.getVersion() });
+  } catch (error) {
+   return { connected: false, code: error.code || 'antigravity_error', message: error.message };
+  }
+ });
  ipcMain.handle('antigravity:disconnect', async event => {
   if (!fromApp(event)) return { connected: false };
   await Antigravity.stop().catch(() => {});

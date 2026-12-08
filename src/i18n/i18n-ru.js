@@ -681,6 +681,8 @@
  'settings.antigravity.disconnect': 'Отключить',
  'settings.antigravity.waiting': 'Проверяю Antigravity CLI…',
  'settings.antigravity.connected': 'Подключено через agy',
+ 'settings.antigravity.apiKey': 'API-ключ Gemini',
+ 'settings.antigravity.apiKeyUse': 'Войти по ключу',
  'settings.antigravity.address': 'Путь к agy (необязательно)',
  'settings.antigravity.address.hint': 'Пусто — использовать agy из PATH.',
  'settings.local.name': 'Локальные модели',

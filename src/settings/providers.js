@@ -108,12 +108,12 @@ async function endure(config, run, { signal, onRetry, retryBudget = { used: 0 } 
 }
 
 // `once`: a request nothing will follow, so there is no point in paying a provider to keep its start in a cache.
-function viaMain(config, { messages, tools, signal, onReasoning, onContent, onActivity, maxTokens, session, once = false, aside = false }) {
+function viaMain(config, { messages, tools, signal, onReasoning, onContent, onActivity, maxTokens, session, agySessionId, agyHash, agyCount, agySystemHash, additionalDirectories, once = false, aside = false }) {
  if (!bridge) return Promise.reject(new ProviderError(I18n.t('error.desktop', { provider: NAMES[config.provider] })));
  const id = `llm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
  const request = {
   provider: config.provider, key: config.key, address: config.address, window: config.window, model: config.model, effort: config.effort, vision: config.vision,
-  thinking: config.thinking, output: config.output, route: config.route, fast: config.fast === true, ultraEffort: config.ultraEffort, fastBeta: config.fastBeta || '', speed: config.speed || 'standard', cwd: config.cwd, messages, tools, maxTokens, session, once, aside,
+  thinking: config.thinking, output: config.output, route: config.route, fast: config.fast === true, ultraEffort: config.ultraEffort, fastBeta: config.fastBeta || '', speed: config.speed || 'standard', cwd: config.cwd, mode: config.mode, temporary: config.temporary === true, messages, tools, maxTokens, session, agySessionId, agyHash, agyCount, agySystemHash, additionalDirectories, once, aside,
  };
  return new Promise((resolve, reject) => {
   const partial = { content: '', reasoning: '', toolCalls: [], finishReason: null, usage: null };
@@ -132,6 +132,9 @@ function viaMain(config, { messages, tools, signal, onReasoning, onContent, onAc
     onReasoning?.(event.delta, partial);
    } else if (event.type === 'activity') {
     onActivity?.(event);
+   } else if (event.type === 'commands') {
+    // A harness's own slash commands (Antigravity): the composer picker reads them from here.
+    if (Array.isArray(event.commands)) window.dispatchEvent(new CustomEvent('agy-commands', { detail: { commands: event.commands } }));
    } else if (event.type === 'done') {
     finish();
     // The provider learned something about the model on the way: what the picker and the effort control show is out of date.
@@ -154,9 +157,9 @@ function counted(config, result) {
 }
 
 // `onCalling`: the model has begun to write a call of a tool (its name or its arguments), not only to think.
-function heard(begin, onContent, onReasoning, onCalling) {
+function heard(begin, onContent, onReasoning, onCalling, onActivity) {
  return {
-  onActivity: event => { begin(); if (event?.calling) onCalling?.(); },
+  onActivity: event => { begin(); if (event?.calling) onCalling?.(); onActivity?.(event); },
   onContent: (delta, partial) => { if (delta) begin(); onContent?.(delta, partial); },
   onReasoning: (delta, partial) => { if (delta) begin(); onReasoning?.(delta, partial); },
  };
@@ -165,9 +168,9 @@ function heard(begin, onContent, onReasoning, onCalling) {
 async function stream(config, options) {
  // A model whose window is smaller than the agent's instructions would lose them without a word: said before it is asked.
  if (config.window && config.window < NEED) throw new ProviderError(I18n.t('error.window', { window: config.window.toLocaleString('en-US'), need: NEED.toLocaleString('en-US') }));
- const { messages, tools, signal, onReasoning, onContent, onCalling, onRetry, retryBudget } = options;
+ const { messages, tools, signal, onReasoning, onContent, onCalling, onActivity, onRetry, retryBudget } = options;
  const result = await endure(config, begin => {
-  const live = heard(begin, onContent, onReasoning, onCalling);
+  const live = heard(begin, onContent, onReasoning, onCalling, onActivity);
   if (config.provider !== 'deepseek') return viaMain(config, { ...options, ...live });
   return DeepSeek.streamChat({ key: config.key, model: config.model, effort: config.effort, vision: config.vision, messages, tools, signal, ...live });
  }, { signal, onRetry, retryBudget });

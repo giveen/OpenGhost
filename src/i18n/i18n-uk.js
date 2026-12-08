@@ -1721,6 +1721,8 @@
  'economy.compactNow': 'Стиснути зараз',
  'error.antigravity.cli': 'Antigravity CLI (agy) не знайдено. Встановіть його і один раз увійдіть командою agy acp --login.',
  'error.antigravity.login': 'В Antigravity CLI не виконано вхід. Виконайте agy в терміналі один раз, щоб увійти (agy acp --login).',
+ 'settings.antigravity.apiKey': 'API-ключ Gemini',
+ 'settings.antigravity.apiKeyUse': 'Увійти за ключем',
  'settings.antigravity.address': 'Шлях до agy (необовʼязково)',
  'settings.antigravity.address.hint': 'Порожньо — використовувати agy з PATH.',
  'settings.antigravity.connect': 'Підключити',

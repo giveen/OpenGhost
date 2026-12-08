@@ -8,6 +8,7 @@
 // Antigravity runs its own tools inside `agy`; Scoria's tool loop, approvals and formats do not apply
 // inside it, and its permission requests are answered with the allow option (the user's own `agy`
 // permission rules still apply before a request is ever sent).
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -18,6 +19,8 @@ const RPC_TIMEOUT = 30000;
 const LEVELS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
 // Scoria's effort steps as Antigravity's thinking levels name them.
 const THINKING = { none: 'Low', minimal: 'Low', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
+// Scoria's permission modes as the harness's own session modes.
+const MODE_MAP = { ask: 'default', auto: 'auto', full: 'accept-edits' };
 
 const error = (message, status = 0, code = '') => Object.assign(new Error(message), { status, code });
 
@@ -195,7 +198,7 @@ function createRuntime({ cliPath, version = '', spawner = spawn }) {
  let stderr = '';
  child.stderr?.on('data', chunk => { stderr = (stderr + chunk.toString('utf8')).slice(-4000); });
 
- const entry = { signature: cliPath, cliPath, child, rpc, sessions, exited: false, ready: null, agent: null };
+ const entry = { signature: cliPath, cliPath, child, rpc, sessions, exited: false, ready: null, agent: null, loadedSessions: new Set(), chatSessions: new Map() };
 
  const failSessions = cause => { for (const live of [...sessions.values()]) live.onDisconnect?.(cause); };
  child.on('error', err => {
@@ -279,14 +282,14 @@ const authError = cause => cause?.rpcCode === -32000 || /authenticat/i.test(caus
 
 // ---- Models
 
-function describe(modelId, name) {
+function describe(modelId, name, context = 256000) {
  return {
   id: `antigravity:${modelId}`,
   provider: 'antigravity',
   api: modelId,
   name: name || modelId,
   group: 'Google',
-  context: 256000,
+  context: Number.isFinite(context) && context > 0 ? context : 256000,
   output: 0,
   vision: true,
   tools: true,
@@ -297,19 +300,33 @@ function describe(modelId, name) {
 }
 
 // The models a session offers, from whichever shape the server puts them in.
-function offeredModels(reply) {
+function offeredModels(reply, context = 0) {
  const models = reply?.models?.availableModels || reply?.availableModels || [];
  const fromModels = (Array.isArray(models) ? models : [])
   .filter(m => m?.modelId || m?.id)
-  .map(m => describe(String(m.modelId || m.id), m.name));
+  .map(m => describe(String(m.modelId || m.id), m.name, context || undefined));
  if (fromModels.length) return fromModels;
  const config = (reply?.configOptions || []).find(o => /model/i.test(`${o.id || ''} ${o.name || ''}`));
  const options = Array.isArray(config?.options) ? config.options : [];
- return options.filter(o => o?.value).map(o => describe(String(o.value), o.name));
+ return options.filter(o => o?.value).map(o => describe(String(o.value), o.name, context || undefined));
 }
 
-async function probeSession(rt, cwd, mcpServers = []) {
- return rt.rpc.sendRequest('session/new', { cwd: cwd || os.homedir(), mcpServers });
+async function probeSession(rt, cwd, mcpServers = [], extra = {}) {
+ return rt.rpc.sendRequest('session/new', { cwd: cwd || os.homedir(), mcpServers, ...extra });
+}
+
+function acpAdditionalDirectories(list) {
+ return (Array.isArray(list) ? list : []).filter(item => typeof item === 'string' && item && path.isAbsolute(item)).slice(0, 8);
+}
+
+const hashText = text => crypto.createHash('sha256').update(String(text || '')).digest('hex').slice(0, 24);
+
+function hashTurns(turns) {
+ const shape = (turns || []).map(msg => [msg.role || '',
+  typeof msg.content === 'string' ? msg.content.slice(0, 4000) : (msg.content || []).map(part => part.type === 'image_url' ? '<image>' : String(part.text || '').slice(0, 4000)).join('\n'),
+  (msg.tool_calls || []).map(call => `${call.function?.name || ''}:${String(call.function?.arguments || '').slice(0, 500)}`).join(','),
+  msg.tool_call_id || '']);
+ return hashText(JSON.stringify(shape));
 }
 
 // The MCP servers a session starts with, as ACP shapes them (stdio or HTTP). Anything else in the
@@ -320,6 +337,28 @@ function acpMcpServers(list) {
   if (typeof s.command === 'string' && s.command.trim()) return { name: s.name, command: s.command, args: (Array.isArray(s.args) ? s.args.map(String) : []).slice(0, 64), env: pairs(s.env) };
   return { name: s.name, url: typeof s.url === 'string' ? s.url : '', headers: pairs(s.headers) };
  }).filter(s => s.command || s.url).slice(0, 16);
+}
+
+function commandList(update) {
+ return (Array.isArray(update?.availableCommands) ? update.availableCommands : [])
+  .filter(c => c && typeof c.name === 'string' && c.name)
+  .slice(0, 100)
+  .map(c => ({ name: c.name.slice(0, 80), description: String(c.description || '').slice(0, 200) }));
+}
+
+// The first notifications a fresh session sends carry its slash commands and its context size; a
+// caller that only probes (status, models) listens briefly under a dummy live entry to catch them.
+async function peekSession(rt, sessionId, ms = 450) {
+ const seen = { commands: [], size: 0 };
+ if (!sessionId || rt.rpc.closed) return seen;
+ const cap = { onUpdate(update) {
+  if (update?.sessionUpdate === 'available_commands_update') seen.commands = commandList(update);
+  else if (update?.sessionUpdate === 'usage_update' && Number.isFinite(update.size) && update.size > 0) seen.size = Math.round(update.size);
+ } };
+ rt.sessions.set(sessionId, cap);
+ await new Promise(resolve => setTimeout(resolve, ms));
+ if (rt.sessions.get(sessionId) === cap) rt.sessions.delete(sessionId);
+ return seen;
 }
 
 async function closeSession(rt, sessionId) {
@@ -336,8 +375,12 @@ async function status({ address = '' } = {}, context = {}) {
   const rt = await acquire({ address }, context);
   const reply = await probeSession(rt);
   sessionId = reply?.sessionId || null;
+  const tier = reply?._meta?.antigravity?.tier || null;
+  const seen = sessionId ? await peekSession(rt, sessionId) : { commands: [], size: 0 };
   if (sessionId) await closeSession(rt, sessionId);
-  return { connected: true, installed: true, cliPath: rt.cliPath || cliPath };
+  return { connected: true, installed: true, cliPath: rt.cliPath || cliPath,
+   tier: tier && tier.name ? { name: String(tier.name).slice(0, 60), id: String(tier.id || '').slice(0, 60), upgradeUri: typeof tier.upgradeUri === 'string' ? tier.upgradeUri : '' } : null,
+   commands: seen.commands };
  } catch (cause) {
   if (sessionId) await closeSession(context.runtime || runtime, sessionId).catch(() => {});
   if (authError(cause)) return { connected: false, installed: true, cliPath, code: 'antigravity_not_logged_in' };
@@ -366,14 +409,34 @@ function listedModels(cliPath, spawner = spawn) {
  });
 }
 
+// Signs the CLI in through its own authenticate method (the sign-in stays agy's, as ever): an API
+  // key rides in _meta.apiKey, an OAuth method is left to the flow agy itself drives. The state
+  // after is read back the same way status reads it.
+async function login({ address = '', methodId = 'gemini-api-key', apiKey = '' } = {}, context = {}) {
+ const method = ['gemini-api-key', 'oauth-personal', 'oauth-business', 'agent-platform'].includes(methodId) ? methodId : 'gemini-api-key';
+ if (method === 'gemini-api-key' && !String(apiKey || '').trim()) return { connected: false, code: 'antigravity_no_key', message: 'An API key is needed.' };
+ const rt = await acquire({ address }, context);
+ const params = { methodId: method, ...(apiKey ? { _meta: { apiKey: String(apiKey).slice(0, 512) } } : {}) };
+ try {
+  await rt.rpc.sendRequest('authenticate', params, 30000);
+ } catch (cause) {
+  if (authError(cause)) return { connected: false, code: 'antigravity_auth_failed', message: cause.message || 'Sign-in was refused.' };
+  throw cause;
+ }
+ const state = await status({ address }, context);
+ return { ...state, authenticated: state.connected === true };
+}
+
 async function models({ address = '' } = {}, context = {}) {
  const rt = await acquire({ address }, context);
  let sessionId = null;
  try {
   const reply = await probeSession(rt);
   sessionId = reply?.sessionId || null;
-  const offered = offeredModels(reply);
+  const seen = sessionId ? await peekSession(rt, sessionId) : { commands: [], size: 0 };
   if (sessionId) await closeSession(rt, sessionId);
+  if (seen.size > 0) rt.lastContextWindow = seen.size;
+  const offered = offeredModels(reply, seen.size || rt.lastContextWindow || 0);
   if (offered.length) return offered;
  } catch (cause) {
   if (authError(cause)) throw error('Antigravity CLI is not signed in. Run agy in your terminal once to sign in.', 401, 'antigravity_not_logged_in');
@@ -397,7 +460,26 @@ function extractContent(content, vision, blocks) {
  }
 }
 
-function formatPrompt(messages, vision = true) {
+function tailBlocks(turns, vision, toolNames = new Map()) {
+ const blocks = [];
+ for (const msg of turns || []) {
+  if (msg.role === 'user') extractContent(msg.content, vision, blocks);
+  else if (msg.role === 'assistant') {
+   const parts = [];
+   if (typeof msg.content === 'string' && msg.content) parts.push(msg.content);
+   for (const call of msg.tool_calls || []) parts.push(`[Tool Call id=${call.id} name=${call.function.name} args=${call.function.arguments || '{}'}]`);
+   if (parts.length) blocks.push({ type: 'text', text: `Assistant:\n${parts.join('\n')}` });
+  } else if (msg.role === 'tool') {
+   blocks.push({ type: 'text', text: `Tool Result (${toolNames.get(msg.tool_call_id) || 'tool'}, id=${msg.tool_call_id}):\n${msg.content || ''}` });
+  }
+ }
+ return blocks;
+}
+
+// The messages split three ways: the system words (which a session can take as its appended system
+// prompt instead), the earlier history flattened for a fresh session, and the tail that is the live
+// prompt. A kept session is sent only its tail, so the split is what the delta check fingerprints.
+function buildPrompt(messages, vision = true) {
  const systemParts = [], turns = [], toolNames = new Map();
  for (const msg of messages || []) {
   if (msg.role === 'system') {
@@ -418,7 +500,6 @@ function formatPrompt(messages, vision = true) {
  } else if (turns.length && turns[turns.length - 1].role === 'user') {
   while (splitAt > 0 && turns[splitAt - 1].role === 'user') splitAt--;
  }
- const blocks = [];
  const earlier = [];
  for (const msg of turns.slice(0, splitAt)) {
   if (msg.role === 'user') earlier.push(`User:\n${textOf(msg.content)}`);
@@ -431,13 +512,24 @@ function formatPrompt(messages, vision = true) {
    earlier.push(`Tool Result (${toolNames.get(msg.tool_call_id) || 'tool'}, id=${msg.tool_call_id}):\n${msg.content || ''}`);
   }
  }
- if (earlier.length) systemParts.push(`<conversation_history>\n${earlier.join('\n\n')}\n</conversation_history>\nContinue the conversation naturally from the history above.`);
- if (systemParts.length) blocks.push({ type: 'text', text: `${systemParts.join('\n\n')}\n\n` });
- for (const msg of turns.slice(splitAt)) extractContent(msg.content, vision, blocks);
+ const system = systemParts.join('\n\n');
+ const history = earlier.length ? `<conversation_history>\n${earlier.join('\n\n')}\n</conversation_history>\nContinue the conversation naturally from the history above.` : '';
+ const blocks = [];
+ if (history) blocks.push({ type: 'text', text: history });
+ blocks.push(...tailBlocks(turns.slice(splitAt), vision, toolNames));
+ if (!blocks.length) blocks.push({ type: 'text', text: '…' });
+ return { system, history, blocks, turns, toolNames };
+}
+
+function formatPrompt(messages, vision = true) {
+ const built = buildPrompt(messages, vision);
+ const blocks = [];
+ const lead = [built.system, built.history].filter(Boolean).join('\n\n');
+ if (lead) blocks.push({ type: 'text', text: `${lead}\n\n` });
+ for (const block of built.blocks) if (!(built.history && block.text === built.history)) blocks.push(block);
  if (!blocks.length) blocks.push({ type: 'text', text: '…' });
  return blocks;
 }
-
 function textOf(content) {
  if (typeof content === 'string') return content;
  return (content || []).map(part => part.text || '').filter(Boolean).join('\n');
@@ -478,7 +570,8 @@ function imageTypeOf(file) {
  return IMAGE_TYPES[path.extname(String(file || '')).toLowerCase()] || '';
 }
 
-// One prompt to a fresh Antigravity session; the harness works inside `agy` and the reply streams back.
+// Prompts to a chat's kept Antigravity session where one continues its exact history, else a fresh
+// session with the whole history flattened; the harness works inside `agy` and the reply streams back.
 // A side job (`aside`, a prediction) is not worth Antigravity quota: it answers nothing, as Copilot's does.
 async function stream(request, context = {}) {
  const { signal } = context;
@@ -492,37 +585,85 @@ async function stream(request, context = {}) {
   onDisconnect(cause) { live.fail?.(cause); },
   onUpdate() {},
  };
- try {
-  let reply;
+  const vision = request.vision !== false;
+  const built = buildPrompt(request.messages, vision);
+  const systemHash = hashText(built.system);
+  const turnsHash = hashTurns(built.turns);
+  const key = !request.temporary && typeof request.session === 'string' && request.session ? request.session : '';
+  const extraDirs = acpAdditionalDirectories(request.additionalDirectories);
+  const sessionExtra = extraDirs.length ? { additionalDirectories: extraDirs } : {};
+  let promptBlocks = null, sessionReply = null, badSession = false;
   try {
-   reply = await probeSession(rt, cwd, acpMcpServers(request.mcpServers));
-  } catch (cause) {
-   if (authError(cause)) throw error('Antigravity CLI is not signed in. Run agy in your terminal once to sign in.', 401, 'antigravity_not_logged_in');
-   throw cause;
-  }
-  sessionId = reply?.sessionId || null;
-  if (!sessionId) throw error('Antigravity CLI returned no session', 0, 'antigravity_error');
-  rt.sessions.set(sessionId, live);
-
-  // The model and thinking level the request asks for, where the server offers them as session options.
-  const offered = offeredModels(reply);
-  const wanted = request.model ? String(request.model).replace(/^antigravity:/, '') : '';
-  if (wanted && offered.some(m => m.api === wanted)) {
-   try { await rt.rpc.sendRequest('session/set_model', { sessionId, modelId: wanted }, 5000); }
-   catch {
-    try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: 'model', value: wanted }, 5000); } catch {}
+   // A kept session for this chat: while this process lives it stays loaded and is sent only the new
+   // tail; across restarts the page hands back the session id and its fingerprint (agySessionId and
+   // friends, stored on the chat record) and it is resumed. Anything that does not continue the exact
+   // history the session holds — an edit, a regeneration, a compaction, new system words — starts
+   // fresh with the whole history flattened, which is always correct.
+   let saved = key ? rt.chatSessions.get(key) : null;
+   if (!saved && key && request.agySessionId) saved = { agyId: String(request.agySessionId), hash: String(request.agyHash || ''), count: Number(request.agyCount) || 0, systemHash: String(request.agySystemHash || '') };
+   const deltaOf = state => !!state && state.systemHash === systemHash && state.count > 0 && state.count < built.turns.length && hashTurns(built.turns.slice(0, state.count)) === state.hash;
+   if (saved && deltaOf(saved) && rt.loadedSessions.has(saved.agyId)) {
+    sessionId = saved.agyId;
+    sessionReply = saved.reply || null;
+    promptBlocks = tailBlocks(built.turns.slice(saved.count), vision, built.toolNames);
+   } else if (saved && deltaOf(saved)) {
+    try {
+     const resumed = await rt.rpc.sendRequest('session/resume', { sessionId: saved.agyId, cwd, mcpServers: acpMcpServers(request.mcpServers), ...sessionExtra }, 15000);
+     if (resumed?.sessionId) {
+      sessionId = resumed.sessionId;
+      sessionReply = resumed;
+      rt.loadedSessions.add(sessionId);
+      promptBlocks = tailBlocks(built.turns.slice(saved.count), vision, built.toolNames);
+     }
+    } catch {}
    }
-  }
-  const level = THINKING[request.effort] || THINKING[request.thinking] || null;
-  if (level) {
-   const config = (reply?.configOptions || []).find(o => /think|effort/i.test(`${o.id || ''} ${o.name || ''}`));
-   const value = (config?.options || []).find(o => String(o.value).toLowerCase() === level.toLowerCase())?.value
-    || (config?.options || []).find(o => String(o.name).toLowerCase() === level.toLowerCase())?.value;
-   if (value) {
-    try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: config.id, value }, 5000); } catch {}
+   if (!sessionId) {
+    const caps = rt.agent || {};
+    const appendable = caps._meta?.antigravity?.systemPrompt?.append === true || caps.agentCapabilities?._meta?.antigravity?.systemPrompt?.append === true;
+    const append = appendable ? built.system : '';
+    let reply;
+    try {
+     reply = await probeSession(rt, cwd, acpMcpServers(request.mcpServers), { ...sessionExtra, ...(append ? { _meta: { antigravity: { systemPrompt: { append } } } } : {}) });
+    } catch (cause) {
+     if (authError(cause)) throw error('Antigravity CLI is not signed in. Run agy in your terminal once to sign in.', 401, 'antigravity_not_logged_in');
+     throw cause;
+    }
+    sessionId = reply?.sessionId || null;
+    if (!sessionId) throw error('Antigravity CLI returned no session', 0, 'antigravity_error');
+    sessionReply = reply;
+    rt.loadedSessions.add(sessionId);
+    promptBlocks = append ? built.blocks : [...(built.system ? [{ type: 'text', text: `${built.system}\n\n` }] : []), ...built.blocks];
    }
-  }
+   rt.sessions.set(sessionId, live);
 
+   // The model, thinking level and mode the request asks for, where the server offers them as session options.
+   const offered = offeredModels(sessionReply || {});
+   const wanted = request.model ? String(request.model).replace(/^antigravity:/, '') : '';
+   if (wanted && offered.some(m => m.api === wanted)) {
+    try { await rt.rpc.sendRequest('session/set_model', { sessionId, modelId: wanted }, 5000); }
+    catch {
+     try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: 'model', value: wanted }, 5000); } catch {}
+    }
+   }
+   const level = THINKING[request.effort] || THINKING[request.thinking] || null;
+   if (level) {
+    const config = (sessionReply?.configOptions || []).find(o => /think|effort/i.test(`${o.id || ''} ${o.name || ''}`));
+    const value = (config?.options || []).find(o => String(o.value).toLowerCase() === level.toLowerCase())?.value
+     || (config?.options || []).find(o => String(o.name).toLowerCase() === level.toLowerCase())?.value;
+    if (value) {
+     try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: config.id, value }, 5000); } catch {}
+    }
+   }
+   const modeValue = MODE_MAP[request.mode] || '';
+   if (modeValue) {
+    const config = (sessionReply?.configOptions || []).find(o => o.id === 'mode' || /mode/i.test(`${o.id || ''} ${o.name || ''}`));
+    const value = (config?.options || []).find(o => String(o.value) === modeValue)?.value;
+    if (value) {
+     try { await rt.rpc.sendRequest('session/set_config_option', { sessionId, configId: config.id, value }, 5000); } catch {}
+    } else {
+     try { await rt.rpc.sendRequest('session/set_mode', { sessionId, modeId: modeValue }, 5000); } catch {}
+    }
+   }
   const result = { content: '', reasoning: '', toolCalls: [], images: [], finishReason: null, usage: null };
   let contextUsed = 0, contextWindow = 0;
   const inlineImages = [];
@@ -578,13 +719,22 @@ async function stream(request, context = {}) {
    if (settled) return;
    settled = true;
    signal?.removeEventListener('abort', onAbort);
-   if (err) { live.fail(err); return; }
+   if (err) { badSession = true; live.fail(err); return; }
    const stop = reply2?.stopReason || 'end_turn';
    result.finishReason = stop === 'max_tokens' ? 'length' : stop === 'refusal' ? 'content_filter' : 'stop';
    // What the harness itself says the context holds (usage_update), for the chat's own count: our
    // flattened history is only part of what it keeps in there.
    if (contextUsed > 0) result.contextUsed = contextUsed;
    if (contextWindow > 0) result.contextWindow = contextWindow;
+   // The kept session now holds exactly this history; the page stores the fingerprint with its id
+   // so a later process can resume it and send only what is new since.
+   if (key) {
+    rt.chatSessions.set(key, { agyId: sessionId, hash: turnsHash, count: built.turns.length, systemHash, reply: sessionReply });
+    result.agySessionId = sessionId;
+    result.agyHash = turnsHash;
+    result.agyCount = built.turns.length;
+    result.agySystemHash = systemHash;
+   }
    try { await collectImages(); } catch {}
    if (!result.images.length) delete result.images;
    live.finish(result);
@@ -606,10 +756,14 @@ async function stream(request, context = {}) {
    } else if (kind === 'agent_thought_chunk') {
     const text = chunkText(update);
     if (text) { result.reasoning += text; onEvent({ type: 'reasoning', delta: text }); }
+   } else if (kind === 'available_commands_update') {
+    const commands = commandList(update);
+    if (commands.length) onEvent({ type: 'commands', commands });
    } else if (kind.startsWith('tool_call') || kind === 'plan') {
     noteFile(update, update.status === 'completed' || kind === 'tool_call');
     if (Array.isArray(update.content)) for (const block of update.content) inlineImages.push(...imageBlocksOf(block?.content || block));
-    onEvent({ type: 'activity', calling: true });
+    const tool = update.name || update.title ? { name: String(update.name || '').slice(0, 80), title: String(update.title || '').slice(0, 160), kind: String(update.kind || '').slice(0, 40), status: String(update.status || '').slice(0, 40) } : null;
+    onEvent(tool ? { type: 'activity', calling: true, tool } : { type: 'activity', calling: true });
    }
   };
   if (signal?.aborted) onAbort();
@@ -618,7 +772,7 @@ async function stream(request, context = {}) {
   try {
    const reply2 = await rt.rpc.sendRequest('session/prompt', {
     sessionId,
-    prompt: formatPrompt(request.messages, request.vision !== false),
+    prompt: promptBlocks && promptBlocks.length ? promptBlocks : formatPrompt(request.messages, vision),
    }, 0);
    finish(null, reply2);
   } catch (cause) {
@@ -628,11 +782,17 @@ async function stream(request, context = {}) {
  } finally {
   if (sessionId) {
    rt.sessions.delete(sessionId);
-   await closeSession(rt, sessionId);
+   // A kept chat session stays open for its next turn; a failed/aborted one is dropped, since the
+   // harness may hold a partial transcript ours does not — the next turn starts fresh and flattened.
+   if (!key || badSession) {
+    rt.loadedSessions.delete(sessionId);
+    if (key) rt.chatSessions.delete(key);
+    await closeSession(rt, sessionId);
+   }
   }
  }
 }
 
 module.exports = {
- findCli, AcpConnection, status, models, stream, stop, describe, offeredModels, formatPrompt, THINKING, acpMcpServers,
+ findCli, AcpConnection, status, login, models, stream, stop, describe, offeredModels, formatPrompt, buildPrompt, THINKING, acpMcpServers, acpAdditionalDirectories, commandList,
 };

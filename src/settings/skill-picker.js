@@ -2,6 +2,7 @@
 'use strict';
 
 // The skills over the message field: typing / at the start of a word lists them in a small panel of the search's glass
+// (in an Antigravity chat it lists that harness's own slash commands instead — see agxSource in script.js).
 // above the field, and the letters after it narrow the list. Arrows move the plate, Enter or Tab (or a press) puts the
 // skill into the field as a chip in place of what was typed, Escape lets the list go. The field keeps the keyboard all
 // along. In a new chat the folder's pill over the field makes way while the list is out, and comes back once it goes.
@@ -13,8 +14,8 @@ const GAP = 10;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 class SkillPicker {
- constructor({ input, text, anchor, onPick = null }) {
-  Object.assign(this, { input, text, anchor, onPick });
+ constructor({ input, text, anchor, onPick = null, agxSource = null }) {
+  Object.assign(this, { input, text, anchor, onPick, agxSource });
   this.items = [];
   this.at = 0;
   this.typed = null;
@@ -55,7 +56,9 @@ class SkillPicker {
 
  // Those whose name begins with what was typed first, then those whose name or description has it.
  found(word) {
-  const all = (window.Skills?.of(Skills.folder) || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const agx = this.agxSource?.();
+  const source = Array.isArray(agx) ? agx.map(c => ({ name: c.name, description: c.description || '', agy: true })) : (window.Skills?.of(Skills.folder) || []).slice();
+  const all = source.sort((a, b) => a.name.localeCompare(b.name));
   if (!word) return all;
   const rank = item => item.name.startsWith(word) ? 0 : item.name.includes(word) ? 1 : item.description.toLowerCase().includes(word) ? 2 : -1;
   return all.map(item => ({ item, rank: rank(item) })).filter(entry => entry.rank >= 0).sort((a, b) => a.rank - b.rank).map(entry => entry.item);
@@ -80,7 +83,7 @@ class SkillPicker {
     el.setAttribute('role', 'option');
     el.id = `skill-picker-${k}`;
     el.dataset.at = String(k);
-    el.innerHTML = `<span class="skill-picker-sign">${Glyphs.skill}</span><span class="skill-picker-name"></span><span class="skill-picker-about"></span>`;
+    el.innerHTML = `<span class="skill-picker-sign">${item.agy ? Glyphs.terminal : Glyphs.skill}</span><span class="skill-picker-name"></span><span class="skill-picker-about"></span>`;
     el.querySelector('.skill-picker-about').textContent = item.description;
     el.title = item.description;
     return el;

@@ -24,6 +24,8 @@ function argsOf(call) {
 }
 
 // What a reply holds backstage, in order: its thinking, then each call with the result that answered it.
+// A harness's own calls (Antigravity's, kept display-only on the entry as agyTools) follow in the order
+// they were seen, with their titles and where they ended.
 function data(entry) {
  const tools = [];
  for (const step of entry?.steps || []) {
@@ -31,6 +33,10 @@ function data(entry) {
    const result = (entry.steps || []).find(next => next.role === 'tool' && next.tool_call_id === call.id);
    tools.push({ name: call.function?.name || '', arg: argsOf(call), result: text(result?.content) });
   }
+ }
+ for (const tool of entry?.agyTools || []) {
+  const arg = [tool.title, tool.status === 'completed' ? '' : tool.status].filter(Boolean).join(' · ');
+  tools.push({ name: tool.name || '', arg, result: '' });
  }
  return { thinking: text(entry?.reasoning), tools };
 }

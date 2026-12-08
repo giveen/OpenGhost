@@ -733,6 +733,8 @@ const STRINGS = {
   'settings.antigravity.disconnect': 'Disconnect',
   'settings.antigravity.waiting': 'Checking Antigravity CLI…',
   'settings.antigravity.connected': 'Connected via agy',
+  'settings.antigravity.apiKey': 'Gemini API key',
+  'settings.antigravity.apiKeyUse': 'Sign in with key',
   'settings.antigravity.address': 'agy path (optional)',
   'settings.antigravity.address.hint': 'Leave empty to use the agy on your PATH.',
   'settings.basalt.dir': 'Basalt directory',

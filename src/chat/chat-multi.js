@@ -772,7 +772,7 @@ class ChatMulti {
   };
   let result;
   try {
-   result = await Providers.stream(config, {
+   result = await Providers.stream({ ...config, mode: this.modeOf(conv), temporary: !!conv.record?.temporary }, {
     messages,
     tools: tools.length ? tools : null,
     signal: lane.controller.signal,
@@ -788,6 +788,13 @@ class ChatMulti {
      view?.stream?.push(resp.content);
     },
     onCalling: () => { lane.calling = true; },
+    onActivity: event => {
+     const tool = event?.tool;
+     if (!tool || (!tool.name && !tool.title)) return;
+     const list = resp.agyTools ||= [];
+     list.push({ name: String(tool.name || '').slice(0, 80), title: String(tool.title || '').slice(0, 160), status: String(tool.status || '').slice(0, 40) });
+     if (list.length > 200) list.splice(0, list.length - 200);
+    },
     onRetry: () => this.sayLane(lane, { verb: I18n.t('chat.reconnecting'), what: '' }),
    });
   } catch (error) {

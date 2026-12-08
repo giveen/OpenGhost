@@ -2465,6 +2465,9 @@
   min-height: 36px;
 }
 
+.antigravity-apikey { margin-top: 8px; }
+.antigravity-key { flex: 1; min-width: 0; }
+
 .settings-account-who {
   max-width: 220px;
   overflow: hidden;

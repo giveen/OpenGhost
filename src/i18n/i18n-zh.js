@@ -681,6 +681,8 @@
  'settings.antigravity.disconnect': '断开',
  'settings.antigravity.waiting': '正在检查 Antigravity CLI…',
  'settings.antigravity.connected': '已通过 agy 连接',
+ 'settings.antigravity.apiKey': 'Gemini API 密钥',
+ 'settings.antigravity.apiKeyUse': '用密钥登录',
  'settings.antigravity.address': 'agy 路径（可选）',
  'settings.antigravity.address.hint': '留空则使用 PATH 中的 agy。',
  'settings.local.name': '本地模型',

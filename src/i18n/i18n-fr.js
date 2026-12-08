@@ -678,6 +678,8 @@
  'settings.antigravity.disconnect': 'Déconnecter',
  'settings.antigravity.waiting': 'Vérification de Antigravity CLI…',
  'settings.antigravity.connected': 'Connecté via agy',
+ 'settings.antigravity.apiKey': 'Clé API Gemini',
+ 'settings.antigravity.apiKeyUse': 'Se connecter avec la clé',
  'settings.antigravity.address': 'Chemin de agy (optionnel)',
  'settings.antigravity.address.hint': 'Laissez vide pour utiliser le agy de votre PATH.',
  'settings.local.name': 'Modèles locaux',

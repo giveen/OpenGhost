@@ -682,6 +682,8 @@ window.I18nMore.pt = {
  'settings.antigravity.disconnect': 'Desligar',
  'settings.antigravity.waiting': 'A verificar o Antigravity CLI…',
  'settings.antigravity.connected': 'Ligado via agy',
+ 'settings.antigravity.apiKey': 'Chave de API Gemini',
+ 'settings.antigravity.apiKeyUse': 'Entrar com a chave',
  'settings.antigravity.address': 'Caminho do agy (opcional)',
  'settings.antigravity.address.hint': 'Deixe vazio para usar o agy do PATH.',
  'settings.local.name': 'Modelos locais',

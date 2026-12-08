@@ -235,6 +235,7 @@ contextBridge.exposeInMainWorld('openghost', {
  },
  antigravity: {
   status: extra => ipcRenderer.invoke('antigravity:status', extra),
+  login: payload => ipcRenderer.invoke('antigravity:login', payload),
   disconnect: () => ipcRenderer.invoke('antigravity:disconnect'),
  },
  mcp: {
