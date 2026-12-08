@@ -6414,3 +6414,82 @@ h6.md-h {
   gap: 8px;
 }
 
+/* Consumer chat: the temporary-chat chip and starters over the composer, the message editor, and the
+   search-hit flash (shell.css is where composer and message styles live). */
+.composer-temp[hidden],
+.composer-starters[hidden] { display: none; }
+
+.composer-temp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  padding: 6px 12px;
+  font-size: var(--small-font-size);
+  opacity: var(--fg-secondary-opacity);
+}
+
+.composer-temp button {
+  border: 1px solid rgba(var(--fg-rgb), 0.2);
+  border-radius: 999px;
+  padding: 3px 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.composer-temp button:hover { background: rgba(var(--fg-rgb), 0.08); }
+.composer-temp button:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); outline: none; }
+
+.composer-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 4px 16px 10px;
+}
+
+.composer-starter {
+  border: 1px solid rgba(var(--fg-rgb), 0.14);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: rgba(var(--fg-rgb), 0.05);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--small-font-size);
+  transition: background-color 0.15s ease, transform 0.2s var(--motion-easing);
+}
+
+.composer-starter:hover { background: rgba(var(--fg-rgb), 0.11); }
+.composer-starter:active { transform: scale(0.97); }
+.composer-starter:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); outline: none; }
+
+.message-edit-input {
+  width: 100%;
+  min-width: 240px;
+  font: inherit;
+  color: inherit;
+  background: rgba(var(--fg-rgb), 0.06);
+  border: 1px solid rgba(var(--fg-rgb), 0.18);
+  border-radius: 10px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.message-edit-input:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); outline: none; }
+
+.message-edit-row { display: flex; gap: 6px; margin-top: 6px; }
+
+.message.is-hit { animation: hit-flash 1.8s ease-out; }
+
+@keyframes hit-flash {
+  0%, 60% { background: rgba(var(--fg-rgb), 0.10); border-radius: 12px; }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message.is-hit { animation: none; }
+  .composer-starter { transition: none; }
+}

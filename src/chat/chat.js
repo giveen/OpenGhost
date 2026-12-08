@@ -4116,7 +4116,7 @@ class Chat {
     <label>${t('style.preset')}<select class="style-preset">${['', 'research', 'study', 'concise', 'friendly', 'formal'].map(p => `<option value="${p}"${p === (chat.preset || '') ? ' selected' : ''}>${t(p ? `style.preset.${p}` : 'style.preset.none')}</option>`).join('')}</select></label>
     <label>${t('style.instructions')}<textarea class="style-text" rows="4" maxlength="2000" placeholder="${t('style.instructions.hint')}">${esc(chat.instructions || '')}</textarea></label>
     <label class="style-memory"><input type="checkbox" class="style-memory-off" ${chat.memoryOff ? 'checked' : ''}> ${t('style.memory')}</label>
-    <div class="style-actions"><button type="submit" value="cancel" formnovalidate>${t('settings.danger.no')}</button><button type="submit" value="save" class="is-primary">${t('style.save')}</button></div>
+    <div class="style-actions"><button type="submit" class="settings-button" value="cancel" formnovalidate>${t('settings.danger.no')}</button><button type="submit" class="settings-button is-primary" value="save">${t('style.save')}</button></div>
    </form>`;
   dlg.addEventListener('close', () => {
    const keep = dlg.returnValue === 'save';

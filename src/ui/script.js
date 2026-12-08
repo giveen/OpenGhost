@@ -288,8 +288,7 @@ document.querySelector('.sidebar-settings').addEventListener('settings-open', ()
 
 const tempButton = document.querySelector('.sidebar-temp');
 if (tempButton) {
-  tempButton.innerHTML = Glyphs.eye;
-  tempButton.addEventListener('click', () => {
+  tempButton.addEventListener('temp', () => {
     const focused = splitView?.currentChat || chat;
     (focused.newTemporary ? focused : chat).newTemporary();
     composerInput.focus();

@@ -6542,3 +6542,33 @@ html.is-quick .splash {
   }
 }
 
+/* The per-chat style dialog (chat.js): a settings panel in miniature, on the settings' own surface. */
+.chat-style-dialog {
+  width: min(440px, 100% - 48px);
+  max-height: calc(100% - 48px);
+  margin: auto;
+  padding: 20px 22px;
+  border: 0;
+  border-radius: calc(var(--chat-radius) + var(--chat-gap));
+  background: var(--menu-bg);
+  box-shadow: var(--contour), 0 24px 64px rgba(0, 0, 0, calc(0.45 * var(--shadow)));
+  color: var(--fg-primary);
+}
+
+.chat-style-dialog::backdrop {
+  background: var(--backdrop);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.chat-style-dialog h3 { margin: 0 0 14px; font-size: 16px; }
+.chat-style-dialog label { display: block; margin: 10px 0; font-size: var(--small-font-size); color: var(--fg-secondary); }
+.chat-style-dialog input[type="text"], .chat-style-dialog select, .chat-style-dialog textarea {
+  display: block; width: 100%; margin-top: 5px; font: inherit; color: var(--fg-primary);
+  background: rgba(var(--fg-rgb), 0.07); border: 0; border-radius: 10px; padding: 7px 10px; outline: none;
+}
+.chat-style-dialog input:focus-visible, .chat-style-dialog select:focus-visible, .chat-style-dialog textarea:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.chat-style-dialog .style-memory { display: flex; gap: 8px; align-items: center; color: var(--fg-primary); }
+.chat-style-dialog .style-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
