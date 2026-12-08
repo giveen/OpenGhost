@@ -39,7 +39,12 @@ function handle(msg) {
   if (process.env.FAKE_AGY_LOG) fs.appendFileSync(process.env.FAKE_AGY_LOG, JSON.stringify(msg.result) + '\\n');
   if (pendingPrompt) {
    const done = pendingPrompt; pendingPrompt = null;
-   update(done.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'lo' } });
+   if (process.env.FAKE_AGY_DRAW) {
+    update(done.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' } });
+    update(done.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Here:\\n\\n![A red cube](' + process.env.FAKE_AGY_IMAGE + ')\\n\\n![Outside](' + process.env.FAKE_AGY_OUTSIDE + ')' } });
+   } else {
+    update(done.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'lo' } });
+   }
    send({ jsonrpc: '2.0', id: done.id, result: { stopReason: 'end_turn' } });
   }
   return;
@@ -114,6 +119,25 @@ const context = {
  // A side job answers nothing and starts no session: Antigravity quota is not spent on predictions.
  const aside = await Ag.stream({ provider: 'antigravity', aside: true, messages: [{ role: 'user', content: 'Name this chat' }] }, { ...context, onEvent: () => {} });
  check('A side job stays empty', aside.content === '' && aside.finishReason === 'stop');
+
+ // Pictures the harness made itself: an inline image block, and a generated file cited by path in the
+ // working folder. A cited path outside the allowed folders is not read, and stays as written.
+ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'scoria-agy-work-'));
+ const madePng = path.join(work, 'cube.png');
+ fs.writeFileSync(madePng, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+ const outsidePng = path.join(dir, 'outside.png');
+ fs.writeFileSync(outsidePng, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+ process.env.FAKE_AGY_DRAW = '1';
+ process.env.FAKE_AGY_IMAGE = madePng;
+ process.env.FAKE_AGY_OUTSIDE = outsidePng;
+ await Ag.stop(); // the fake reads its env at spawn; restart it with the new ones
+ const drawn = await Ag.stream({ provider: 'antigravity', model: 'antigravity:gemini-fake', cwd: work, messages: [{ role: 'user', content: 'Draw a red cube.' }] }, { ...context, onEvent: () => {} });
+ delete process.env.FAKE_AGY_DRAW;
+ delete process.env.FAKE_AGY_IMAGE;
+ delete process.env.FAKE_AGY_OUTSIDE;
+ check('Inline image blocks and cited generated files come back as result images', drawn.images?.length === 2 && drawn.images[0].url === 'data:image/png;base64,aGVsbG8=' && drawn.images[1].label === 'A red cube' && drawn.images[1].url.startsWith('data:image/png;base64,iVBORw'), JSON.stringify(drawn.images));
+ check('An attached picture leaves its path out of the words; an outside one stays written', drawn.content.includes('A red cube') && !drawn.content.includes(madePng) && drawn.content.includes(outsidePng), drawn.content);
+ fs.rmSync(work, { recursive: true, force: true });
 
  await Ag.stop();
 

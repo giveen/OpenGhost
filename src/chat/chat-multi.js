@@ -831,6 +831,13 @@ class ChatMulti {
    view?.stream?.checkpoint?.();
    if (view?.status) { view.status.hidden = false; view.status.classList.remove('is-gone'); }
   }
+  // Pictures a harness made itself (see chat.js request): a picture step on the lane's reply.
+  if (result.images?.length && !conv.record?.temporary) {
+   const step = imageStep(result.images);
+   resp.steps.push(step);
+   state.tokens += estimate([step]);
+   resp.context = state.tokens;
+  }
   return { calls, finish: result.finishReason };
  }
 

@@ -441,6 +441,33 @@ const chunkText = update => {
  return c.text || '';
 };
 
+// Pictures the harness itself made: its image-generator subagent writes files under its own brain
+// directory (which the model then cites in its answer as a Markdown path), and an ACP image content
+// block can carry the bytes directly. Either way they are read back here — only from the harness's
+// brain/artifacts folders for this session or the chat's working folder, only images, size-capped —
+// and handed to the page as result.images, the way a tool's pictures arrive.
+const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+const IMAGE_MOST = 4, IMAGE_MAX = 25 * 1024 * 1024;
+
+function imageBlocksOf(content) {
+ const blocks = [];
+ const take = block => {
+  if (!block || typeof block !== 'object') return;
+  if (block.type === 'image' && typeof block.data === 'string' && block.data) {
+   blocks.push({ label: '', url: `data:${block.mimeType || block.mime || 'image/png'};base64,${block.data}` });
+  } else if (block.type === 'resource' && typeof block.resource?.blob === 'string' && block.resource.blob) {
+   blocks.push({ label: block.resource.name || '', url: `data:${block.resource.mimeType || 'image/png'};base64,${block.resource.blob}` });
+  } else if (Array.isArray(block.content)) block.content.forEach(take);
+ };
+ if (Array.isArray(content)) content.forEach(take);
+ else take(content);
+ return blocks.filter(item => item.url.length <= IMAGE_MAX * 2).slice(0, IMAGE_MOST);
+}
+
+function imageTypeOf(file) {
+ return IMAGE_TYPES[path.extname(String(file || '')).toLowerCase()] || '';
+}
+
 // One prompt to a fresh Antigravity session; the harness works inside `agy` and the reply streams back.
 // A side job (`aside`, a prediction) is not worth Antigravity quota: it answers nothing, as Copilot's does.
 async function stream(request, context = {}) {
@@ -486,17 +513,65 @@ async function stream(request, context = {}) {
    }
   }
 
-  const result = { content: '', reasoning: '', toolCalls: [], finishReason: null, usage: null };
+  const result = { content: '', reasoning: '', toolCalls: [], images: [], finishReason: null, usage: null };
+  const inlineImages = [];
+  const fileImages = new Map();
+  const noteFile = (update, complete) => {
+   // A read of an existing picture is the model looking, not making: only writes and subagents count here.
+   if (!complete || update?.kind === 'read') return;
+   for (const loc of update?.locations || []) if (loc?.path && imageTypeOf(loc.path)) fileImages.set(path.resolve(String(loc.path)), '');
+   const named = update?.args?.Path || update?.rawInput?.Path || '';
+   if (named && imageTypeOf(named)) fileImages.set(path.resolve(String(named)), '');
+  };
+  // Folders a generated picture may legitimately be read back from: this session's brain/artifacts
+  // under the CLI's home, and the chat's working folder. Anything else the model names stays a path.
+  const allowedFolder = file => {
+   const roots = [path.resolve(cwd), path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain', sessionId), path.join(os.homedir(), '.gemini', 'antigravity', 'brain', sessionId), path.join(os.homedir(), '.gemini', 'antigravity-cli', 'artifacts', sessionId)];
+   return roots.some(root => file === root || file.startsWith(root + path.sep));
+  };
+  const collectImages = async () => {
+   const attached = new Set(), readPaths = new Set();
+   for (const image of inlineImages) { result.images.push(image); attached.add(image.url); }
+   // The model cites what it made as Markdown with a local path: ![alt](/…/brain/….jpg).
+   result.content = result.content.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (whole, alt, target) => {
+    const clean = String(target || '').replace(/^<|>$/g, '').replace(/^file:\/\//, '');
+    if (path.isAbsolute(clean) && imageTypeOf(clean)) fileImages.set(path.resolve(clean), alt || '');
+    return whole;
+   });
+   for (const [file, alt] of fileImages) {
+    if (result.images.length >= IMAGE_MOST) break;
+    if (!allowedFolder(file)) continue;
+    try {
+     const stat = await fs.promises.stat(file);
+     if (!stat.isFile() || stat.size > IMAGE_MAX) continue;
+     const bytes = await fs.promises.readFile(file);
+     const url = `data:${imageTypeOf(file)};base64,${bytes.toString('base64')}`;
+     if (attached.has(url)) { readPaths.add(file); continue; }
+     attached.add(url);
+     readPaths.add(file);
+     result.images.push({ label: String(alt || path.basename(file, path.extname(file))).slice(0, 80), url });
+    } catch {}
+   }
+   if (result.images.length) {
+    // The pictures ride as their own step now; in the words, the Markdown path would only show broken.
+    result.content = result.content.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (whole, alt, target) => {
+     const clean = String(target || '').replace(/^<|>$/g, '').replace(/^file:\/\//, '');
+     return readPaths.has(path.resolve(clean)) ? (alt || '') : whole;
+    });
+   }
+  };
   let settled = false;
   const done = new Promise((resolve, reject) => { live.finish = resolve; live.fail = reject; });
   done.catch(() => {});
-  const finish = (err, reply2) => {
+  const finish = async (err, reply2) => {
    if (settled) return;
    settled = true;
    signal?.removeEventListener('abort', onAbort);
    if (err) { live.fail(err); return; }
    const stop = reply2?.stopReason || 'end_turn';
    result.finishReason = stop === 'max_tokens' ? 'length' : stop === 'refusal' ? 'content_filter' : 'stop';
+   try { await collectImages(); } catch {}
+   if (!result.images.length) delete result.images;
    live.finish(result);
   };
   const onAbort = () => {
@@ -507,12 +582,15 @@ async function stream(request, context = {}) {
    if (settled) return;
    const kind = update?.sessionUpdate || '';
    if (kind === 'agent_message_chunk') {
+    inlineImages.push(...imageBlocksOf(update.content));
     const text = chunkText(update);
     if (text) { result.content += text; onEvent({ type: 'content', delta: text }); }
    } else if (kind === 'agent_thought_chunk') {
     const text = chunkText(update);
     if (text) { result.reasoning += text; onEvent({ type: 'reasoning', delta: text }); }
    } else if (kind.startsWith('tool_call') || kind === 'plan') {
+    noteFile(update, update.status === 'completed' || kind === 'tool_call');
+    if (Array.isArray(update.content)) for (const block of update.content) inlineImages.push(...imageBlocksOf(block?.content || block));
     onEvent({ type: 'activity', calling: true });
    }
   };

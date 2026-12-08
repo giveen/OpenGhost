@@ -1894,6 +1894,13 @@ class Chat {
    view.stream.checkpoint?.();
    this.showGhost(turn.next || view);
   }
+  // Pictures a harness made itself (Antigravity's image generator) arrive on the result, not as a tool
+  // call: they join the reply as a picture step, the way a tool's pictures do. A temporary chat keeps none.
+  if (result.images?.length && !conv.record?.temporary) {
+   const step = imageStep(result.images);
+   part.entry.steps.push(step);
+   conv.tokens += estimate([step]);
+  }
   return { part, calls, finish: result.finishReason };
  }
 
