@@ -81,8 +81,24 @@ const fakeIpc = () => {
  bridge.broadcast('store:changed', 'usage');
  await new Promise(r => setTimeout(r, 150));
  const fresh = inbox.slice(before);
- check('Broadcasts reach web clients except sender-owned streams', !fresh.some(m => m.channel === 'llm:event') && fresh.some(m => m.channel === 'store:changed' && m.args?.[0] === 'usage'), JSON.stringify(fresh));
+ check('Broadcasts reach every web client, stream events included', fresh.some(m => m.channel === 'llm:event') && fresh.some(m => m.channel === 'store:changed' && m.args?.[0] === 'usage'), JSON.stringify(fresh));
  ws.close();
+
+ // Mirroring: a stream event from one web client reaches it once, the other web client, and the
+ // desktop window (through its unwrapped send) — every surface following the same run.
+ const gotA = [], gotB = [], gotDesk = [];
+ const clientA = bridge.addClient((ch, ...a) => gotA.push([ch, ...a]));
+ const clientB = bridge.addClient((ch, ...a) => gotB.push([ch, ...a]));
+ const fakeWin = { webContents: { isDestroyed: () => false, send: (ch, ...a) => gotDesk.push([ch, ...a]) } };
+ bridge.setWindowsProvider(() => [fakeWin]);
+ bridge.wrapWindow(fakeWin);
+ bridge.fakeEvent(clientA).sender.send('llm:event', { id: 'run9', delta: 'x' });
+ check('A stream event mirrors to the other client and the desktop, once each', gotA.length === 1 && gotB.length === 1 && gotDesk.length === 1 && gotB[0][1].delta === 'x', JSON.stringify({ gotA, gotB, gotDesk }));
+ fakeWin.webContents.send('llm:event', { id: 'run9', delta: 'y' });
+ check('A desktop run mirrors out to every web client', gotA.length === 2 && gotB.length === 2 && gotDesk.length === 2, JSON.stringify({ gotA, gotB, gotDesk }));
+ bridge.dropClient(clientA);
+ bridge.dropClient(clientB);
+ bridge.setWindowsProvider(() => []);
 
  // The shim itself, in a page-shaped world.
  const sent = [];
@@ -120,6 +136,19 @@ const fakeIpc = () => {
  const bad = await fetch(`${base}/%E0%A4%A`).catch(() => null);
  check('A malformed path is refused and the server stays up', (bad?.status ?? 404) >= 400 && (await fetch(`${base}/`)).status === 200);
  check('The default port is 8000', Web.PORT === 8000);
+
+ // A port already taken refuses once and leaves nothing half-started: the same server then
+ // starts cleanly on a free port (its status read the dead listener's address once).
+ const blocker = require('node:net').createServer();
+ await new Promise(r => blocker.listen(0, '127.0.0.1', r));
+ const busyPort = blocker.address().port;
+ const retry = Web.createWebServer({ root: appRoot, userDataDir: path.join(tmp, 'user2'), port: 0 });
+ await assert.rejects(() => retry.start(busyPort));
+ check('A taken port refuses and leaves no half-started server', retry.status().running === false);
+ await new Promise(r => blocker.close(r));
+ const recovered = await retry.start(0);
+ check('The same server starts cleanly on a free port after', recovered.running === true && recovered.port > 0, JSON.stringify(recovered));
+ await retry.stop();
 
  // The on/off choice is kept and restored.
  const saved = await server.setEnabled(true);

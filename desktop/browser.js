@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, clipboard, Menu, nativeImage, session, webContents } = require('electron');
+const { BrowserWindow, app, clipboard, Menu, nativeImage, session, webContents } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -779,9 +779,15 @@ function adopt(host, guest) {
  });
 }
 
+// A browser tab belongs to the window that opened it; a web client's sender (web-bridge.js) is a
+// window for this purpose too, in both directions — a tab a browser page's agent opened is the
+// desktop's to drive, and the reverse.
+const webHost = host => typeof host?.id === 'string' && host.id.startsWith('web-');
+const hostOk = (found, host) => found.host === host || webHost(host) || webHost(found.host);
+
 function entry(id, host) {
  const found = guests.get(Number(id));
- if (!found || found.guest.isDestroyed() || found.host !== host) throw plain('This browser tab is gone. Open a page again with browser_navigate.');
+ if (!found || found.guest.isDestroyed() || !hostOk(found, host)) throw plain('This browser tab is gone. Open a page again with browser_navigate.');
  return found;
 }
 
@@ -1532,7 +1538,7 @@ function run(name, args, host, signal, files = null) {
 // Lightweight compositor capture for the inline live preview card in chat; never attaches or interferes with CDP.
 async function frame(id, host, options = {}) {
  const found = guests.get(Number(id));
- if (!found || found.guest.isDestroyed() || found.host !== host) return null;
+ if (!found || found.guest.isDestroyed() || !hostOk(found, host)) return null;
  const { guest } = found, force = !!options?.force;
  if (found.capturing) return found.capturing;
  found.capturing = (async () => {
@@ -1566,6 +1572,45 @@ async function frame(id, host, options = {}) {
  return found.capturing;
 }
 
+// A tab for a page that has no <webview> to give it (a browser on the network, web-server.js): a
+// hidden window's guest, adopted the same way a panel tab is, driven by the same tools, and shown
+// on that page as compositor frames (frame()). Its events go to the client that opened it.
+function createGuest(host, url = '') {
+ const win = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { partition: PARTITION, sandbox: true } });
+ adopt(host, win.webContents);
+ win.webContents.once('destroyed', () => { try { win.close(); } catch {} });
+ if (url && url !== 'about:blank') win.webContents.loadURL(url).catch(() => {});
+ return win.webContents.id;
+}
+
+function info(id) {
+ const found = guests.get(Number(id));
+ if (!found || found.guest.isDestroyed()) return null;
+ return { url: found.guest.getURL(), title: found.guest.getTitle() };
+}
+
+// The few guest verbs a panel in a browser can ask for (its view is a stand-in: see browser-panel.js).
+async function guestCall(id, method, args = []) {
+ const found = guests.get(Number(id));
+ if (!found || found.guest.isDestroyed()) return null;
+ const guest = found.guest;
+ try {
+  switch (method) {
+   case 'reload': guest.reload(); return true;
+   case 'stop': guest.stop(); return true;
+   case 'goBack': if (guest.navigationHistory.canGoBack()) guest.navigationHistory.goBack(); return true;
+   case 'goForward': if (guest.navigationHistory.canGoForward()) guest.navigationHistory.goForward(); return true;
+   case 'isLoading': return guest.isLoading();
+   case 'getZoomFactor': return guest.getZoomFactor();
+   case 'setZoomFactor': guest.setZoomFactor(Number(args[0]) || 1); return true;
+   case 'executeJavaScript': return await guest.executeJavaScript(String(args[0] || ''));
+   case 'loadURL': await guest.loadURL(String(args[0] || '')); return true;
+   case 'focus': guest.focus(); return true;
+   default: return null;
+  }
+ } catch { return null; }
+}
+
 function setShown(value) {
  shown = {
   open: !!value?.open,
@@ -1575,4 +1620,4 @@ function setShown(value) {
  };
 }
 
-module.exports = { PARTITION, setup, guard, adopt, run, frame, setShown };
+module.exports = { PARTITION, setup, guard, adopt, run, frame, setShown, createGuest, guestCall, info };

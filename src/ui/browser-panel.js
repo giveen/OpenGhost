@@ -459,6 +459,9 @@ class BrowserPanel {
  }
 
  createView(tab, url) {
+  // A browser page has no <webview>: the tab is a headless guest in the main process instead,
+  // watched through its compositor frames (createWebView below).
+  if (window.openghost?.webClient) return this.createWebView(tab, url);
   const view = document.createElement('webview');
   view.className = 'browser-view';
   view.setAttribute('partition', PARTITION);
@@ -517,6 +520,72 @@ class BrowserPanel {
   view.classList.toggle('is-active', tab === this.active);
   this.stage.insertBefore(view, this.error);
   return view;
+ }
+
+ // A tab in a browser page: a hidden guest in the main process (browser:create), shown as its
+ // live frames. The stand-in view speaks the few verbs the panel asks of a <webview> (load, reload,
+ // back/forward, zoom, run a script) through the bridge; clicks typed into the page still belong
+ // to the agent's tools, which drive the same guest by CDP.
+ createWebView(tab, url) {
+  const bridge = window.openghost.browser;
+  const view = document.createElement('div');
+  view.className = 'browser-view browser-web-view';
+  const img = document.createElement('img');
+  img.className = 'browser-web-shot';
+  img.alt = '';
+  view.append(img);
+  tab.view = view;
+  tab.img = img;
+  tab.url = blank(url) ? tab.url : url;
+  tab.ready = new Promise((resolve, reject) => {
+   const fail = () => { clearTimeout(timer); reject(new Error('The browser tab did not start. Try the step again.')); };
+   const timer = setTimeout(fail, READY_WAIT);
+   tab.fail = fail;
+   bridge.create(url || 'about:blank').then(id => {
+    if (!id) { fail(); return; }
+    clearTimeout(timer);
+    tab.id = id;
+    this.report();
+    this.emit('tab', { reason: 'ready', tab });
+    this.pollWeb(tab);
+    resolve(tab);
+   }).catch(fail);
+  });
+  tab.ready.catch(() => {});
+  const call = method => (...args) => bridge.call(tab.id, method, args).catch(() => null);
+  view.loadURL = target => bridge.call(tab.id, 'loadURL', [target]).then(() => this.pollWeb(tab)).catch(() => {});
+  view.reload = () => { call('reload')(); };
+  view.stop = () => {};
+  view.goBack = () => { call('goBack')(); };
+  view.goForward = () => { call('goForward')(); };
+  view.isLoading = () => false;
+  view.getURL = () => tab.url || '';
+  view.getZoomFactor = () => tab.zoom || 1;
+  view.setZoomFactor = zoom => { tab.zoom = zoom; call('setZoomFactor')(zoom); };
+  view.executeJavaScript = code => bridge.call(tab.id, 'executeJavaScript', [code]);
+  view.classList.toggle('is-active', tab === this.active);
+  this.stage.insertBefore(view, this.error);
+  return view;
+ }
+
+ // The frames and the title/address of a web tab, refreshed while its stand-in view is on screen.
+ pollWeb(tab) {
+  if (tab.poll) return;
+  const tick = async () => {
+   if (!tab.view || !tab.view.isConnected) { clearInterval(tab.poll); tab.poll = null; return; }
+   if (!tab.id) return;
+   const bridge = window.openghost.browser;
+   const frame = await bridge.frame(tab.id, {}).catch(() => null);
+   if (frame?.url && tab.img) tab.img.src = frame.url;
+   if (frame?.zoom) tab.zoom = frame.zoom;
+   const info = await bridge.info(tab.id).catch(() => null);
+   let changed = false;
+   if (info?.url && info.url !== tab.url) { tab.url = info.url; changed = true; }
+   if (info?.title && info.title !== tab.title) { tab.title = info.title; changed = true; }
+   if (changed) { this.render(); if (tab === this.active) this.syncBar(); this.emit('tab', { reason: 'update', tab }); }
+  };
+  tick();
+  tab.poll = setInterval(tick, 1200);
  }
 
  select(tab, { lazy = false } = {}) {

@@ -40,7 +40,7 @@ const CHANNELS = {
  'edit': 'edit:do',
  'tools.run': 'tool:run', 'tools.cancel': 'tool:cancel', 'tools.environment': 'tool:environment', 'tools.guide': 'tool:guide', 'tools.mark': 'tool:mark', 'tools.changed': 'tool:changed', 'tools.changes': 'tool:changes', 'tools.ports': 'tool:ports',
  'proof.facts': 'proof:facts', 'proof.project': 'proof:project', 'proof.glimpse': 'proof:glimpse',
- 'browser.frame': 'browser:frame',
+ 'browser.frame': 'browser:frame', 'browser.create': 'browser:create', 'browser.call': 'browser:call', 'browser.info': 'browser:info',
  'llm.models': 'llm:models', 'llm.account': 'llm:account', 'llm.speed': 'llm:speed', 'llm.steps': 'llm:steps', 'llm.image': 'llm:image',
  'keys.write': 'keys:write',
  'auth.login': 'auth:login', 'auth.cancel': 'auth:cancel', 'auth.logout': 'auth:logout', 'auth.status': 'auth:status', 'auth.limits': 'auth:limits',
@@ -178,7 +178,7 @@ function connect() {
  ws.onerror = () => { try { ws.close(); } catch {} };
 }
 connect();
-const root = { desktop: true, platform: CONFIG.platform, glass: false, languages: CONFIG.languages || [], quick: false, quickRoom: null };
+const root = { desktop: true, platform: CONFIG.platform, glass: false, languages: CONFIG.languages || [], quick: false, quickRoom: null, webClient: true };
 const put = (path, fn) => {
  const parts = path.split('.');
  let node = root;
@@ -197,6 +197,7 @@ put('keys.plaintext', () => CONFIG.plaintext);
 put('keys.write', async (provider, key) => { const reply = await invoke('keys:write', [provider, key]); CONFIG.keys[provider] = key; return reply; });
 put('size.setSplit', value => { CONFIG.split = !!value; send('size:split', [!!value]); return CONFIG.split; });
 put('pathOf', () => '');
+put('webUpload', (name, bytes) => invoke('web:upload', [name, bytes]));
 window.openghost = root;
 })();
 `;
@@ -326,7 +327,7 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
   enabled,
   running: !!server,
   port: server?.address()?.port || port,
-  address: server ? lanAddress(server.address().port) : null,
+  address: server?.address() ? lanAddress(server.address().port) : null,
  });
 
  async function shimFor() {
@@ -435,10 +436,15 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
    }
   }, 30000);
   heartbeat.unref?.();
-  await new Promise((resolve, reject) => {
-   server.once('error', reject);
-   server.listen(listenPort, '0.0.0.0', resolve);
-  });
+  try {
+   await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(listenPort, '0.0.0.0', resolve);
+   });
+  } catch (cause) {
+   server = null;
+   throw cause;
+  }
   return status();
  }
 
@@ -490,6 +496,20 @@ function register(ipcMain, { root, app, BrowserWindow, fromApp } = {}) {
  const gate = event => !fromApp || fromApp(event);
  ipcMain.handle('web:set', async (event, next) => gate(event) ? server.setEnabled(!!next?.enabled) : { enabled: false, running: false, port: PORT, address: null });
  ipcMain.handle('web:status', event => gate(event) ? server.status() : { enabled: false, running: false, port: PORT, address: null });
+ bridge.setWindowsProvider(() => BrowserWindow?.getAllWindows?.() || []);
+ // A file picked in a browser has no path on this machine: the shim uploads its bytes here and the
+ // attachment gets the host path of the copy, so the agent opens it like any other file.
+ ipcMain.handle('web:upload', async (event, name, bytes) => {
+  if (!gate(event) || !(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 100 * 1024 * 1024) return '';
+  const dir = path.join(app?.getPath?.('userData') || os.tmpdir(), 'web-uploads');
+  const safe = path.basename(String(name || 'upload')).replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'upload';
+  try {
+   await fs.promises.mkdir(dir, { recursive: true });
+   const file = path.join(dir, `${Date.now()}-${safe}`);
+   await fs.promises.writeFile(file, bytes);
+   return file;
+  } catch { return ''; }
+ });
  if (app?.on) {
   app.on('browser-window-created', (event, win) => bridge.wrapWindow(win));
   for (const win of BrowserWindow?.getAllWindows?.() || []) bridge.wrapWindow(win);

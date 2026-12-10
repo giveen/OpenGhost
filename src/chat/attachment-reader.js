@@ -289,7 +289,12 @@ async function contents(file, info, video, path, pictures) {
 // `pictures`: a PDF brings the pages that have to be seen as pictures, as it does for a chat's attachments.
 // A file read as text, or not read at all, also says where it lives, so an agent can open it itself.
 async function read(file, info, { video = false, pictures = false } = {}) {
- const path = window.openghost?.pathOf?.(file) || '';
+ let path = window.openghost?.pathOf?.(file) || '';
+ // A file picked in a browser page has no path on this machine: its bytes are put on the machine
+ // (the web shim's webUpload, desktop/web-server.js) and the copy's path is the attachment's.
+ if (!path && window.openghost?.webUpload && file && typeof file.arrayBuffer === 'function') {
+  try { path = await window.openghost.webUpload(file.name || 'upload', new Uint8Array(await file.arrayBuffer())) || ''; } catch {}
+ }
  const payload = await contents(file, info, video, path, pictures);
  return payload.type === 'text' || payload.type === 'none' ? { ...payload, path } : payload;
 }

@@ -5923,6 +5923,13 @@ button.attachment-text {
 
 /* A tab an agent works in while another is on screen stays alive behind that one: a hidden page stops drawing, and the
    agent could neither look at it nor wait for it to settle. */
+.browser-web-view .browser-web-shot {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
 .browser-view.is-worked {
   z-index: -1;
   visibility: visible;

@@ -70,6 +70,32 @@ class Chat {
    if (event.type === 'control') this.onBrowserControl(panel, event);
   }) || null;
   this.activate(this.newDraft(thread.querySelector('.thread-list') || undefined));
+  // Another window (or a browser on the network, through web-bridge) wrote this chat: while no reply
+  // is running here, its saved words are read back the same as a reopening would. Own saves compare
+  // equal by fingerprint and are let be — no flicker for writing here.
+  this.library.store?.onChange?.(key => this.mirrorChanged(key));
+ }
+
+ mirrorChanged(key) {
+  if (!String(key || '').startsWith('chats/')) return;
+  const conv = this.conversations.get(key.slice(6));
+  if (!conv || conv.turn || conv.locked || conv.loading || conv.helperOf) return;
+  clearTimeout(conv.mirrorTimer);
+  conv.mirrorTimer = setTimeout(() => this.mirrorReload(conv).catch(() => {}), 500);
+ }
+
+ async mirrorReload(conv) {
+  if (conv.turn || conv.locked || conv.helperOf) return;
+  const held = await this.library.conversation(conv.id).catch(() => null);
+  if (!held || conv.turn) return;
+  const fingerprint = messages => { try { return JSON.stringify(messages || []); } catch { return ''; } };
+  if (fingerprint(held.messages) === fingerprint(conv.messages)) return;
+  conv.messages = held.messages;
+  conv.tokens = held.tokens;
+  conv.real = held.tokens;
+  this.hydrateSlotStates?.(conv);
+  this.restore(conv);
+  this.onChange?.();
  }
 
  isPlainChat(conv = this.active) {
