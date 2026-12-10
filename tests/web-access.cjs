@@ -140,7 +140,7 @@ const fakeIpc = () => {
  // A port already taken refuses once and leaves nothing half-started: the same server then
  // starts cleanly on a free port (its status read the dead listener's address once).
  const blocker = require('node:net').createServer();
- await new Promise(r => blocker.listen(0, '127.0.0.1', r));
+ await new Promise(r => blocker.listen(0, '0.0.0.0', r));
  const busyPort = blocker.address().port;
  const retry = Web.createWebServer({ root: appRoot, userDataDir: path.join(tmp, 'user2'), port: 0 });
  await assert.rejects(() => retry.start(busyPort));
