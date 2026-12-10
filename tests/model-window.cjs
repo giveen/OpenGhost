@@ -72,5 +72,22 @@ check('Settings name the server\'s models left out', s.cramped('local') === 'set
   check('A model Ollama says sees pictures is shown seeing them, though Ollama took 3 seconds to say', list.length === 2 && list.every(model => model.vision === true), JSON.stringify(list.map(m => [m.id, m.vision])));
   check('...and works in the window the agent needs, within what it was trained for', list.every(model => model.context === 131072 && model.limit === 131072));
  } finally { server.close(); }
+ // Qwen hybrid 35B (qwen4-35b-a3b & kin): the think levels are token budgets in its chat template.
+ const qwenReq = effort => Local.build({ model: 'qwen4-35b-a3b', messages: [{ role: 'user', content: 'hi' }], effort }, { effort });
+ check('Qwen4-35B none turns thinking off in the template', qwenReq('none').chat_template_kwargs?.enable_thinking === false && qwenReq('none').reasoning_effort === 'none');
+ check('Qwen4-35B levels carry their thinking budgets', qwenReq('low').chat_template_kwargs.thinking_budget === 8192 && qwenReq('medium').chat_template_kwargs.thinking_budget === 16384 && qwenReq('high').chat_template_kwargs.thinking_budget === 32768 && qwenReq('xhigh').chat_template_kwargs.thinking_budget === 65536);
+ check('Qwen4-35B max is the xhigh tier at the full 128K budget', qwenReq('max').chat_template_kwargs.thinking_budget === 131072 && qwenReq('max').reasoning_effort === 'xhigh');
+ check('Other models keep the plain reasoning_effort word', Local.build({ model: 'llama3', messages: [{ role: 'user', content: 'hi' }] }, { effort: 'high' }).chat_template_kwargs === undefined);
+ check('Ollama caps Qwen levels at its highest word', Local.ollamaBody({ model: 'qwen4-35b-a3b', messages: [{ role: 'user', content: 'hi' }], effort: 'max' }, { pictures: false, thinking: true }).think === 'high' && Local.ollamaBody({ model: 'qwen4-35b-a3b', messages: [{ role: 'user', content: 'hi' }], effort: 'low' }, { pictures: false, thinking: true }).think === 'low');
+ const plainQwen = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(req.url.startsWith('/models') ? { data: [{ id: 'qwen4-35b-a3b' }] } : {}));
+ });
+ await new Promise(resolve => plainQwen.listen(0, '127.0.0.1', resolve));
+ try {
+  const list = await Local.models({ provider: 'custom', address: `http://127.0.0.1:${plainQwen.address().port}` });
+  const qwen = list.find(model => model.api === 'qwen4-35b-a3b');
+  check('A listed Qwen4-35B offers the budget levels, high by default', JSON.stringify(qwen?.efforts) === JSON.stringify(['none', 'low', 'medium', 'high', 'xhigh', 'max']) && qwen.defaultEffort === 'high', JSON.stringify(qwen?.efforts));
+ } finally { plainQwen.close(); }
  console.log(`\n${count} checks passed`);
 })().catch(error => { console.error(error); process.exit(1); });

@@ -153,6 +153,16 @@ const refusedQuiet = new Set();
 //   LM Studio   /api/v1/models gives `capabilities.reasoning: { allowed_options, default }`, of off, on, low, medium,
 //               high (from its documentation; it was not run).
 const ORDER = ['none', 'auto', 'on', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+// Qwen's open hybrid-thinking 35B models (Qwen3.5/3.6-35B-A3B, Qwen4-35B-A3B): thinking is on by
+// default and is steered by the chat template — enable_thinking plus a thinking_budget in tokens
+// (QwenCloud docs, 2026-12). The levels are the budgets the research on qwen4-35b-a3b measured:
+// 8K is too low, 32K captures most of the gain, 64K nearly all of it, 128K the long tail (the
+// official default budget for the class is 131072; Qwen4-Max maps minimal/low to its low tier,
+// medium/high to high, xhigh/max to xhigh — mirrored by QWEN_TIER in build()).
+const QWEN_HYBRID = id => /qwen[-_ ]?(3\.5|3\.6|3\.7|3\.8|4(?:[.-]\d+)?)/i.test(String(id || '')) && /35b/i.test(String(id || ''));
+const QWEN_BUDGET = { minimal: 8192, low: 8192, medium: 16384, high: 32768, xhigh: 65536, max: 131072 };
+const QWEN_TIER = { minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'xhigh' };
+const QWEN_THINK = { efforts: ['none', 'low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', thinking: 'levels' };
 const sorted = levels => [...new Set(levels)].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 const NO_THINKING = { efforts: ['none'], defaultEffort: 'none', thinking: 'none' };
 const ALWAYS = { efforts: ['on'], defaultEffort: 'on', thinking: 'fixed' };
@@ -266,7 +276,7 @@ const described = (provider, at, { id, name = id, context = 0, limit = 0, vision
  // A service does not say how its model thinks: the effort the OpenAI API takes is offered, "none" (an answer with no
  // thinking) among it, and a model that turns it down is left to itself from then on. A local server that says
  // nothing leaves the model to itself too.
- ...offered(`${at} ${id}`, think || (provider === 'custom' ? { efforts: ['none', 'auto', 'low', 'medium', 'high'], defaultEffort: 'auto', thinking: 'levels' } : UNTOLD)),
+ ...offered(`${at} ${id}`, QWEN_HYBRID(id) ? QWEN_THINK : (think || (provider === 'custom' ? { efforts: ['none', 'auto', 'low', 'medium', 'high'], defaultEffort: 'auto', thinking: 'levels' } : UNTOLD))),
 });
 
 // A model's thinking as offered once it has turned some of it down: nothing to choose, or everything but "none".
@@ -351,6 +361,14 @@ function build(request, { tools = true, effort = '' } = {}) {
  const body = { model: request.model, messages: convert(request.messages, { vision: request.vision === true }), stream: true, stream_options: { include_usage: true } };
  if (request.maxTokens) body.max_tokens = request.maxTokens;
  if (effort) body.reasoning_effort = effort;
+ // A Qwen hybrid 35B steers by its chat template where a server forwards the kwargs (llama.cpp,
+ // LM Studio, vLLM/SGLang all do): the budget is the level's meaning there, reasoning_effort the
+ // tier name those servers' own mappings expect alongside it.
+ if (effort && QWEN_HYBRID(request.model)) {
+  if (effort === 'none' || effort === 'off') { body.chat_template_kwargs = { enable_thinking: false }; body.reasoning_effort = 'none'; }
+  else if (effort === 'on') { body.chat_template_kwargs = { enable_thinking: true }; delete body.reasoning_effort; }
+  else if (QWEN_BUDGET[effort]) { body.chat_template_kwargs = { enable_thinking: true, thinking_budget: QWEN_BUDGET[effort] }; body.reasoning_effort = QWEN_TIER[effort]; }
+ }
  if (tools && request.tools?.length) body.tools = functions(request.tools);
  return body;
 }
@@ -454,7 +472,8 @@ function ollamaBody(request, asked) {
  if (request.maxTokens) options.num_predict = request.maxTokens;
  const body = { model: request.model, messages: ollamaMessages(request.messages, asked.pictures), stream: true, options };
  // `think`: false and true for off and on, a model's own word for a level. Sent only to a model that takes a choice.
- if (asked.thinking) body.think = request.effort === 'none' ? false : request.effort === 'on' ? true : request.effort;
+ // Ollama takes no token budget, so a Qwen hybrid's top levels land on its highest word, high.
+ if (asked.thinking) body.think = request.effort === 'none' ? false : request.effort === 'on' ? true : QWEN_HYBRID(request.model) && (request.effort === 'xhigh' || request.effort === 'max') ? 'high' : request.effort;
  if (asked.tools) body.tools = functions(request.tools);
  return body;
 }
