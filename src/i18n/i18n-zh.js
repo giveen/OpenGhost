@@ -637,6 +637,8 @@
  'settings.transparency.hint': '每条回复下方有一个「活动」面板，包含模型的思考、所用的命令和文件以及返回结果。',
  'settings.transparency.show': '显示',
  'settings.transparency.hide': '隐藏',
+ 'goal.hint': '/goal — 持续工作，直到任务可验证地完成',
+ 'goal.paused': '目标已暂停',
  'transparency.activity': '活动',
  'transparency.thinking': '思考',
  'settings.lead': '连接你要在 Scoria 中使用的模型服务。密钥与登录凭据仅保存在本机。',

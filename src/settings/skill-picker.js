@@ -59,6 +59,12 @@ class SkillPicker {
   const agx = this.agxSource?.();
   const source = Array.isArray(agx) ? agx.map(c => ({ name: c.name, description: c.description || '', agy: true })) : (window.Skills?.of(Skills.folder) || []).slice();
   const all = source.sort((a, b) => a.name.localeCompare(b.name));
+  // /goal is the app's own command, not a skill file: it joins the list (unless a real skill already
+  // owns the name) and picks as plain text, which send() then reads as a goal. In an Antigravity
+  // chat the list is the harness's commands, which include their own /goal — that one wins there.
+  if (!Array.isArray(agx) && !all.some(item => item.name === 'goal') && (!word || 'goal'.startsWith(word) || 'goal'.includes(word))) {
+   all.unshift({ name: 'goal', description: I18n.t('goal.hint'), builtin: true });
+  }
   if (!word) return all;
   const rank = item => item.name.startsWith(word) ? 0 : item.name.includes(word) ? 1 : item.description.toLowerCase().includes(word) ? 2 : -1;
   return all.map(item => ({ item, rank: rank(item) })).filter(entry => entry.rank >= 0).sort((a, b) => a.rank - b.rank).map(entry => entry.item);

@@ -95,7 +95,11 @@ const FUSE_NOTE = (answers, kept) => {
   + 'Answer the user directly, in the language of their message, as your own reply: never mention these answers, other assistants or models, or that anything was combined.';
 };
 
+const GOAL_ROUNDS = 30;
 const TOOL_NOTES = {
+ goal: '[GOAL] The user set a goal for this chat with /goal. Work until it is verifiably complete: plan it, do it in steps, and prove it yourself (build it, run it, test it) before you call it done. A partial result, a summary or a first attempt is not done. The goal:',
+ goalVerify: 'This note comes from the app, not from the user: you are about to finish, but the goal is not verified complete yet. Check it against reality first: run the build, tests or commands that prove it and inspect the result yourself. If — and only if — the goal is verifiably complete, reply with exactly GOAL DONE and nothing else. Otherwise keep working on what is missing now; do not explain or wrap up.',
+ goalContinue: 'This note comes from the app, not from the user: that reply did not verify the goal complete, so the goal is still open. Keep going now: do the next missing piece, then verify the same way — only an exact GOAL DONE ends it.',
  declined: 'The user declined this action. Don\'t try it again another way: say what you wanted to do and why, or choose a different approach.',
  message: 'The user didn\'t approve this and sent a new message instead, read it next.',
  withdrawn: 'This note comes from the app, not from the user: the user took that message back before you could read it, so there is no new message. The step it stood in for was not done: ask the user how to go on before you try it again.',
@@ -963,5 +967,5 @@ class Conversation {
 
 
 const nextUseSeq = () => ++useSeq;
-window._ChatHelpers = { gitCalls, userContent, ANCHOR_GAP, ASK, BOTTOM_SHOW, COMPACT, CONTEXT, COPIED_TIME, Conversation, DESK, Desk, FINISH_NOTES, FOLLOW_DISTANCE, FOLLOW_SPRING, FORMAT_GUIDE, FOR_MESSAGE, FUSE_NOTE, HOLD, JUMP, LATER, LEAVE, LINE, LOCK_FADE, MEMORY, PAD, PICTURES, PIN_TIME, RECORD, ROUTINE, RULE_ANSWER, RULE_FREE, RULE_NOTES, SCROLL_MEMORY, SKILL, STACK, SWITCH, TASK_SHOWN, THINK, TITLE_INPUT, TITLE_PROMPT, TOOL_NOTES, TRIM_DELAY, UNDONE, VISUAL_CHECK, WARM_CHATS, addUp, assistantStep, blocks, collapse, compactRoom, cut, cuttable, drop, dropped, estimate, exact, flat, imageStep, join, keptSpan, keptTurns, messagesCount, parts, pieces, reducedMotion, replyText, ruleError, samePath, settle, sharedKinds, slim, snapshot, spend, splitQuotes, stamp, sweeps, tailOf, tokens, transcript, unsigned, withNote, withPictures, nextUseSeq };
+window._ChatHelpers = { GOAL_ROUNDS, gitCalls, userContent, ANCHOR_GAP, ASK, BOTTOM_SHOW, COMPACT, CONTEXT, COPIED_TIME, Conversation, DESK, Desk, FINISH_NOTES, FOLLOW_DISTANCE, FOLLOW_SPRING, FORMAT_GUIDE, FOR_MESSAGE, FUSE_NOTE, HOLD, JUMP, LATER, LEAVE, LINE, LOCK_FADE, MEMORY, PAD, PICTURES, PIN_TIME, RECORD, ROUTINE, RULE_ANSWER, RULE_FREE, RULE_NOTES, SCROLL_MEMORY, SKILL, STACK, SWITCH, TASK_SHOWN, THINK, TITLE_INPUT, TITLE_PROMPT, TOOL_NOTES, TRIM_DELAY, UNDONE, VISUAL_CHECK, WARM_CHATS, addUp, assistantStep, blocks, collapse, compactRoom, cut, cuttable, drop, dropped, estimate, exact, flat, imageStep, join, keptSpan, keptTurns, messagesCount, parts, pieces, reducedMotion, replyText, ruleError, samePath, settle, sharedKinds, slim, snapshot, spend, splitQuotes, stamp, sweeps, tailOf, tokens, transcript, unsigned, withNote, withPictures, nextUseSeq };
 })();

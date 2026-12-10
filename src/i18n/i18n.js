@@ -688,6 +688,8 @@ const STRINGS = {
   'settings.transparency.hint': 'Under each reply, an Activity panel with the model\'s thinking, the commands and files it used, and what came back.',
   'settings.transparency.show': 'Show',
   'settings.transparency.hide': 'Hide',
+  'goal.hint': '/goal — keep working until the task is verifiably done',
+  'goal.paused': 'Paused the goal',
   'transparency.activity': 'Activity',
   'transparency.thinking': 'Thinking',
   'settings.lead': 'Connect the services whose models Scoria can use. Keys and sign-ins stay on this computer.',

@@ -634,6 +634,8 @@
  'settings.transparency.hint': 'Sotto ogni risposta, un pannello «Attività» con il ragionamento del modello, i comandi e i file usati e i risultati.',
  'settings.transparency.show': 'Mostra',
  'settings.transparency.hide': 'Nascondi',
+ 'goal.hint': '/goal — continuare finché il compito non è verificabilmente completo',
+ 'goal.paused': 'Obiettivo messo in pausa',
  'transparency.activity': 'Attività',
  'transparency.thinking': 'Ragionamento',
  'settings.lead': 'Collega i servizi di cui Scoria può usare i modelli. Chiavi e accessi restano su questo computer.',

@@ -1858,6 +1858,8 @@
  'settings.width.hint': 'Наскільки широка колонка тексту. «Широка» збігається із шириною рисунків; мінічат і швидкий чат лишаються вузькими.',
  'settings.width.narrow': 'Вузька',
  'settings.width.wide': 'Широка',
+ 'goal.hint': '/goal — працювати далі, доки завдання не буде перевірено завершеним',
+ 'goal.paused': 'Ціль призупинено',
  'transparency.activity': 'Активність',
  'transparency.thinking': 'Міркування',
  'usage.name.basalt': 'Basalt',

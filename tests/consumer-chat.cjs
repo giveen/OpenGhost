@@ -55,6 +55,20 @@ async function main() {
   check('A read inside the folder is quiet, one outside is not', chat.quietRead({}, readCall('C:\\Proj\\a.txt')) === true && chat.quietRead({}, readCall('C:\\Else\\a.txt')) === false);
   check('Other tools and broken arguments are never quiet reads', chat.quietRead({}, { function: { name: 'write_file', arguments: '{}' } }) === false && chat.quietRead({}, { function: { name: 'read_file', arguments: '{no' } }) === false);
 
+  // /goal: at a would-be turn end the mission holds the turn until the agent verifies it done.
+  chat.save = () => {};
+  chat.say = () => {};
+  const goalPart = text => ({ entry: { steps: [{ role: 'assistant', content: text }] }, view: {} });
+  const goalConv = { goal: { text: 'port it', rounds: 0, verifying: false, active: true } };
+  const verifyAsk = chat.goalContinue(goalConv, {}, goalPart('all wrapped up'));
+  check('A goal asks for verification before the turn may end', verifyAsk?.includes('GOAL DONE') && goalConv.goal.verifying === true);
+  check('An unverified reply sends it back to work', chat.goalContinue(goalConv, {}, goalPart('looks done to me'))?.includes('did not verify') && goalConv.goal.verifying === false);
+  chat.goalContinue(goalConv, {}, goalPart('working')); // asks to verify again
+  check('An exact GOAL DONE after the ask ends the goal', chat.goalContinue(goalConv, {}, goalPart('GOAL DONE')) === null && goalConv.goal === null);
+  const stuck = { goal: { text: 'never', rounds: 30, verifying: false, active: true } };
+  check('A stuck goal pauses at the round cap instead of burning', chat.goalContinue(stuck, {}, goalPart('still not done')) === null && stuck.goal.active === false);
+  check('No goal, no hold on the turn', chat.goalContinue({ goal: null }, {}, goalPart('hi')) === null);
+
   const md = chat.transcriptOf([
    { role: 'user', text: 'first question', content: 'first question' },
    { role: 'assistant', content: '', steps: [

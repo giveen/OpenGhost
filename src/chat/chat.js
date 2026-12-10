@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const { userContent, ANCHOR_GAP, ASK, BOTTOM_SHOW, COMPACT, CONTEXT, COPIED_TIME, Conversation, DESK, Desk, FINISH_NOTES, FOLLOW_DISTANCE, FOLLOW_SPRING, FORMAT_GUIDE, FOR_MESSAGE, FUSE_NOTE, HOLD, JUMP, LATER, LEAVE, LINE, LOCK_FADE, MEMORY, PAD, PICTURES, PIN_TIME, RECORD, ROUTINE, RULE_ANSWER, RULE_FREE, RULE_NOTES, SCROLL_MEMORY, SKILL, STACK, SWITCH, TASK_SHOWN, THINK, TITLE_INPUT, TITLE_PROMPT, TOOL_NOTES, TRIM_DELAY, UNDONE, VISUAL_CHECK, WARM_CHATS, addUp, assistantStep, blocks, collapse, compactRoom, cut, cuttable, drop, dropped, estimate, exact, flat, imageStep, join, keptSpan, keptTurns, messagesCount, parts, pieces, reducedMotion, replyText, ruleError, samePath, settle, sharedKinds, slim, snapshot, spend, splitQuotes, stamp, sweeps, tailOf, tokens, transcript, unsigned, withNote, withPictures, nextUseSeq } = window._ChatHelpers;
+const { GOAL_ROUNDS, userContent, ANCHOR_GAP, ASK, BOTTOM_SHOW, COMPACT, CONTEXT, COPIED_TIME, Conversation, DESK, Desk, FINISH_NOTES, FOLLOW_DISTANCE, FOLLOW_SPRING, FORMAT_GUIDE, FOR_MESSAGE, FUSE_NOTE, HOLD, JUMP, LATER, LEAVE, LINE, LOCK_FADE, MEMORY, PAD, PICTURES, PIN_TIME, RECORD, ROUTINE, RULE_ANSWER, RULE_FREE, RULE_NOTES, SCROLL_MEMORY, SKILL, STACK, SWITCH, TASK_SHOWN, THINK, TITLE_INPUT, TITLE_PROMPT, TOOL_NOTES, TRIM_DELAY, UNDONE, VISUAL_CHECK, WARM_CHATS, addUp, assistantStep, blocks, collapse, compactRoom, cut, cuttable, drop, dropped, estimate, exact, flat, imageStep, join, keptSpan, keptTurns, messagesCount, parts, pieces, reducedMotion, replyText, ruleError, samePath, settle, sharedKinds, slim, snapshot, spend, splitQuotes, stamp, sweeps, tailOf, tokens, transcript, unsigned, withNote, withPictures, nextUseSeq } = window._ChatHelpers;
 class Chat {
  constructor({ main, thread, bottom, settings, library, onChange, onList, onUnload = null, onRecall = null, onNotes = null, onLeave = null, onPredict = null, onPlan = null }) {
   this.main = main;
@@ -93,6 +93,7 @@ class Chat {
   conv.messages = held.messages;
   conv.tokens = held.tokens;
   conv.real = held.tokens;
+  conv.goal = held.goal || null;
   this.hydrateSlotStates?.(conv);
   this.restore(conv);
   this.onChange?.();
@@ -548,10 +549,11 @@ class Chat {
  load(conv) {
   conv.mode = this.modeOf(conv);
   const plain = this.isPlainChat(conv);
-  return Promise.all([this.library.conversation(conv.id), this.library.notes?.(conv.id), plain ? null : this.library.record?.(conv.id)]).then(([{ messages, tokens }, pad, brief]) => {
+   return Promise.all([this.library.conversation(conv.id), this.library.notes?.(conv.id), plain ? null : this.library.record?.(conv.id)]).then(([{ messages, tokens, goal }, pad, brief]) => {
    conv.messages = messages;
    conv.tokens = tokens;
    conv.real = tokens;
+   conv.goal = goal || null;
    conv.pad = pad || null;
    conv.brief = plain ? '' : (brief || '');
    // Freeze the old application-wide preference once for a legacy chat. Never replace another chat's choice.
@@ -902,6 +904,23 @@ class Chat {
   const config = this.config(conv), saving = this.economyOf(conv), ghost = this.ghostOf(conv);
   if (conv.locked) return false;
   if (conv.turn?.multi) return false;
+  // /goal <task>: a mission the agent keeps working on until it verifies done (goalContinue at the
+  // turn's end). /goal alone with a goal open clears it; with none open it sends nothing and leaves
+  // the word in the box to finish. Multi-model turns and helpers take no goal.
+  if (!multi && !conv.helperOf) {
+   const goalMatch = /^\/goal(\s+[\s\S]*)?$/.exec(String(text || '').trim());
+   if (goalMatch) {
+    const rest = (goalMatch[1] || '').trim();
+    if (!rest) {
+     if (!conv.goal?.active) return false;
+     conv.goal = null;
+     text = 'Goal cleared.';
+    } else {
+     conv.goal = { text: rest.slice(0, 4000), rounds: 0, verifying: false, active: true };
+     text = `/goal ${rest}`;
+    }
+   }
+  }
   const pending = this.pendingMulti?.(conv);
   if (pending) {
    this.onNeedPick?.(conv, pending);
@@ -1600,6 +1619,7 @@ class Chat {
     part.entry.steps.push(step);
     conv.tokens += estimate([step]);
    }
+   if (calls.length && conv.goal) conv.goal.verifying = false;
    this.save(conv);
    turn.controller.signal.throwIfAborted();
    if (turn.queue.length) { await this.takeQueue(conv, turn); continue; }
@@ -1618,6 +1638,16 @@ class Chat {
      continue;
     }
     if (turn.ruleStop) return finish;
+    // /goal: the mission is not done until the agent verifies it and says so exactly; anything else
+    // sends it back to work (bounded — goalContinue pauses the goal rather than burning forever).
+    const goalStep = this.goalContinue(conv, turn, part);
+    if (goalStep) {
+     part.entry.steps.push({ role: 'user', content: goalStep });
+     conv.tokens += estimate([{ role: 'user', content: goalStep }]);
+     this.save(conv);
+     this.showGhost(turn.next || part.view);
+     continue;
+    }
     if (AgentPlan.open(this.planOf(conv)).length && AgentPlan.answer(typeof said === 'string' ? said : '')) conv.planAnswered = true;
     const back = this.planBack(conv, turn, finish) || this.proofAudit(conv, turn, finish);
     if (!back) return finish;
@@ -1684,6 +1714,8 @@ class Chat {
    const kept = Memory.on && !conv.record?.memoryOff && !conv.record?.temporary ? Memory.lines() : '', known = told(TOOL_NOTES.memory);
    const memory = kept || known ? `${TOOL_NOTES.memory}\n${kept || ((Memory.on && !conv.record?.memoryOff && !conv.record?.temporary) ? TOOL_NOTES.memoryEmpty : TOOL_NOTES.memoryOff)}` : '';
    if (memory && memory !== known) out.push({ role: 'user', content: memory });
+   const goalSeen = told(TOOL_NOTES.goal), goalNow = conv.goal?.active ? `${TOOL_NOTES.goal}\n${conv.goal.text}` : '';
+   if (goalNow && goalNow !== goalSeen) out.push({ role: 'user', content: goalNow });
    return out;
   }
   if (!this.agent(conv)) return [];
@@ -1714,6 +1746,9 @@ class Chat {
   const kept = Memory.on && !conv.record?.memoryOff && !conv.record?.temporary ? Memory.lines() : '', known = told(TOOL_NOTES.memory);
   const memory = kept || known ? `${TOOL_NOTES.memory}\n${kept || ((Memory.on && !conv.record?.memoryOff && !conv.record?.temporary) ? TOOL_NOTES.memoryEmpty : TOOL_NOTES.memoryOff)}` : '';
   if (memory && memory !== known) out.push({ role: 'user', content: memory });
+  // The /goal mission, the same way: told when it is set or changes, silent once it is done or cleared.
+  const goalSeen = told(TOOL_NOTES.goal), goalNow = conv.goal?.active ? `${TOOL_NOTES.goal}\n${conv.goal.text}` : '';
+  if (goalNow && goalNow !== goalSeen) out.push({ role: 'user', content: goalNow });
   // The skills the agent can use, the same way: none gets no note, unless an earlier note named some.
   const skills = Skills.lines(this.cwd(conv)), listed = told(TOOL_NOTES.skills), shelf = skills || listed ? `${TOOL_NOTES.skills}\n${skills || TOOL_NOTES.skillsNone}` : '';
   if (shelf && shelf !== listed) out.push({ role: 'user', content: shelf });
@@ -1946,7 +1981,36 @@ class Chat {
   return { part, calls, finish: result.finishReason };
  }
 
- // Called only for Providers.stream failures, never for tool, compaction or storage errors. Waiting keeps the
+  // /goal at a would-be turn end: the mission is done only when the agent, asked to verify it
+  // against reality, answers with exactly GOAL DONE. Anything else sends it back to work — bounded
+  // by GOAL_ROUNDS, after which the goal pauses (its text kept) instead of burning on. End any time
+  // stops the turn itself, as always.
+  goalContinue(conv, turn, part) {
+   const goal = conv.goal;
+   if (!goal?.active || conv.helperOf) return null;
+   const said = [...part.entry.steps].reverse().find(step => step.role === 'assistant')?.content;
+   const text = typeof said === 'string' ? said : '';
+   if (goal.verifying && /^\s*GOAL DONE\b/.test(text)) {
+    conv.goal = null;
+    this.save(conv);
+    return null;
+   }
+   if ((goal.rounds || 0) >= GOAL_ROUNDS) {
+    goal.active = false;
+    this.say(turn, turn.next || part.view, { verb: I18n.t('goal.paused'), what: goal.text });
+    this.save(conv);
+    return null;
+   }
+   goal.rounds = (goal.rounds || 0) + 1;
+   if (!goal.verifying) {
+    goal.verifying = true;
+    return TOOL_NOTES.goalVerify;
+   }
+   goal.verifying = false;
+   return TOOL_NOTES.goalContinue;
+  }
+
+  // Called only for Providers.stream failures, never for tool, compaction or storage errors. Waiting keeps the
  // current turn/controller alive, so End, queued recommendations and other conversations keep their normal behavior.
  async reconnect(conv, turn, error) {
   try {
@@ -2935,7 +2999,7 @@ class Chat {
 
  save(conv) {
   if (!this.library.chat(conv.id)) return;
-  this.library.saveMessages(conv.id, conv.messages, conv.tokens);
+  this.library.saveMessages(conv.id, conv.messages, conv.tokens, conv.goal || null);
   this.library.update(conv.id, { updated: Date.now(), preview: this.preview(conv) });
  }
 

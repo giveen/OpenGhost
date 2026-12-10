@@ -638,6 +638,8 @@ window.I18nMore.pt = {
  'settings.transparency.hint': 'Sob cada resposta, um painel «Atividade» com o raciocínio do modelo, os comandos e ficheiros utilizados e os resultados.',
  'settings.transparency.show': 'Mostrar',
  'settings.transparency.hide': 'Ocultar',
+ 'goal.hint': '/goal — continuar até a tarefa estar verificavelmente concluída',
+ 'goal.paused': 'Meta pausada',
  'transparency.activity': 'Atividade',
  'transparency.thinking': 'Raciocínio',
  'settings.lead': 'Conecte os serviços cujos modelos o Scoria pode usar. Chaves e sessões ficam neste computador.',

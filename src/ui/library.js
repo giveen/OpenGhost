@@ -45,6 +45,7 @@ class Library {
   this.keys = new Map();
   this.titles = new Map();
   this.styles = new Map();
+  this.goals = new Map();
   this.writes = new Map();
   // Chats made and removed here that the index on the disk does not know of yet: another window's index must not undo them.
   this.fresh = new Set();
@@ -390,15 +391,19 @@ class Library {
  async conversation(id) {
   const data = await this.store.read(`chats/${id}`).catch(() => null);
   const body = data?.sealed ? await ChatLock.open(this.keys.get(id), data.sealed) : data;
-  return { messages: Array.isArray(body?.messages) ? body.messages : [], tokens: Number(body?.tokens) || 0 };
+  const goal = body?.goal && typeof body.goal === 'object' ? body.goal : null;
+  if (goal) this.goals.set(id, goal); else this.goals.delete(id);
+  return { messages: Array.isArray(body?.messages) ? body.messages : [], tokens: Number(body?.tokens) || 0, goal };
  }
 
  // A protected chat is sealed with the key it has when the save is asked for, so locking right after a reply loses nothing.
- saveMessages(id, messages, tokens = 0) {
+ saveMessages(id, messages, tokens = 0, goal = undefined) {
   window.Blocks?.settle(messages);
   const chat = this.chat(id), key = chat?.lock ? this.keys.get(id) : null;
   if (!chat || (chat.lock && !key)) return Promise.resolve();
-  const body = { messages, tokens };
+  const kept = goal === undefined ? this.goals.get(id) : goal;
+  if (goal !== undefined) { if (goal) this.goals.set(id, goal); else this.goals.delete(id); }
+  const body = { messages, tokens, ...(kept ? { goal: kept } : {}) };
   return this.queue(id, async () => this.store.write(`chats/${id}`, key ? { version: 1, sealed: await ChatLock.seal(key, body) } : { version: 1, ...body }));
  }
 

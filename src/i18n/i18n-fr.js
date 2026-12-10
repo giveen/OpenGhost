@@ -634,6 +634,8 @@
  'settings.transparency.hint': 'Sous chaque réponse, un panneau « Activité » avec la réflexion du modèle, les commandes et fichiers utilisés, et les résultats.',
  'settings.transparency.show': 'Afficher',
  'settings.transparency.hide': 'Masquer',
+ 'goal.hint': '/goal — continuer jusqu’à ce que la tâche soit vérifiablement terminée',
+ 'goal.paused': 'Objectif mis en pause',
  'transparency.activity': 'Activité',
  'transparency.thinking': 'Réflexion',
  'settings.lead': 'Connectez les services dont Scoria peut utiliser les modèles. Les clés et les connexions restent sur cet ordinateur.',
