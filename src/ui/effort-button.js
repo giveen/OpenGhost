@@ -17,9 +17,16 @@ class EffortButton extends IconButton {
    </svg>`,{level:[500,45],hint:[230,27]},`
    :host{width:auto}
    button{padding:0 8px;border-radius:calc(var(--icon-button-size,34px)/2)}
-   .icon{width:calc(var(--icon-size,16px)*${VIEW_WIDTH/60});height:var(--icon-size,16px)}`);
+   .icon{width:calc(var(--icon-size,16px)*${VIEW_WIDTH/60});height:var(--icon-size,16px)}
+   .level-name{font:inherit;font-size:11px;font-weight:600;letter-spacing:.02em;opacity:.78;white-space:nowrap}`);
   this.icon=this.shadowRoot.querySelector('.icon');
   this.segments=[...this.shadowRoot.querySelectorAll('.segment')];
+  // The level's name beside its bars, so the think level reads at a glance in the chat box itself
+  // (the slider sets it on every commit — effort-slider.js).
+  this.levelName=document.createElement('span');
+  this.levelName.className='level-name';
+  this.levelName.hidden=true;
+  this.button.appendChild(this.levelName);
   this.levelGoal=0;
  }
  get expanded(){return this.hasAttribute('expanded')}
@@ -32,6 +39,11 @@ class EffortButton extends IconButton {
   this.icon.style.width=`calc(var(--icon-size,16px)*${view/60})`;
   this.icon.querySelector('.glyph').innerHTML=Array.from({length:count},(_,i)=>`<rect class="segment" x="${i*(width+gap)}" y="${30-height/2}" width="${width}" height="${height}" rx="${height/2}"/>`).join('');
   this.segments=[...this.icon.querySelectorAll('.segment')];
+ }
+ setLevelName(name){
+  if(!this.levelName)return;
+  this.levelName.textContent=name||'';
+  this.levelName.hidden=!name;
  }
  setLevel(level,instant=false){
   this.levelGoal=level;

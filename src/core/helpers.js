@@ -27,7 +27,7 @@ const { Desk, TOOL_NOTES, assistantStep, imageStep, estimate, spend, sharedKinds
 // helper kept to be shown. compact: the share of its model's window a helper's conversation fills before it is summed
 // up, as a chat's is; full: the share at which a helper whose summary failed is asked to finish, cut: what one of its
 // steps keeps in the summary. save: how long after a change the helpers are written to the disk, in ms.
-const HELPERS = { most: 3, wait: 600, longest: 1800, log: 6, compact: 0.82, full: 0.94, title: 40, save: 800, think: 2500 };
+const HELPERS = { most: 4, wait: 600, longest: 1800, log: 6, compact: 0.82, full: 0.94, title: 40, save: 800, think: 2500 };
 // Calm tones a helper's ghost is drawn in, one each, in the order they start.
 const TONES = ['120, 178, 255', '186, 150, 255', '110, 214, 168', '240, 188, 110'];
 const OWN = new Set(['spawn_agent', 'wait_agent', 'send_message', 'interrupt_agent', 'list_agents']);

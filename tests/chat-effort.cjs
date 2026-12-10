@@ -233,6 +233,7 @@ async function main() {
  check('Resizing keeps existing paint shapes rather than regenerating them',paint.puffs===puffs&&paint.puffs[0]===puffA&&paint.puffs[1]===puffB);
  check('Paint positions follow the new width without resetting phase or radius',Math.abs(puffA.x-36)<1e-9&&Math.abs(puffB.x-252)<1e-9&&puffA.r===14&&puffB.phase[1]===5);
  paint.geo={end:320,height:48};paint.layoutCloud({end:288,height:48});check('Expanding back restores paint positions without flicker',Math.abs(puffA.x-40)<1e-9&&Math.abs(puffB.x-280)<1e-9);
+ check('The chat box button shows the current think level by name', /setLevelName\(name\)/.test(read('src/ui/effort-button.js')) && /level-name/.test(read('src/ui/effort-button.js')) && /button\.setLevelName\?\.\(name\)/.test(read('src/ui/effort-slider.js')));
  console.log(`\n${count} checks passed`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

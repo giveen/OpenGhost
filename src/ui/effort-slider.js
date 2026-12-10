@@ -510,6 +510,7 @@ class EffortSlider {
   this.slider.setAttribute('aria-valuenow', String(i));
   this.slider.setAttribute('aria-valuetext', name);
   this.button.setAttribute('label', I18n.t('effort.current', { name }));
+  this.button.setLevelName?.(name);
   this.syncSpeed();
   return true;
  }

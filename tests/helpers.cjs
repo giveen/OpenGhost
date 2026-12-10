@@ -11,6 +11,7 @@ const tools = read('src/agent/agent-tool-schemas.js'), helpers = read('src/core/
 const OWN = ['spawn_agent', 'wait_agent', 'send_message', 'interrupt_agent', 'list_agents'];
 check('The agent has the five tools of helpers', OWN.every(name => tools.includes(`fn('${name}'`)));
 check('Only a chat with an island of helpers gets them', /return this\.helpersOn \? all : all\.filter\(tool => !OWN\.has/.test(helpers) && /chat\.helpersOn = true/.test(island));
+check('Four helpers at work at once, and the prompt says so', /const HELPERS = \{ most: 4,/.test(helpers) && read('src/agent/agent-prompt.js').includes('At most four helpers at once'));
 const kept = /const KEPT = new Set\(\[\.\.\.OWN, ([^\]]+)\]\)/.exec(helpers)?.[1] || '';
 check('A helper cannot ask the user, plan, keep notes, routines, memory, the record or show pictures', ['ask_user', 'plan', 'notepad', 'routine', 'memory', 'record', 'show_pictures'].every(name => kept.includes(`'${name}'`)), kept);
 check('A helper starts no helpers of its own', /if \(!this\.helpersOn \|\| conv\.helperOf\) return 'Error: helpers are not available here\.'/.test(helpers));
