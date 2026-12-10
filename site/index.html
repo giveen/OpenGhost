@@ -1760,7 +1760,7 @@ html.is-still .rise {
 
       <div data-hero>
         <a class="hero-meta-line" href="#download">
-          <span class="ver-tag" data-version>v1.6.1</span>
+          <span class="ver-tag" data-version>v1.6.2</span>
           <span class="meta-sep" aria-hidden="true"></span>
           <span data-t="hero.pill">Free &amp; open source · MIT</span>
         </a>
@@ -1810,7 +1810,7 @@ html.is-still .rise {
         <div class="stage-chrome">
           <div class="chrome-left">
             <span class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="chrome-title">OpenGhost <span data-version>v1.6.1</span></span>
+            <span class="chrome-title">OpenGhost <span data-version>v1.6.2</span></span>
             <span class="chrome-note" data-t="demo.note">Live browser demo · pre-written local replies, no API key needed</span>
           </div>
           <div class="chrome-actions">
@@ -2073,7 +2073,7 @@ html.is-still .rise {
     <div class="wrap">
       <div class="section-head-center rise">
         <span class="eyebrow is-oat" data-t="dl.eyebrow">Free &amp; open source</span>
-        <h2 class="h2" data-download-title>Download Scoria 1.6.1</h2>
+        <h2 class="h2" data-download-title>Download Scoria 1.6.2</h2>
         <p class="section-sub" data-t="dl.sub">
           Native installers for Windows, macOS and Linux. Always pulled directly from GitHub Releases.
         </p>
@@ -2083,7 +2083,7 @@ html.is-still .rise {
 
       <div class="news-card rise">
         <div class="news-head">
-          <h3 data-news-title>What’s new in 1.6.1</h3>
+          <h3 data-news-title>What’s new in 1.6.2</h3>
           <a class="news-link" id="all-releases" href="https://github.com/andretripol/OpenGhost/releases" target="_blank" rel="noopener">
             <span data-t="dl.all">All releases on GitHub</span>
             <span aria-hidden="true">→</span>
@@ -2119,7 +2119,7 @@ html.is-still .rise {
 'use strict';
 
 const REPO = 'andretripol/OpenGhost';
-const FALLBACK = '1.6.1';
+const FALLBACK = '1.6.2';
 const root = document.documentElement;
 const still = root.classList.contains('is-still');
 
@@ -2329,18 +2329,18 @@ const WORDS = {
 
 const NOTES = {
   en: [
-    'Replies in your language: a chat answers in your device language, even when a page or file it read was in another; ask in another language and it follows you.',
-    'Everyday chat, finished: edit messages in place, regenerate answers, export to Markdown, HTML or PDF, temporary chats, body search, archive and trash, per-chat style, and pictures made to order.',
-    'Antigravity kept sessions: agy chats resume where they left off, show agy’s own generated pictures, use your MCP servers, and sign in with an API key from Settings.',
-    'What is left: Usage shows every cloud account’s credits and limits remaining, with live rate limits from the last answer.',
-    'Checked end to end: a hostile review of approvals, paths and providers, with every bypass it found closed — plus Ukrainian and CI on every push.',
+    'Scoria in any browser: turn on Settings → Web access and open its address on your network — the same window, your chats, your computer’s files and tools.',
+    'Desktop and browser in step: replies stream to every surface, open chats follow saves from other windows, and browser tabs drive from either side.',
+    'Stay on the goal: /goal sets a mission the agent works until it verifies done — builds and tests itself — before saying GOAL DONE.',
+    'Four helpers at once, and the think level named in the chat box; Qwen hybrid 35B models get true token budgets per level.',
+    'Hardened web serving, and a startup break in the packaged app found by the release smoke test is fixed at the source.',
   ],
   ru: [
-    'Ответы на вашем языке: чат отвечает на языке устройства, даже если страница или файл были на другом; напишите на другом — он последует за вами.',
-    'Обычный чат, до конца: правка сообщений на месте, переспрос ответа, экспорт в Markdown, HTML или PDF, временные чаты, поиск по текстам, архив и корзина, стиль для каждого чата и картинки по заказу.',
-    'Antigravity с продолжением: сессия agy сохраняется между визитами, видны её картинки, работают ваши MCP-серверы, вход — по API-ключу из настроек.',
-    'Что осталось: статистика показывает кредиты и лимиты каждого облачного аккаунта и лимиты из последнего ответа.',
-    'Проверено от и до: враждебный аудит подтверждений, путей и провайдеров — все найденные обходы закрыты; плюс украинский язык и CI на каждый пуш.',
+    'Scoria в любом браузере: включите «Доступ по локальной сети» в настройках и откройте его адрес в своей сети — то же окно, ваши чаты, файлы и инструменты компьютера.',
+    'Десктоп и браузер в ногу: ответы текут на все поверхности, открытые чаты следуют за сохранениями из других окон, а вкладки браузера управляются с любой стороны.',
+    'Держать цель: /goal задаёт миссию, над которой агент работает, пока не проверит выполнение сборкой и тестами — и только тогда скажет GOAL DONE.',
+    'Четыре помощника сразу, уровень мышления с названием в поле чата, а у гибридных Qwen 35B — настоящие бюджеты токенов по уровням.',
+    'Укреплённая веб-раздача и исправленная поломка запуска упакованного приложения, найденная дымовым тестом релиза.',
   ],
 };
 
