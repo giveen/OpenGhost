@@ -129,6 +129,34 @@ class AwakeSettings {
  }
 }
 
+// The app on the local network (desktop/web-server.js): one switch, and when it is on, the address
+// to open in a browser on this network — the same window there, served by this process.
+class WebSettings {
+ constructor(root) {
+  this.root = root;
+  this.bridge = window.openghost?.web;
+  if (!this.bridge) return;
+  this.state = { enabled: false, running: false, port: 0, address: null };
+  this.toggle = root.querySelector('.web-switch');
+  this.line = root.querySelector('.web-address');
+  this.toggle.addEventListener('click', async () => {
+   const next = await this.bridge.set({ enabled: !this.state.enabled }).catch(() => null);
+   if (next) this.paint(next);
+  });
+  this.bridge.status().then(state => {
+   if (!state) return;
+   root.hidden = false;
+   this.paint(state);
+  }).catch(() => {});
+ }
+
+ paint(state) {
+  this.state = state;
+  this.toggle.setAttribute('aria-checked', String(state.enabled));
+  this.line.textContent = state.enabled && state.address ? I18n.t('settings.web.address', { address: state.address }) : '';
+ }
+}
+
 class CompactSettings {
  constructor(root) {
   const economy = window.Economy;
@@ -206,7 +234,15 @@ class GeneralSettings {
     <div class="quick-row awake-lid"><span class="quick-row-label" id="settings-awake-lid">${t('settings.awake.lid')}</span><button type="button" class="memory-switch awake-lid-switch" role="switch" aria-labelledby="settings-awake-lid"><span class="memory-switch-knob"></span></button></div>
     <p class="settings-hint awake-lid-hint"></p>
    </section>
-   <section class="general-block general-access" hidden>
+    <section class="general-block general-web" hidden>
+     <div class="general-head quick-head">
+      <span class="settings-label" id="settings-web-label">${t('settings.web')}</span>
+      <button type="button" class="memory-switch web-switch" role="switch" aria-labelledby="settings-web-label"><span class="memory-switch-knob"></span></button>
+     </div>
+     <p class="settings-hint">${t('settings.web.hint')}</p>
+     <p class="settings-hint web-address" role="status"></p>
+    </section>
+    <section class="general-block general-access" hidden>
     <div class="general-head">
      <span class="settings-label">${t('settings.access')}</span>
      <span class="general-access-state" role="status"></span>
@@ -234,6 +270,7 @@ class GeneralSettings {
   new CompactSettings(root.querySelector('.general-compact'));
   this.quick = new QuickSettings(root.querySelector('.general-quick'));
   this.awake = new AwakeSettings(root.querySelector('.general-awake'));
+  this.web = new WebSettings(root.querySelector('.general-web'));
   // A Mac asks the user itself before the app first opens some folders. The block is there only on a Mac.
   this.access = root.querySelector('.general-access');
   root.querySelector('.general-access-open').addEventListener('click', () => window.openghost?.access?.open());

@@ -255,6 +255,12 @@ contextBridge.exposeInMainWorld('openghost', {
   parseJson: text => ipcRenderer.invoke('mcp:parse-json', text),
   onChange: callback => ipcRenderer.on('mcp:changed', (event, snapshot) => callback(snapshot)),
  },
+ // The app served and reached from a browser on the local network (desktop/web-server.js): turn
+ // it on or off, and where it is reachable. The browser page gets the same surface as this window.
+ web: {
+  set: next => ipcRenderer.invoke('web:set', next),
+  status: () => ipcRenderer.invoke('web:status'),
+ },
  basalt: {
   status: () => ipcRenderer.invoke('basalt:status'),
   set: paths => ipcRenderer.invoke('basalt:set', paths),

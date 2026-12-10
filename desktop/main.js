@@ -23,6 +23,10 @@ const Pictures = require('./pictures');
 const Rules = require('./rules');
 const Mcp = require('./mcp');
 const Basalt = require('./basalt');
+const WebServer = require('./web-server');
+// Record every IPC handler as it registers (web-bridge.js), before the first one below: a browser
+// page served on the network reaches the same handlers over a socket, in this same process.
+WebServer.patch(ipcMain);
 
 const APP_ID = 'com.scoria.app';
 const ROOT = path.join(__dirname, '..');
@@ -396,6 +400,7 @@ ipcMain.handle('basalt:load-model', (event, address, model) => fromApp(event) ? 
 ipcMain.handle('basalt:unload-model', (event, address, model) => fromApp(event) ? Basalt.unloadModel(address, model) : null);
 ipcMain.handle('basalt:set-vram', (event, address, reserveMib) => fromApp(event) ? Basalt.setVram(address, reserveMib) : null);
 ipcMain.handle('basalt:tokenize', (event, address, content) => fromApp(event) ? Basalt.tokenize(address, content) : null);
+WebServer.register(ipcMain, { root: ROOT, app, BrowserWindow, fromApp });
 LLM.register(fromApp);
 Keys.register(fromApp);
 Size.setup(fromApp);
