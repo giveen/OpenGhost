@@ -111,6 +111,16 @@ const fakeIpc = () => {
  await new Promise(r => setTimeout(r, 20));
  check('A namespaced call goes out on its channel', sent.slice(callAt).some(m => m.t === 'invoke' && m.channel === 'llm:models' && m.args?.[0] === 'anthropic'), JSON.stringify(sent.slice(callAt)));
 
+ // Hardening: a symlink out of the app tree is not served, responses are tagged nosniff, a
+ // malformed path is a plain refusal (the server stays up), and the default port is 8000.
+ fs.symlinkSync(path.join(tmp, 'outside.txt'), path.join(appRoot, 'src/ui/escape.txt'));
+ check('A symlink escaping the app tree is not served', (await fetch(`${base}/src/ui/escape.txt`)).status === 404);
+ const headRes = await fetch(`${base}/src/ui/script.js`);
+ check('Served files carry nosniff', headRes.headers.get('x-content-type-options') === 'nosniff');
+ const bad = await fetch(`${base}/%E0%A4%A`).catch(() => null);
+ check('A malformed path is refused and the server stays up', (bad?.status ?? 404) >= 400 && (await fetch(`${base}/`)).status === 200);
+ check('The default port is 8000', Web.PORT === 8000);
+
  // The on/off choice is kept and restored.
  const saved = await server.setEnabled(true);
  check('Turning on persists and reports an address', saved.enabled === true && saved.running === true && !!saved.address, JSON.stringify(saved));

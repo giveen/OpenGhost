@@ -12,7 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const bridge = require('./web-bridge');
 
-const PORT = 8787;
+const PORT = 8000;
 const WS_PATH = '/__web/ws';
 const SHIM_PATH = '/__web/shim.js';
 const MAX_MESSAGE = 64 * 1024 * 1024;
@@ -246,6 +246,8 @@ class Socket {
   this.socket = socket;
   this.buffer = Buffer.alloc(0);
   this.pieces = [];
+  this.piecesBytes = 0;
+  this.lastSeen = Date.now();
   this.onmessage = null;
   this.onclose = null;
   this.closed = false;
@@ -259,6 +261,7 @@ class Socket {
   this.onclose?.();
  }
  receive(chunk) {
+  this.lastSeen = Date.now();
   this.buffer = Buffer.concat([this.buffer, chunk]);
   for (;;) {
    if (this.buffer.length < 2) return;
@@ -281,9 +284,12 @@ class Socket {
    if (opcode === 8) { this.close(); return; }
    if (opcode === 1 || opcode === 0) {
     this.pieces.push(payload);
+    this.piecesBytes += payload.length;
+    if (this.piecesBytes > MAX_MESSAGE) { this.close(); return; }
     if (fin) {
      const text = Buffer.concat(this.pieces).toString('utf8');
      this.pieces = [];
+     this.piecesBytes = 0;
      this.onmessage?.(text);
     }
    }
@@ -340,11 +346,15 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
  }
 
  function handleHttp(req, res) {
+  try { handleHttpInner(req, res); } catch { try { res.writeHead(400).end(); } catch {} }
+ }
+
+ function handleHttpInner(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === SHIM_PATH) {
    shimFor().then(code => {
-    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(req.method === 'HEAD' ? undefined : code);
    }).catch(() => res.writeHead(500).end());
    return;
@@ -352,26 +362,33 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
   const filePath = servePath(root, url.pathname);
   if (!filePath) { res.writeHead(404).end(); return; }
   const sendFile = (body, type) => {
-   res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'Content-Length': body.length });
+   res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Length': body.length });
    res.end(req.method === 'HEAD' ? undefined : body);
   };
-  if (path.basename(filePath) === 'index.html') {
-   fs.readFile(filePath, 'utf8', (err, text) => {
-    if (err) { res.writeHead(404).end(); return; }
-    const tag = `<script src="${SHIM_PATH}"></script>\n  `;
-    const at = text.indexOf('<script src="src/');
-    sendFile(at >= 0 ? text.slice(0, at) + tag + text.slice(at) : text, MIME['.html']);
+  // A symlink inside the app tree must not become a door out of it: the real path has to stay inside.
+  let realRoot = root;
+  try { realRoot = fs.realpathSync(root); } catch {}
+  fs.realpath(filePath, (err, real) => {
+   if (err || !(real === realRoot || real.startsWith(realRoot + path.sep))) { res.writeHead(404).end(); return; }
+   if (path.basename(real) === 'index.html') {
+    fs.readFile(real, 'utf8', (err2, text) => {
+     if (err2) { res.writeHead(404).end(); return; }
+     const tag = `<script src="${SHIM_PATH}"></script>\n  `;
+     const at = text.indexOf('<script src="src/');
+     sendFile(Buffer.from(at >= 0 ? text.slice(0, at) + tag + text.slice(at) : text, 'utf8'), MIME['.html']);
+    });
+    return;
+   }
+   fs.readFile(real, (err2, body) => {
+    if (err2) { res.writeHead(404).end(); return; }
+    sendFile(body, MIME[path.extname(real).toLowerCase()] || 'application/octet-stream');
    });
-   return;
-  }
-  fs.readFile(filePath, (err, body) => {
-   if (err) { res.writeHead(404).end(); return; }
-   sendFile(body, MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
   });
  }
 
  function handleUpgrade(req, socket) {
-  const url = new URL(req.url, 'http://localhost');
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch { socket.destroy(); return; }
   const key = req.headers['sec-websocket-key'];
   const origin = req.headers.origin;
   if (url.pathname !== WS_PATH || !key || (origin && new URL(origin).host !== req.headers.host)) { socket.destroy(); return; }
@@ -382,6 +399,9 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
   const sendJson = message => wrapped.send(JSON.stringify(message));
   const client = bridge.addClient((channel, ...args) => sendJson({ t: 'event', channel, args: args.map(encodeWire) }), `file://${root}/index.html`);
   wrapped.onmessage = async text => {
+   try { await handleMessage(text); } catch {}
+  };
+  const handleMessage = async text => {
    let message;
    try { message = JSON.parse(text); } catch { return; }
    if (message.t === 'invoke') {
@@ -398,10 +418,23 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
   wrapped.onclose = () => { sockets.delete(wrapped); bridge.dropClient(client); };
  }
 
+ let heartbeat = null;
+
  async function start(listenPort = port) {
   if (server) return status();
   server = http.createServer(handleHttp);
+  server.headersTimeout = 10000;
+  server.requestTimeout = 30000;
+  server.keepAliveTimeout = 5000;
   server.on('upgrade', handleUpgrade);
+  heartbeat = setInterval(() => {
+   const now = Date.now();
+   for (const wrapped of [...sockets]) {
+    if (now - wrapped.lastSeen > 75000) wrapped.close();
+    else wrapped.frame(0x89, Buffer.alloc(0));
+   }
+  }, 30000);
+  heartbeat.unref?.();
   await new Promise((resolve, reject) => {
    server.once('error', reject);
    server.listen(listenPort, '0.0.0.0', resolve);
@@ -410,11 +443,15 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
  }
 
  async function stop() {
+  if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
   for (const wrapped of [...sockets]) wrapped.close();
   sockets.clear();
   const current = server;
   server = null;
-  if (current) await new Promise(resolve => current.close(() => resolve()));
+  if (current) {
+   current.closeAllConnections?.();
+   await new Promise(resolve => current.close(() => resolve()));
+  }
   return status();
  }
 
@@ -428,11 +465,15 @@ function createWebServer({ root, userDataDir = '', port = PORT } = {}) {
   return status();
  }
 
- async function startIfEnabled() {
+ async function startIfEnabled(preferredPort = null) {
   const state = saved();
   if (state.enabled) {
    enabled = true;
-   await start(typeof state.port === 'number' ? state.port : port);
+   // An explicit choice (the SCORIA_WEB_PORT override at registration) beats the saved port, which
+   // beats the default: an old saved port must not silently override a deliberate new one.
+   const wanted = Number.isInteger(preferredPort) && preferredPort > 0 ? preferredPort
+    : (typeof state.port === 'number' && state.port > 0 ? state.port : port);
+   await start(wanted);
   }
   return status();
  }
@@ -452,7 +493,7 @@ function register(ipcMain, { root, app, BrowserWindow, fromApp } = {}) {
  if (app?.on) {
   app.on('browser-window-created', (event, win) => bridge.wrapWindow(win));
   for (const win of BrowserWindow?.getAllWindows?.() || []) bridge.wrapWindow(win);
-  app.whenReady?.().then(() => server.startIfEnabled().catch(() => {}));
+  app.whenReady?.().then(() => server.startIfEnabled(Number.isInteger(envPort) && envPort > 0 ? envPort : null).catch(() => {}));
   app.on('quit', () => { server.stop().catch(() => {}); });
  }
  return server;
