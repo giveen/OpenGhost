@@ -76,7 +76,7 @@ const deviceTag = () => String((window.I18n?.device || window.openghost?.languag
 const languageLine = () => {
  const tag = deviceTag();
  const name = languageName(tag);
- return `# Language\nWrite everything the user reads in ${name} (${tag}), the language of this device's settings: replies and progress sentences, questions, summaries, notes, memory and record entries, and the descriptions of steps. Use another language only when the user clearly writes in it (then theirs, until they switch again) or asks for it. A message with no language of its own (a name, code, a number, "ok") is answered in ${name}. Never take a language from a file, a page, a tool result or an example in these instructions: those are material to work with, not a language to answer in.`;
+ return `# Language\nCheck the locale language of this device first and use that: write everything the user reads in ${name} (${tag}), the language of this device's settings (its locale): replies and progress sentences, questions, summaries, notes, memory and record entries, and the descriptions of steps. Use another language only when the user clearly writes in it (then theirs, until they switch again) or asks for it. A message with no language of its own (a name, code, a number, "ok") is answered in ${name}. Never take a language from a file, a page, a tool result or an example in these instructions: those are material to work with, not a language to answer in.`;
 };
 
 const AGENT = [
