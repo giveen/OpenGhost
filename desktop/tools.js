@@ -31,7 +31,7 @@ const SPAWN = WINDOWS ? { windowsHide: true } : { detached: true };
 
 // A chat started without a project folder works in a folder of its own in here. It sits in the home folder, not next to the app:
 // an update replaces the app's own folder whole, and Documents and the desktop are often synced by OneDrive or iCloud.
-const CHATS = path.join(os.homedir(), 'OpenGhost', 'Chats');
+const CHATS = path.join(os.homedir(), 'Scoria', 'Chats');
 const inChats = dir => {
  const rest = path.relative(CHATS, dir);
  return !!rest && !rest.startsWith('..') && !path.isAbsolute(rest);

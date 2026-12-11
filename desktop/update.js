@@ -212,7 +212,7 @@ function setup(host) {
  const as = app.isPackaged ? '' : process.env.OPENGHOST_UPDATE_AS || '';
  const dry = !app.isPackaged;
  // On Windows the installer is kept with the computer's own data, not the user's roaming one, as installers are.
- const dir = host.dir || (process.platform === 'win32' && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'OpenGhost Updates') : path.join(app.getPath('temp'), 'OpenGhost Updates'));
+ const dir = host.dir || (process.platform === 'win32' && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Scoria Updates') : path.join(app.getPath('temp'), 'Scoria Updates'));
  const core = create({
   fetch: (url, init) => net.fetch(url, init),
   dir,

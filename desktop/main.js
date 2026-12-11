@@ -24,6 +24,16 @@ const Rules = require('./rules');
 const Mcp = require('./mcp');
 const Basalt = require('./basalt');
 const WebServer = require('./web-server');
+const { migrateDir, migrateFile } = require('./migrate-dir');
+// The app's own folders moved from ~/OpenGhost to ~/Scoria (chats without a project folder, the
+// rules file and its journal): entries not yet at the destination rename over; the chat index's
+// recorded paths are rewritten to match when the library loads (library.js).
+{
+ const os = require('node:os');
+ migrateDir(path.join(os.homedir(), 'OpenGhost', 'Chats'), path.join(os.homedir(), 'Scoria', 'Chats'));
+ migrateFile(path.join(os.homedir(), 'OpenGhost', 'rules.json'), path.join(os.homedir(), 'Scoria', 'rules.json'));
+ migrateFile(path.join(os.homedir(), 'OpenGhost', 'rules.log'), path.join(os.homedir(), 'Scoria', 'rules.log'));
+}
 // Record every IPC handler as it registers (web-bridge.js), before the first one below: a browser
 // page served on the network reaches the same handlers over a socket, in this same process.
 WebServer.patch(ipcMain);

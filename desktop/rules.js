@@ -17,7 +17,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { ipcMain, BrowserWindow } = require('electron');
 
-const HOME = () => path.join(os.homedir(), 'OpenGhost');
+const HOME = () => path.join(os.homedir(), 'Scoria');
 const FILE = () => path.join(HOME(), 'rules.json');
 const LOG = () => path.join(HOME(), 'rules.log');
 const PROJECT = path.join('.openghost', 'rules.json');

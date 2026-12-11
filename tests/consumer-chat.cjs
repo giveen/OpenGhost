@@ -23,6 +23,7 @@ async function main() {
   check('Own instructions ride in their own section, marked as the user\'s words', own.includes("This chat's own instructions") && own.includes('<instructions>\nCall me Sam.\n</instructions>'));
   check('The state notes carry the citation rule', AP.state({ mode: 'ask' }).includes('Cite web sources inline'));
   check('The chat state note carries the citation rule', AP.chatState().includes('Cite web sources inline'));
+  check('A chat title is named in the device language, not the message language', AP.titlePrompt().includes('English') && !AP.titlePrompt().includes('user message'), AP.titlePrompt());
  }
 
  // --- chat.js: resend rules, quietRead, transcript
@@ -166,6 +167,37 @@ async function main() {
   check('git grep with a pager command asks', needs('git', { args: ['grep', '--open-files-in-pager=evil', 'x'] }, { mode: 'ask', cwd: '/proj' }) === true);
   check('A plain git log still does not ask', needs('git', { args: ['log', '--oneline'] }, { mode: 'ask', cwd: '/proj' }) === false);
   check('Image generation asks outside full access', needs('generate_image', { prompt: 'x' }, { mode: 'ask', cwd: '/proj' }) === true && needs('generate_image', { prompt: 'x' }, { mode: 'auto', cwd: '/proj' }) === true && needs('generate_image', { prompt: 'x' }, { mode: 'full', cwd: '/proj' }) === false);
+ }
+
+ // --- library folder rewrite + the ~/OpenGhost -> ~/Scoria migration helper
+ {
+  const files = new Map([['index', { chats: [{ id: 'old1', folder: '/home/tester/OpenGhost/Chats/space1', created: 0, updated: 0, pinned: false, named: true, title: 'Old' }], folders: [] }]]);
+  const store = { read: async k => files.get(k) ?? null, write: async (k, v) => { files.set(k, v); }, remove: async k => { files.delete(k); }, onChange: () => {} };
+  const c = { window: {}, console, setTimeout, clearTimeout, I18n: { t: key => key }, ChatLock: { open: async () => { throw new Error('sealed'); } } };
+  vm.createContext(c);
+  vm.runInContext(read('src/ui/library.js'), c);
+  const lib = new c.window.Library(store, () => {});
+  await lib.ready;
+  check('A recorded OpenGhost chats folder is rewritten to Scoria on load', lib.chat('old1')?.folder === '/home/tester/Scoria/Chats/space1', lib.chat('old1')?.folder);
+ }
+
+ {
+  const { migrateDir, migrateFile } = require(path.join(root, 'desktop/migrate-dir.js'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'scoria-migrate-'));
+  const from = path.join(base, 'OpenGhost', 'Chats'), to = path.join(base, 'Scoria', 'Chats');
+  fs.mkdirSync(path.join(from, 'a'), { recursive: true });
+  fs.writeFileSync(path.join(from, 'a', 'f.txt'), 'a');
+  fs.mkdirSync(path.join(from, 'b'), { recursive: true });
+  fs.writeFileSync(path.join(from, 'b', 'f.txt'), 'old-b');
+  fs.mkdirSync(path.join(to, 'b'), { recursive: true });
+  fs.writeFileSync(path.join(to, 'b', 'f.txt'), 'new-b');
+  migrateDir(from, to);
+  check('Migration moves what is missing and keeps what is already there', fs.readFileSync(path.join(to, 'a', 'f.txt'), 'utf8') === 'a' && fs.readFileSync(path.join(to, 'b', 'f.txt'), 'utf8') === 'new-b' && !fs.existsSync(path.join(from, 'a')));
+  const rulesFrom = path.join(base, 'OpenGhost', 'rules.json'), rulesTo = path.join(base, 'Scoria', 'rules.json');
+  fs.writeFileSync(rulesFrom, '{}');
+  migrateFile(rulesFrom, rulesTo);
+  check('Migration moves a lone file', fs.existsSync(rulesTo) && !fs.existsSync(rulesFrom));
+  fs.rmSync(base, { recursive: true, force: true });
  }
 
  console.log(`\n${count} checks passed`);

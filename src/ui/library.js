@@ -63,6 +63,21 @@ class Library {
   this.home = { path: typeof home === 'string' ? home : '', collapsed: !!index?.home?.collapsed };
   this.folders = (Array.isArray(index?.folders) ? index.folders : []).filter(folder => typeof folder?.path === 'string');
   this.chats = (Array.isArray(index?.chats) ? index.chats : []).filter(chat => chat?.id && typeof chat.folder === 'string');
+  {
+   const sep = window.openghost?.platform === 'win32' ? '\\' : '/';
+   const moved = holder => {
+    const parts = String(holder.folder || '').split(/[\\/]+/);
+    const at = parts.findIndex((part, k) => part === 'OpenGhost' && parts[k + 1] === 'Chats');
+    if (at < 0) return false;
+    parts.splice(at, 2, 'Scoria', 'Chats');
+    holder.folder = parts.join(sep);
+    return true;
+   };
+   let rewritten = false;
+   for (const chat of this.chats) rewritten = moved(chat) || rewritten;
+   for (const folder of this.folders) rewritten = moved(folder) || rewritten;
+   if (rewritten) this.persist();
+  }
   for (const chat of this.chats) {
    if (!this.isHome(chat)) this.folder({ path: chat.folder });
   }

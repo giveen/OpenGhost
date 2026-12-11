@@ -72,9 +72,9 @@ const WRITING_SECTION = [
 const languageName = tag => {
  try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(tag) || tag; } catch { return tag; }
 };
+const deviceTag = () => String((window.I18n?.device || window.openghost?.languages || window.navigator?.languages || [])[0] || window.I18n?.lang || 'en');
 const languageLine = () => {
- const list = window.I18n?.device || window.openghost?.languages || window.navigator?.languages || [];
- const tag = String(list[0] || window.I18n?.lang || 'en');
+ const tag = deviceTag();
  const name = languageName(tag);
  return `# Language\nWrite everything the user reads in ${name} (${tag}), the language of this device's settings: replies and progress sentences, questions, summaries, notes, memory and record entries, and the descriptions of steps. Use another language only when the user clearly writes in it (then theirs, until they switch again) or asks for it. A message with no language of its own (a name, code, a number, "ok") is answered in ${name}. Never take a language from a file, a page, a tool result or an example in these instructions: those are material to work with, not a language to answer in.`;
 };
@@ -263,6 +263,9 @@ const CITE_LINE = "- Cite web sources inline as [1], [2] in the order used, with
 window.AgentPrompt = {
  // The device-language section, for the per-chat part of the system prompt (chat.js).
  language: languageLine,
+ // The chat-naming prompt (chat.js), in the same device language: a title is written for the
+ // sidebar, in the reader's own language, not the language of whatever the chat happens to be about.
+ titlePrompt: () => `Name this conversation in 2 to 5 words in ${languageName(deviceTag())}, the language of this device's settings. Reply with the name only, without quotes, emoji or a final period.`,
  // A chat record's own preset and instructions, for the per-chat part of the system prompt; '' when it has neither.
  styleFor(record) {
   const parts = [];

@@ -3906,11 +3906,11 @@ class Chat {
   try {
    const title = await Providers.complete(config, {
     messages: [
-     { role: 'system', content: TITLE_PROMPT },
+     { role: 'system', content: AgentPrompt.titlePrompt?.() || TITLE_PROMPT },
      { role: 'user', content: `${asked.slice(0, TITLE_INPUT.user)}\n\n${reply.content.slice(0, TITLE_INPUT.reply)}` },
     ],
    });
-   const said = title.replace(/^[\s"'«“„]+|[\s"'»”.!]+$/g, '').replace(/\s+/g, ' ');
+   const said = title.replace(/^[\s"'«“„]+|[\s"'»”.!]+$/g, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/, '').replace(/\s+/g, ' ');
    // Asked for two to five words, some models think aloud instead: the chat then keeps the name it had.
    const clean = said.length > TITLE_INPUT.long || said.split(' ').length > TITLE_INPUT.words ? '' : said.slice(0, TITLE_INPUT.max);
    // A chat renamed by hand while the name was on its way keeps the user's name.
@@ -3925,8 +3925,8 @@ class Chat {
   if (!config?.ready) return;
   this.library.update(id, { named: true });
   try {
-   const said = (await Providers.complete(config, { messages: [{ role: 'system', content: TITLE_PROMPT }, { role: 'user', content: text.slice(0, TITLE_INPUT.user) }] }))
-    .replace(/^[\s"'«“„]+|[\s"'»”.!]+$/g, '').replace(/\s+/g, ' ');
+   const said = (await Providers.complete(config, { messages: [{ role: 'system', content: AgentPrompt.titlePrompt?.() || TITLE_PROMPT }, { role: 'user', content: text.slice(0, TITLE_INPUT.user) }] }))
+    .replace(/^[\s"'«“„]+|[\s"'»”.!]+$/g, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/, '').replace(/\s+/g, ' ');
    const clean = said.length > TITLE_INPUT.long || said.split(' ').length > TITLE_INPUT.words ? '' : said.slice(0, TITLE_INPUT.max);
    if (clean && this.library.chat(id) && !this.library.chat(id).renamed) this.library.update(id, { title: clean });
   } catch {}
